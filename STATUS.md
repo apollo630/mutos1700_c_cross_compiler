@@ -11,7 +11,7 @@ the project applies to any unverified claim. The plan for the work ahead is
 held until 2026-10-20 are in [`docs/history/`](docs/history/), the narrative behind
 them in [`docs/DEVLOG.md`](docs/DEVLOG.md).
 
-Last updated: 2026-11-21.
+Last updated: 2026-11-28.
 
 ## At a glance (2026-11-21)
 
@@ -1678,6 +1678,26 @@ heap and the frames of the recursive functions counted in the original's sizes a
   `enbint()`) are read, not compared, and a `fork()` that fails cannot be tested. A byte of
   0x80 or more is refused, though the first fifty of the 128 bytes before `funny[]` are the
   tail of libc's ctype table, which could be modelled.
+- **Process numbers above 32767** (found and fixed 2026-11-28): the port kept the number
+  of the process a command runs in (v7's `waitpid`) in its 16-bit `int`. A host's process
+  numbers go above 32767 (Linux's `pid_max` is 4194304 on a 64-bit system with systemd,
+  the owner's Ubuntu machine's), MUTOS's do not: cut to 16 bits the number never was the
+  one `wait()` returned, `wait()` returned -1 once the child was gone, and make stopped
+  after the first command with `Make: bad wait code.  Stop.`, exit status 1. On the
+  owner's machine `make test` failed so in `tests/rules/check_v30report.py` (10 of 46
+  checks), the first check to run `mutos_make` after the numbers below 32768 were used up;
+  the cloud sandbox's `pid_max` is 32768, where it cannot occur. Now `waitpid_` is a
+  `pid_t` (`src/mutos_make/make.h`, `main.c`, `dosys.c`); the other ports that wait for a
+  child (`cc`, `ranlib`, `ed`, `em`) keep its number as a `pid_t` already. New,
+  in `make test`: `tests/mutos_make/check_pid.py` runs a makefile in a pid namespace of
+  its own (`unshare --user --map-root-user --pid`, no privilege) whose process numbers
+  start at 40001 and at 70001 - a command through the shell and one through `execvp()`,
+  the built-in `.c.o` rule and a link through the root's `cc`, a failing command through
+  each path with its exit code (22 checks); the `mutos_make` of `f4ffeb2` fails 18 of
+  them, each with "bad wait code". Without a pid namespace it runs in the current one
+  if its numbers are already above 32767, and says it was skipped otherwise. Checked
+  2026-11-28 with `pid_max` raised to 4194304 and the next number set to 40000:
+  `check_v30report.py` 52 checks, 0 failed (46 and 10 failed before); `make test` exit 0.
 - **Not done**: `make`'s manual page (the manual pages come at the end, Workflow
   Guideline 10).
 

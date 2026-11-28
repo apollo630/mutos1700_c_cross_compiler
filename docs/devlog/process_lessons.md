@@ -189,3 +189,15 @@ These apply to *every* milestone, not just the one where they were first learned
   with 3 or 4 wait states, and the prediction was off by half. A script
   for someone else's hardware lets its tools print their reasons into the
   log, and a prediction of time starts by asking the clock and the memory.
+- **A value of the host is not a value of the original, however it is
+  named.** The ports keep the original's 16-bit `int` wherever the
+  original computes with it - and `mutos_make` kept the host's process
+  number in one too, because v7 declares `waitpid` an `int`. In the cloud
+  sandbox (`pid_max` 32768) no number above 32767 can occur, so every
+  check passed for weeks; on the owner's Ubuntu machine (`pid_max`
+  4194304) `make test` failed once its own processes had used up the
+  numbers below 32768 (2026-11-28). Where a port takes something from the
+  host - a process number, a descriptor, a size or a time - it keeps the
+  host's type, and the check of it creates the host's range on purpose
+  (`tests/mutos_make/check_pid.py` sets the next process number in a pid
+  namespace of its own) instead of trusting the machine it runs on.

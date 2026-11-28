@@ -24,7 +24,11 @@
  * HOST REPRESENTATION. Where the original is 16-bit, the port is:
  *
  *   - int is mint (int16_t): sums, the hash, the status word wait()
- *     gives (status>>8 of 0xC800 is -56), errstat;
+ *     gives (status>>8 of 0xC800 is -56), errstat - but not the number
+ *     of the process a command runs in, waitpid_: that is the host's
+ *     pid_t, which can be above 32767 where MUTOS's never is; cut to 16
+ *     bits it is never the number wait() returns, and the loop of
+ *     await() runs out of children ("bad wait code", 2026-11-28);
  *   - char is signed (the port is built with -fsigned-char);
  *   - TIMETYPE is a 32-bit long, the times of stat() cut to it;
  *   - the structures are the originals' in what they hold; the heap
@@ -60,6 +64,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <sys/types.h>
 
 #if defined(__GNUC__)
 #define NORETURN __attribute__((noreturn))
@@ -159,7 +164,8 @@ extern struct varblock *firstvar;
 extern struct pattern *firstpat;
 extern struct opendir *firstod;
 
-extern mint sigivalue, sigqvalue, waitpid_, dbgflag, prtrflag, silflag;
+extern mint sigivalue, sigqvalue, dbgflag, prtrflag, silflag;
+extern pid_t waitpid_;
 extern mint noexflag, keepgoing, noruleflag, touchflag, questflag;
 extern mint ndocoms, ignerr, okdel, inarglist;
 extern const char *prompt;

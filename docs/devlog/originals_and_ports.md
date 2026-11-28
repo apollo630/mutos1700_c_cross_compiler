@@ -1759,6 +1759,36 @@ The first fifty or so of the 128 bytes before `funny[]` are the tail of libc's
 which would let a German umlaut through - and then variables of libc.a that change in
 a run (`curbrk` among them). For now the port refuses every such byte.
 
+### Process numbers above 32767 (2026-11-28)
+
+The owner's `make test` failed in `tests/rules/check_v30report.py`: `mutos_make` ran the
+first command of the kernel's makefile and stopped with `Make: bad wait code.  Stop.`,
+exit status 1 (10 of 46 checks). Nothing in the change of 2026-11-21 caused it, and in
+the cloud sandbox the check passed. The message is `await()`'s: it waits until `wait()`
+returns the number of the child it forked, v7's `waitpid`, and stops when `wait()`
+returns -1. The port had made that variable the original's 16-bit `int`, like every
+other `int` of make - and a host's process numbers are not MUTOS's: Linux gives them up
+to `/proc/sys/kernel/pid_max`, 4194304 on a 64-bit system with systemd (Ubuntu's), while
+the kernel's own default and the cloud sandbox's is 32768. Above 32767 the number cut to
+16 bits (negative from 32768, a small positive one from 65536) never was the one `wait()`
+returned; the loop went on until no child was left. On the owner's machine the numbers
+had passed 32767 during the run - after `check_corpus.py` and `check_editors.py`, which
+run `mutos_make` too and passed, and before `check_v30report.py`, the next to run it -,
+so until the numbers wrap every run of `mutos_make` there would have failed.
+
+Reproduced in the sandbox by raising `pid_max` to 4194304 and setting the next number
+with `/proc/sys/kernel/ns_last_pid`: the same 10 failures of the same 46 checks. Fixed by
+making `waitpid_` a `pid_t` (`make.h` says why it is not a `mint`). The other ports that
+wait for a child - `cc` (`ex_child`), `ranlib`, `ed`, `em` - keep its number as a
+`pid_t` already; those that put their process number into a temporary file's name
+(`cc`, `ld`, `ar`, `strip`, `ed`, `em`) take its low 15 bits on purpose, as the
+original's names have them. `tests/mutos_make/check_pid.py` (in `make test`) runs a
+makefile in a pid namespace of its own whose numbers start at 40001 and at 70001 - for
+that, `unshare --user --map-root-user --pid --fork --mount-proc` and a write to the
+namespace's `ns_last_pid`, which needs no privilege where unprivileged user namespaces
+are allowed: the `mutos_make` before the fix fails 18 of its 22 checks, each with "bad
+wait code".
+
 ## The ports of `nm`, `size`, `strip`, `tsort` and `lorder` (2026-11-02)
 
 Step 8 of `docs/TOOLCHAIN_PLAN.md`. Four small binaries - 1 to 8 functions each, all v7's -

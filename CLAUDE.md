@@ -240,7 +240,9 @@ sandboxes without SSH keys configured, e.g. `git clone https://github.com/apollo
   `tests/mutos_cc/*/Makefile.mutos` run through `mutos_make` and the ported tools of the
   MUTOS root, in scratch copies; every `.s`, `.i`, `.1` and `.2` they make is the
   real-hardware golden (the compiler's own invalid `.s` by their first lines), a second run
-  does nothing, `clean` cleans.
+  does nothing, `clean` cleans. `check_pid.py` (in `make test`, since 2026-11-28): a
+  makefile through `mutos_make` where the host's process numbers are above 32767 (a pid
+  namespace of its own) - the shell, `execvp()`, `cc`, failing commands.
 * `/tests/mutos_binutils/`: `check_tools.py` (in `make test`, no emulator): `mutos_size`,
   `mutos_nm`, `mutos_strip`, `mutos_tsort` and `mutos_lorder` (through the MUTOS root's
   `bin/`) on `crt0.o`, `libc.a` and a program the ported `cc` makes - the sizes and symbol

@@ -32,6 +32,12 @@ from a build for the host is the representation and the libc.a underneath:
 - `int` is 16 bits: sums, the hash of a name, the status word `wait()` gives
   (`status >> 8` of `0xC800` is -56 - MK-10), `errstat`; `char` is signed
   (the port is built with `-fsigned-char`); times are 32-bit longs;
+- but the number of the process a command runs in (v7's `waitpid`, the
+  port's `waitpid_`) is the host's `pid_t`: a host's process numbers go
+  above 32767 (Linux's `pid_max` is 4194304 on a 64-bit system with
+  systemd), MUTOS's do not. Kept in 16 bits until 2026-11-28, such a number
+  never was the one `wait()` returned, and make stopped after the first
+  command with `Make: bad wait code.  Stop.`;
 - the structures are the originals' in what they hold (`nameblock` 12
   bytes, `lineblock` 6, `depblock` 4, `shblock` 4, `varblock` 8, `pattern`
   4, `opendir` 6, `chain` 4); the heap they live in is the host's but it is
@@ -164,6 +170,11 @@ order. `tests/mutos_make/check_corpus.py` (in `make test`, no emulator)
 runs the thirteen makefiles of the corpus through `mutos_make` and the
 ported tools of the MUTOS root: every `.s`, `.i`, `.1` and `.2` is the
 real-hardware golden, a second run does nothing, `clean` cleans.
+`tests/mutos_make/check_pid.py` (in `make test`) runs a makefile where the
+host's process numbers are above 32767 - in a pid namespace of its own,
+from 40001 and from 70001 on: commands through the shell and through
+`execvp()`, the built-in `.c.o` rule and a link through the root's `cc`,
+and a failing command through each path, with its exit code.
 
 Not compared with the original, read only: the signal handlers (`intrupt()`,
 `enbint()`: make ignores SIGINT and SIGQUIT while it waits for a command,

@@ -36,7 +36,10 @@ struct opendir *firstod;
 
 mint sigivalue = 0;
 mint sigqvalue = 0;
-mint waitpid_ = 0;		/* v7's `waitpid`, which the host has as a function */
+/* v7's `waitpid` (the host has a function of that name): the int of the
+ * original, but a host pid_t here - a host's process number can be above
+ * 32767 (make.h, "HOST REPRESENTATION") */
+pid_t waitpid_ = 0;
 
 mint dbgflag = NO;
 mint prtrflag = NO;

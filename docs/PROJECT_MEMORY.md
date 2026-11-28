@@ -78,6 +78,10 @@ test disk (`docs/KERNEL_BUILD_V30.md`).
 ## The owner's setup
 
 - An Ubuntu machine; the repository cloned at `~/mutos1700_c_cross_compiler`.
+  Its process numbers go above 32767 (Ubuntu's `pid_max` is 4194304), the
+  cloud sandbox's do not (`pid_max` 32768): a host value a port keeps in 16
+  bits fails only there - `mutos_make`'s "bad wait code" in his `make test`
+  of 2026-11-28 (`docs/devlog/process_lessons.md`).
 - The MUTOS 1700 kernel source tree at `~/sys` - `conf/`, `h/`, `io/`, `mdep/`,
   `sys/`, `cfg/` directly under it (confirmed 2026-11-07); builds in a copy,
   `~/sys_cross`. A second tree with the original build's products, the kernel

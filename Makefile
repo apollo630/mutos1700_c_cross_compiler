@@ -260,6 +260,10 @@ clean:
 # check_corpus.py runs the thirteen tests/mutos_cc/*/Makefile.mutos through
 # mutos_make (with the tools of the MUTOS root as macros): every .s, .i, .1
 # and .2 it makes is the golden, the second run is idle, "clean" cleans.
+# tests/mutos_make/check_pid.py runs a makefile through mutos_make where
+# the host's process numbers are above 32767 (in a pid namespace of its
+# own, from 40001 and from 70001 on): the commands through the shell and
+# through execvp(), cc and ld, and failing commands with their exit codes.
 # tests/mutos_binutils/check_tools.py runs mutos_size, mutos_strip, mutos_nm,
 # mutos_tsort and mutos_lorder (through the MUTOS root's bin/) on crt0.o,
 # libc.a and a program the ported cc makes: the facts of the files
@@ -336,6 +340,8 @@ test: all
 	@python3 tests/mutos_ar/check_libc.py
 	@echo "== mutos_make runs the corpus makefiles (tests/mutos_cc/*/Makefile.mutos) =="
 	@MUTOS_ROOT=$(MUTOS_ROOT_DEFAULT) python3 tests/mutos_make/check_corpus.py
+	@echo "== mutos_make with process numbers above 32767 =="
+	@MUTOS_ROOT=$(MUTOS_ROOT_DEFAULT) python3 tests/mutos_make/check_pid.py
 	@echo "== mutos_size, mutos_strip, mutos_nm, mutos_tsort and mutos_lorder on crt0.o and libc.a =="
 	@MUTOS_ROOT=$(MUTOS_ROOT_DEFAULT) python3 tests/mutos_binutils/check_tools.py
 	@echo "== mutos_ed and mutos_em on the MUTOS kernel's makefile (mutos_make, cc) =="

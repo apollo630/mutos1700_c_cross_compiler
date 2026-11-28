@@ -54,7 +54,7 @@ doshell(char *comstring, mint nohalt)
 
 	if (pid < 0)
 		mk_trap("fork() failed");
-	waitpid_ = (mint)pid;
+	waitpid_ = pid;
 	if (pid == 0) {
 		enbint(SIG_DFL);
 		doclose();
@@ -68,7 +68,9 @@ doshell(char *comstring, mint nohalt)
 }
 
 /* The status is the word wait() gives, 16 bits: the exit status in the high
- * byte, the signal (and 0200 for a core dump) in the low. 1d5a */
+ * byte, the signal (and 0200 for a core dump) in the low. The number waited
+ * for is the host's whole pid_t: one cut to 16 bits never matches above
+ * 32767, and wait() returns -1 once the child is gone. 1d5a */
 mint
 await(void)
 {
@@ -76,7 +78,7 @@ await(void)
 	pid_t pid;
 
 	enbint(SIG_IGN);
-	while ((pid = wait(&status)) != (pid_t)waitpid_)
+	while ((pid = wait(&status)) != waitpid_)
 		if (pid == -1)
 			fatal("bad wait code");
 	waitpid_ = 0;
@@ -126,7 +128,7 @@ doexec(char *str)
 	pid = fork();
 	if (pid < 0)
 		mk_trap("fork() failed");
-	waitpid_ = (mint)pid;
+	waitpid_ = pid;
 	if (pid == 0) {
 		enbint(SIG_DFL);
 		doclose();
