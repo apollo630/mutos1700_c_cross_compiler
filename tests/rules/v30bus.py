@@ -2,8 +2,9 @@
 """v30bus.py - the timing programs of step V4's kit (v30kit.py) under a
 model of the bus, beside the times measured on the owner's A7100.
 
-The kit predicted the run times by the NEC manual's clocks alone, at the
-A7100's original 4.9152 MHz (x86sim.py counts them). The machine they ran
+The kit of 2026-11-21 predicted the run times by the NEC manual's clocks
+alone, at the A7100's original 4.9152 MHz (x86sim.py counts them; the kit
+takes 15 MHz since 2026-11-28). The machine they ran
 on (2026-11-21, tests/rules/hwlog_2026-11-21.txt) has its NEC V30 at
 15 MHz and its memory with 3 or 4 wait states (the owner): a bus cycle
 takes 7 or 8 clocks instead of 4, and short instructions wait for the
@@ -72,7 +73,8 @@ import v30kit  # noqa: E402
 CC = os.path.join(ROOT, 'mutos_root', 'bin', 'cc')
 QUEUE = 6
 WARM = 300          # instructions run before the turn, to fill the queue
-# the turns of the kit that ran (v30kit.py, --seconds 40) and the user
+# the turns of the kit that ran (v30kit.py, --seconds 40, then at 4.9152
+# MHz - since 2026-11-28 the kit has 3.05 times as many) and the user
 # times of MUTOS's time on the A7100, 2026-11-21 (hwlog_2026-11-21.txt)
 TURNS = {'bpush': 304, 'bshift': 878, 'bimul': 702}
 MEASURED = {('bpush', '8'): 23.0, ('bpush', 'v'): 22.4,

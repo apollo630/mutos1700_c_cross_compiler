@@ -235,3 +235,11 @@ test disk (`docs/KERNEL_BUILD_V30.md`).
   (`src/libc_fixed/arith.a`; `docs/KERNEL_BUILD.md`, step 7); a kernel with
   it is not built or booted yet - since the same day the guide's optional
   step 8, after the first boot of the kernel with `-1`.
+- 2026-11-28, step V4, the kit's clock (the owner: the V30 in the A7100
+  runs at 15 MHz, to be fixed everywhere): `tests/rules/v30kit.py` still
+  set its timing programs by the 4.9152 MHz of the A7100's 8086; now by
+  15 MHz (`MHZ`, `--mhz`) - 3.05 times the turns, the README's seconds at
+  15 MHz, the rest of the kit byte for byte as run on 2026-11-21
+  (`STATUS.md`, "Step V4"). Delivered as a patch with the kit's tar; its
+  run on the A7100 is the owner's (by the times of 2026-11-21, about 42
+  to 70 s a timing program).

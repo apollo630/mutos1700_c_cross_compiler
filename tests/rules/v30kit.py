@@ -52,15 +52,17 @@ are counted by tests/mutos_cc/fuzz/x86sim.py. A disagreement is
 reported and no kit is written.
 
 Usage:
-    v30kit.py [--out DIR] [--tar FILE] [--seconds N] [--check]
+    v30kit.py [--out DIR] [--tar FILE] [--seconds N] [--mhz F] [--check]
 
 --out: the kit's directory (default "v30kit"; it must not exist or be
 empty). --tar: also a tar file of the kit. --seconds: the time a timing
-program's 8086 code is to take by its V30 clocks at 4.9152 MHz (default
-40). --check: the prediction only, no kit written (in "make
-check-realbin", with --seconds 2). Exit status 0 if the prediction
-holds, 1 otherwise. Requires the Python module "unicorn" and a built
-tree ("make").
+program's 8086 code is to take by its V30 clocks at the processor clock
+(default 40). --mhz: the processor clock in MHz (default 15, the NEC V30
+in the owner's A7100; until 2026-11-28 the kit took the 4.9152 MHz of
+the A7100's original 8086). --check: the prediction only, no kit written
+(in "make check-realbin", with --seconds 2). Exit status 0 if the
+prediction holds, 1 otherwise. Requires the Python module "unicorn" and
+a built tree ("make").
 """
 
 import io
@@ -91,7 +93,9 @@ MUTOS_ROOT = os.path.join(ROOT, 'mutos_root')
 CC = os.path.join(MUTOS_ROOT, 'bin', 'cc')
 AS = os.path.join(MUTOS_ROOT, 'bin', 'as')
 NM = os.path.join(MUTOS_ROOT, 'bin', 'nm')
-HZ = 4915200            # the A7100's processor clock
+# the processor clock: the owner's A7100 has a NEC V30 at 15 MHz (a clock
+# of 67 ns) in the place of its original 8086 at 4.9152 MHz (2026-11-21)
+MHZ = 15.0
 MAX_INSNS = 400000000
 
 # ---- the probes -------------------------------------------------------------
@@ -926,7 +930,7 @@ def clocks(work, name, src, v30):
     return (c2[0] - c1[0], c2[1] - c1[1]), s16(r1)
 
 
-def build_bench(work, name, seconds, bad):
+def build_bench(work, name, seconds, hz, bad):
     src = BENCH[name]
     c8 = clocks(work, name, src, 0)
     cv = clocks(work, name, src, 1)
@@ -935,7 +939,7 @@ def build_bench(work, name, seconds, bad):
         return None
     (lo8, hi8), sum_ = c8
     (lov, hiv), _ = cv
-    rep = max(1, min(32767, round(seconds * HZ / ((lo8 + hi8) / 2))))
+    rep = max(1, min(32767, round(seconds * hz / ((lo8 + hi8) / 2))))
     d = os.path.join(work, name)
     os.makedirs(d)
     full = src + BENCH_MAIN % rep
@@ -1127,10 +1131,11 @@ and the seconds it took, by time(), on the standard error; the script
 runs it under time, whose user time - in tenths of a second - is the
 one to compare (in the log, after "N.8 takes" and "N.v takes"). By the
 V30's clocks, counted by x86sim.py from the NEC manual's figures (at
-%(mhz).4f MHz, the A7100's clock, the fastest and the slowest case, memory
-without wait states; a machine with wait states takes longer, and gains
-less where the code waits for the bus - tests/rules/v30bus.py models
-that):
+%(mhz)g MHz - the owner's A7100 has its V30 at 15 MHz, its original 8086
+ran at 4.9152 MHz -, the fastest and the slowest case, memory without
+wait states; the A7100's memory has 3 or 4, so the machine takes longer,
+and gains less where the code waits for the bus - tests/rules/v30bus.py
+models that):
 
     program  turns   as 8086 code      as V30 code       gain
 %(benches)s
@@ -1145,11 +1150,11 @@ probe.tw and the N.o8 and N.ov the script left.
 '''
 
 
-def secs(c):
-    return '%.0f-%.0f s' % (c[0] / HZ, c[1] / HZ)
+def secs(c, hz):
+    return '%.0f-%.0f s' % (c[0] / hz, c[1] / hz)
 
 
-def write_kit(out, probe, progs, benches):
+def write_kit(out, probe, progs, benches, hz):
     os.makedirs(os.path.join(out, 'expect'))
     os.makedirs(os.path.join(out, 'src'))
     with open(os.path.join(out, 'probe.v'), 'wb') as f:
@@ -1181,15 +1186,15 @@ def write_kit(out, probe, progs, benches):
     for name, r in benches.items():
         a, b = r['clocks8'], r['clocksv']
         gain = 100.0 * (1 - (b[0] + b[1]) / (a[0] + a[1]))
-        total += (a[0] + a[1] + b[0] + b[1]) / 2 / HZ
-        brows.append('    %-8s %-7d %-17s %-17s %.1f%%' % (name, r['rep'], secs(a), secs(b),
-                                                           gain))
+        total += (a[0] + a[1] + b[0] + b[1]) / 2 / hz
+        brows.append('    %-8s %-7d %-17s %-17s %.1f%%' % (name, r['rep'], secs(a, hz),
+                                                           secs(b, hz), gain))
     write(os.path.join(out, 'README'), README % {
         'probe_lines': probe['lines'], 'probe_n': probe['n'], 'nv': len(VALS),
         'n_push': probe['want']['push'], 'n_shift': probe['want']['shift'],
         'n_imul': probe['want']['imul'],
         'twins': ''.join('    ' + ln + '\n' for ln in probe['err'].splitlines()).rstrip('\n'),
-        'programs': '\n'.join(prows), 'benches': '\n'.join(brows), 'mhz': HZ / 1e6,
+        'programs': '\n'.join(prows), 'benches': '\n'.join(brows), 'mhz': hz / 1e6,
         'bench_total': total})
     return prows, brows
 
@@ -1213,7 +1218,7 @@ def write_tar(out, tarname):
 
 
 def main(argv):
-    out, tarname, seconds, check = 'v30kit', None, 40, False
+    out, tarname, seconds, mhz, check = 'v30kit', None, 40, MHZ, False
     args = list(argv)
     while args:
         a = args.pop(0)
@@ -1223,11 +1228,17 @@ def main(argv):
             tarname = args.pop(0)
         elif a == '--seconds' and args:
             seconds = int(args.pop(0))
+        elif a == '--mhz' and args:
+            mhz = float(args.pop(0))
         elif a == '--check':
             check = True
         else:
             print(__doc__)
             return 2
+    if mhz <= 0:
+        print(__doc__)
+        return 2
+    hz = mhz * 1e6
     for tool in (CC, AS, NM):
         if not os.access(tool, os.X_OK):
             sys.exit('v30kit.py: %s is not built - run "make" first' % tool)
@@ -1245,7 +1256,7 @@ def main(argv):
             if r:
                 progs[name] = r
         for name in BENCH:
-            r = build_bench(work, name, seconds, bad)
+            r = build_bench(work, name, seconds, hz, bad)
             if r:
                 benches[name] = r
         nsrc, kforms = kernel_forms(work, bad)
@@ -1256,9 +1267,9 @@ def main(argv):
         return 1
     if check:
         with tempfile.TemporaryDirectory(prefix='v30kit.') as scratch:
-            prows, brows = write_kit(os.path.join(scratch, 'kit'), probe, progs, benches)
+            prows, brows = write_kit(os.path.join(scratch, 'kit'), probe, progs, benches, hz)
     else:
-        prows, brows = write_kit(out, probe, progs, benches)
+        prows, brows = write_kit(out, probe, progs, benches, hz)
         if tarname:
             write_tar(out, tarname)
     print('v30kit: probe.v: %d routines (push %d, shift %d, imul %d), %d lines - the '
@@ -1270,7 +1281,7 @@ def main(argv):
     print('v30kit: %d programs, as 8086 code and as V30 code: the emulator prints what '
           'the sources\' arithmetic gives' % len(progs))
     print('\n'.join(prows))
-    print('v30kit: %d timing programs (V30 clocks at %.4f MHz)' % (len(benches), HZ / 1e6))
+    print('v30kit: %d timing programs (V30 clocks at %g MHz)' % (len(benches), mhz))
     print('\n'.join(brows))
     print('v30kit: the %d kernel sources of the tree with cc -O -S -1: %s - each a probed '
           'form' % (nsrc, ', '.join('%s %d' % (w, kforms.get(w, 0)) for w in KINDS)))

@@ -279,6 +279,8 @@ sandboxes without SSH keys configured, e.g. `git clone https://github.com/apollo
   code and as V30 code, timing programs, `v30check.sh`, every line predicted in Python
   and printed so under `mutosemu.py`; `--check` (in `make check-realbin`) is the
   prediction alone. Run on the owner's A7100 2026-11-21 (`hwlog_2026-11-21.txt`).
+  Its timing programs are set by the V30's clocks at 15 MHz (`--mhz`; until
+  2026-11-28 at the 4.9152 MHz of the A7100's original 8086).
   `v30bus.py` (since 2026-11-21): the kit's timing programs under a model of the
   owner's bus (the V30 at 15 MHz, wait states, the queue), beside the measured times;
   `--measured` counts the clocks step V4b measured where the V30 differs from the NEC

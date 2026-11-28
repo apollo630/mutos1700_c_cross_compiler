@@ -13,7 +13,7 @@ them in [`docs/DEVLOG.md`](docs/DEVLOG.md).
 
 Last updated: 2026-11-28.
 
-## At a glance (2026-11-21)
+## At a glance (2026-11-28)
 
 Where each milestone and stage stands; the sections below hold the evidence and
 the dates of each check.
@@ -24,7 +24,7 @@ the dates of each check.
 | 2 - `mutos_as` | a re-implementation, provisionally complete; measured against the original (step 5, 2026-10-25); whether to port it is still the owner's decision | Milestone 2 |
 | 3 - `mutos_cpp` | a port of the original `cpp` (2026-10-22) | Milestone 3 |
 | 4 - `mutos_cc`, `mutos_c0`, `mutos_c1` | ports of the originals (2026-10-24, 2026-10-18, 2026-10-13) | Milestone 4 |
-| 5 - `mutos_c2` and 80186/V30 code | `c2` a port of the original (2026-10-25); the three rules of `-1` done (V1 to V3, 2026-11-14 and 2026-11-15); the kit's run on the owner's A7100 (NEC V30) and the timing kit's (V4, V4b, 2026-11-21): every value as predicted. **Open**: the kernel built with `-1` and booted (V4, the owner's; the guide: `docs/KERNEL_BUILD_V30.md`) | Milestone 5; "Step V1" to "Step V4b" |
+| 5 - `mutos_c2` and 80186/V30 code | `c2` a port of the original (2026-10-25); the three rules of `-1` done (V1 to V3, 2026-11-14 and 2026-11-15); the kit's run on the owner's A7100 (NEC V30) and the timing kit's (V4, V4b, 2026-11-21): every value as predicted; the kit's timing programs set for the V30's 15 MHz (2026-11-28). **Open**: the kernel built with `-1` and booted (V4, the owner's; the guide: `docs/KERNEL_BUILD_V30.md`); the run of the kit of 2026-11-28 (the owner's) | Milestone 5; "Step V1" to "Step V4b" |
 | 6 - `make`, `ar`, `ranlib`, `nm`, `size`, `strip`, `tsort`, `lorder`, `ed`, `em` | ports of the originals (steps 6 to 9, 2026-10-26 and 2026-11-02; `lorder` the original script) | Milestone 6 |
 | The MUTOS kernel | built with its unchanged makefile through the cross toolchain: the original kernel byte for byte (2026-11-07) | "The MUTOS kernel, built with the cross toolchain" |
 | The corrected mode (stage F) | F0 to F3b done (2026-11-08 to 2026-11-11; F3b's check on the hardware passed 2026-11-14). **Next**: F4 (the corrections the owner chooses), then F5 (the corrected mode becomes the default) | "The corrected mode and `-1`" |
@@ -1323,7 +1323,9 @@ The order of [`docs/TOOLCHAIN_PLAN.md`](docs/TOOLCHAIN_PLAN.md), section 3 (deci
    2026-11-21**: every value as predicted - each form, each program as 8086 code and as
    V30 code -; the gains measured, by user time: push 2.6%, shift 14.7%, imul 12.8%
    (the bus with its wait states explains them, but for `imul r,r,imm`, which is slower
-   than the NEC manual says - `tests/rules/v30bus.py`). Open of V4: the kernel built
+   than the NEC manual says - `tests/rules/v30bus.py`). Since 2026-11-28 the kit sets its
+   timing programs by the V30's clock, 15 MHz, not the 4.9152 MHz of the A7100's 8086;
+   its run is the owner's. Open of V4: the kernel built
    with `-1` and booted, the owner's - its guide since 2026-11-21,
    `docs/KERNEL_BUILD_V30.md`, with `scripts/v30report.py --forms`. **V4b, the timing kit, 2026-11-21** ("Step V4b"
    below), asked for by the owner to understand `imul`: `tests/rules/v30time.py` times
@@ -2730,7 +2732,7 @@ rule to keep and to prove on the hardware. It was in the tree for one commit
 (`d26ee1c`, with step V3) and is taken out again; `stepV3_03_shift_mem_optional.patch`
 of that day has it.
 
-### Step V4: the 80186/V30 code on the hardware - the kit (verified 2026-11-15; run on the A7100 2026-11-21; the kernel is open)
+### Step V4: the 80186/V30 code on the hardware - the kit (verified 2026-11-15, its clock 2026-11-28; run on the A7100 2026-11-21; the kernel is open)
 
 The plan's last step of stage V (`docs/TOOLCHAIN_PLAN.md`, section 7.4): probes of
 each form with edge values, a program per rule that prints its values, the kernel
@@ -2774,8 +2776,10 @@ the kernel built with `-1` and booted is not.
 - **The timing programs**: a loop of the rule's instructions each, which prints a sum
   (compared) and the seconds `time()` measured (to the log). `x86sim.py` counts the V30
   clocks of one turn with and without `-1`; the number of turns is set so that the 8086
-  code takes 40 seconds by its clocks at 4.9152 MHz. Predicted gain: `bpush` 4.2%,
-  `bshift` 12.5%, `bimul` 27.5% (27-31 instead of 38-42 seconds).
+  code takes 40 seconds by its clocks at 15 MHz, the clock of the owner's V30 (`--mhz`;
+  until 2026-11-28 the A7100's original 4.9152 MHz - "The kit since 2026-11-28",
+  below). Predicted gain: `bpush` 4.2%, `bshift` 12.5%, `bimul` 27.5% (27-31 instead of
+  38-42 seconds).
 - **The prediction.** What a program must print is computed in Python - for the
   probes from the forms' definitions, for the programs from the sources' arithmetic
   on 16 bits -, not by the compiler under test; and every program, as 8086 code and
@@ -2855,8 +2859,24 @@ the kernel built with `-1` and booted is not.
   `time`: `values: every output as expected`; with `expect/` empty every file is
   reported with `cmp`'s "No such file or directory", with a changed line with the
   character and line where it differs.
+- **The kit since 2026-11-28: the V30's clock** (the owner: the V30 in the A7100 runs at
+  15 MHz). `v30kit.py` still counted with the A7100's original 4.9152 MHz (`HZ =
+  4915200`), for the turns of the timing programs and for the seconds of its README,
+  though `v30bus.py` and `v30time.py` have counted with 15 MHz since 2026-11-21. Now
+  `MHZ = 15.0`, and `--mhz F` takes another clock. The turns grow by the ratio, 3.05:
+  `bpush` 304 to 929, `bshift` 878 to 2,678, `bimul` 702 to 2,142; the README's seconds
+  stay what they were (40 / 38, 40 / 35, 38-42 / 27-31 - now at 15 MHz, memory without
+  wait states), and so do the predicted gains. Of the kit only the README and the six
+  timing programs change (the number in `work()`); `probe.v`, the ten programs of the
+  rules, `expect/` and `v30check.sh` are the run's of 2026-11-21 byte for byte. On the
+  machine, the times of 2026-11-21 scaled by the turns: about 70 / 68 s (`bpush`),
+  64 / 55 s (`bshift`), 48 / 42 s (`bimul`), the six runs some six minutes. `v30bus.py`'s
+  `TURNS` stay the 2026-11-21 kit's, to which its measured times belong. Checked:
+  `v30kit.py --check --seconds 2`; the kit built twice, the same byte for byte, and
+  against the kit before the change; `make test`; `make check-docs`.
 - **Open, the owner's**: the kernel built with `-1` and booted from a test disk (its
-  guide since 2026-11-21: `docs/KERNEL_BUILD_V30.md`, below).
+  guide since 2026-11-21: `docs/KERNEL_BUILD_V30.md`, below); the run of the kit of
+  2026-11-28.
 
 ### Step V4b: each form timed alone - the kit (verified 2026-11-21; run on the A7100 2026-11-21)
 

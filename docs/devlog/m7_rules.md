@@ -1128,6 +1128,22 @@ checks after it and the times are `tests/rules/hwlog_2026-11-21.txt`).
   (user time in tenths of a second), and the owner ran each program under
   it. The script does so since.
 
+### The kit's clock (2026-11-28)
+
+The owner pointed out that `v30kit.py` still counted with 4.9152 MHz
+(`HZ = 4915200`, "the A7100's processor clock"), though the V30 in his
+A7100 runs at 15 MHz. The bus model and the timing kit of V4b had taken
+15 MHz since the clock was known (2026-11-21); the kit itself, whose
+README the owner reads on the machine, had kept the old figure - the
+lesson of the run (`process_lessons.md`, "A check run on another machine
+must ... know the machine") applied to the tools written after it, not
+to the one that taught it. Now `MHZ = 15.0` (`--mhz` for another clock):
+the timing programs run 3.05 times as many turns, so that their 8086 code
+takes 40 seconds by the manual's clocks at the right clock; on the
+machine, with its wait states, about 48 to 70 seconds each. Nothing else
+in the kit changes - the probes, the programs and what they must print
+are the run's of 2026-11-21 byte for byte.
+
 ## Step V4b: each form timed alone (2026-11-21)
 
 The owner asked to understand why `bimul.v` was slower than the bus model
