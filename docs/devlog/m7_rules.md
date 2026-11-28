@@ -1264,3 +1264,41 @@ with `-1` and booted: `docs/KERNEL_BUILD_V30.md`.
   In the scratch tree the 61 objects linked as 50,496 bytes of text, with
   the copy 50,560: `alrem.o` is not linked, the other three are 38 bytes
   longer, and `ld -i` rounds the text to 64 bytes.
+
+## The kernel with `-1` on the A7100 (2026-11-28)
+
+The owner built the kernel by the guide on his tree and booted it on his
+A7100: it boots and works (`STATUS.md`, "The kernel with `-1`";
+`tests/rules/hwlog_2026-11-28.txt`). Step 8, the second boot with the
+corrected `arith.a`, he chose not to run. With it V4, and stage V, is done.
+
+- **What came back.** The line of `v30report.py --forms` (58 of 58 sources,
+  1,310 instructions, each a probed form), `kcmp.py -t` of the build
+  against his original tree rather than against the reference build - so
+  its "reference" column is the build with `-1` -, the log of the kit of
+  2026-11-28 run under the new kernel, and his report: `ls -l`, `date`,
+  `dmesg`, the machine's `cc`, the CF card's driver, the console, the V24
+  terminal, `fsck` clean after the shutdown.
+- **Checked here before writing it down.** The twelve objects whose
+  sources the repository has, compiled with the makefile's flags without
+  and with `-1`, have the text sizes of both of his columns. The ten
+  output files sent with the log are the kit's `expect/` byte for byte.
+  The kit's times are those of 2026-11-21 times its turns, within 0.5%.
+- **The plan's counts were low.** The guide had taken over section 7.4's
+  estimate - 478 pushes, 215 products - and said the pushes would come out
+  fewer. They came out 856. The 478 counted `mov r,` a number / `push r`
+  in `kernel_opt/` and left out the 303 pairs with an address (`#L12`, a
+  string; `#156.+_u`), which V30-PUSH takes as well; and `c2`'s `sub
+  r,r` / `push r` (91), which under `-1` is a `push *0.`, because
+  `pushopt()` runs in `c2`'s loop and `simplify()` turns `mov r,*0.` into
+  a `sub` only after it. The products: 215 had a `mov cx,` constant right
+  before them, but `c2` keeps a constant in CX for the next product, and
+  with V30-IMUL in `c1` there is no such load - 246 of the 247 `imul cx`.
+  More instructions, but fewer bytes than the estimate's 1,705: a `push
+  #...` saves one byte, and nine of the 45 changed objects (`amx` among
+  them, 263 instructions) are not linked in his configuration. The
+  measured numbers are in the guide now; the estimate stays in the plan
+  with a note.
+- **What the boot did not cover.** The nine objects not linked, the IFSS
+  interface and the floppy drive (linked, not part of the report): their
+  forms are checked by `--forms`, not run.

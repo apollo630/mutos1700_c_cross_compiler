@@ -5,9 +5,10 @@ original, unchanged `conf/Makefile`, as [`KERNEL_BUILD.md`](KERNEL_BUILD.md)
 does, but with its C sources compiled with `-1`: the 80186/V30 code of the
 three rules of `docs/RULES.md` ("The V30 rules") - a push of a constant
 (V30-PUSH), a shift of a register by a constant from 3 to 15 (V30-SHIFT), a
-product by a constant (V30-IMUL). It is the open part of step V4 of
+product by a constant (V30-IMUL). It was the open part of step V4 of
 `docs/TOOLCHAIN_PLAN.md`: the kernel built with `-1` and booted on the
-owner's A7100 with its NEC V30.
+owner's A7100 with its NEC V30 - done on 2026-11-28, the kernel boots and
+works ("The result on the A7100", at the end).
 
 **Such a kernel runs on the NEC V30 or an 80186 only.** On an 8086 the
 first 80186/V30 instruction is a different instruction. Boot it from a test
@@ -90,9 +91,9 @@ $M/make CFLAGS="-c -O -K1024 -1" 2>&1 | tee ../build.log; echo "Exit: ${PIPESTAT
   example `as: -1: 49 80186/V30 instructions: push 36, shift 5, imul 8`, or
   `as: -1: no 80186/V30 instructions`.
 - It ends with the `size` line, the text smaller than the original's
-  50,496 bytes (by the plan's estimate up to 3.4%; the repository's 13
-  kernel sources came out 3.7% smaller), data and bss the same (8288,
-  44600), and `Exit: 0`.
+  50,496 bytes (on the owner's tree 49,152, 2.7% smaller; the
+  repository's 13 kernel sources came out 3.7% smaller), data and bss the
+  same (8288, 44600), and `Exit: 0`.
 
 ## Step 4: check the build
 
@@ -106,15 +107,19 @@ python3 ~/mutos1700_c_cross_compiler/scripts/kcmp.py -t ~/sys_v30/conf ~/sys_cro
 
 - `v30report.py` sums the reports: `58 assemblies with -1 (of 62 cc
   commands in the log)` and the 80186/V30 instructions by kind (`--files`:
-  by source). The original `c2`'s output of the kernel has 478 loads of a
-  constant before a push, 208 shifts by CL of a constant from 3 to 15 and
-  215 products by a constant - about what to expect, the pushes fewer (a
-  register read again is not replaced).
+  by source). On the owner's tree: push 856, shift 208, imul 246, 1,310
+  together. The original `c2`'s output of these 58 sources
+  (`tests/mutos_as/kernel_opt/`) has the places for at most 872 pushes
+  (781 loads of a number or an address before a push, 91 `sub r,r` before
+  one), 208 shifts by CL of a constant from 3 to 15 and 247 `imul cx`;
+  a push is not taken where the register is read again.
 - `kcmp.py -t` against the reference build: `symtab_M7100.o`, `c_M7100.o`
   and `mch_M7100.o` the same, the objects with 80186/V30 instructions
-  `text/data differ`, those without the same, and the kernel `mutos`
-  different. An object that differs although its report has no
-  80186/V30 instruction is not expected: bring back its line.
+  `header: text ... reference ...` (their text shorter, data and bss the
+  same), those without the same, and the kernel `mutos` `header:` as well
+  (on the owner's tree 45 objects and `mutos` different, 16 the same). An
+  object that differs although its report has no 80186/V30 instruction is
+  not expected: bring back its line.
 
 ## Step 5: every form the kernel has ran on the V30
 
@@ -174,6 +179,9 @@ medium is the owner's setup; this repository does not record it.) Then:
 Nothing on the original medium changes; to go back, boot it.
 
 ## Step 8 (optional): the same kernel with the corrected `arith.a`
+
+**Not run** - the owner's decision (2026-11-28). It stays here as an
+option.
 
 Only once the kernel of step 7 boots and works. The corrected copy of the
 kernel's `arith.a` (step F3b, `src/libc_fixed/arith.a`; `make` builds it
@@ -268,5 +276,31 @@ cmp mutos mutos.v30 && echo "the kernel of step 7"
   kernel was the first one byte for byte. The divisors: every `call` of
   `ldiv`, `lrem`, `aldiv`, `alrem` in `kernel_opt/*.s` with the long pushed
   first before it (the divisor).
-- **Not yet**: the build on the owner's whole tree, and the boot - that is
-  this guide.
+- **On the owner's tree and A7100** (2026-11-28): steps 1 to 7, below.
+
+## The result on the A7100 (2026-11-28)
+
+What the host and the machine printed, and the owner's report, are
+`tests/rules/hwlog_2026-11-28.txt`; the evidence in full is `STATUS.md`,
+"The kernel with `-1`".
+
+- **The build** (in `~/sys_cross`): `v30report.py --forms`: `58 of 58
+  sources with -1 compiled again with -S: 1310 80186/V30 instructions
+  (push 856, shift 208, imul 246), each a probed form and as many as the
+  build's report`. `kcmp.py -t` against the owner's original tree: 16
+  objects the same (`symtab`, `c`, `mch` and the 13 without an 80186/V30
+  instruction), 45 with a shorter text; `mutos` 49,152 + 8,288 + 44,600
+  (text 1,344 bytes or 2.7% less). Of the 45, the makefile's configuration
+  (`DRIVER = V30IDE V24 IFSS`) links 36; `amx`, `bus`, `ifsp`, `lp_AC`,
+  `ramfl`, `dlock`, `msdos`, `load86` and `kdebug` are compiled but not
+  linked.
+- **The boot** (step 7): it boots without a problem; `ls -l`, `date`,
+  `dmesg`; several small programs compiled with the machine's original
+  `cc`, with identical code; the `v30ide` driver, the console and the V24
+  terminal work; the kit of step V4 (of 2026-11-28) ran under it -
+  `values: every output as expected`, the times those of its first run
+  scaled by its turns; `sync`, shutdown and then `fsck` of the file system
+  without an error.
+- **Not part of the report**: the IFSS interface, the floppy drive, the
+  times of step 7.4.
+- **Step 8**: not run, the owner's decision.

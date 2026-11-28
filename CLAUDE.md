@@ -280,7 +280,9 @@ sandboxes without SSH keys configured, e.g. `git clone https://github.com/apollo
   and printed so under `mutosemu.py`; `--check` (in `make check-realbin`) is the
   prediction alone. Run on the owner's A7100 2026-11-21 (`hwlog_2026-11-21.txt`).
   Its timing programs are set by the V30's clocks at 15 MHz (`--mhz`; until
-  2026-11-28 at the 4.9152 MHz of the A7100's original 8086).
+  2026-11-28 at the 4.9152 MHz of the A7100's original 8086); so run again on
+  2026-11-28, under the kernel built with `-1` (`hwlog_2026-11-28.txt`: the kernel's
+  build checks, the kit's log, the owner's report of the boot).
   `v30bus.py` (since 2026-11-21): the kit's timing programs under a model of the
   owner's bus (the V30 at 15 MHz, wait states, the queue), beside the measured times;
   `--measured` counts the clocks step V4b measured where the V30 differs from the NEC
@@ -343,7 +345,8 @@ sandboxes without SSH keys configured, e.g. `git clone https://github.com/apollo
     the cross toolchain and its original, unchanged makefile, step by step - the result
     is the original kernel byte for byte. **`docs/KERNEL_BUILD_V30.md`** (since
     2026-11-21): the same kernel with `-1`, for the NEC V30 - the build, its checks, the
-    test medium, the boot and what to bring back (step V4).
+    test medium, the boot and what to bring back (step V4); built and booted on the
+    owner's A7100 on 2026-11-28 - it works.
   * **`docs/RULES.md`** (since 2026-11-08): the register of the rules of the corrected
     mode and of `-1` (`docs/TOOLCHAIN_PLAN.md`, section 7) - each rule's file, hook,
     state and bug -, the switches and variables, the rule log and the accounting.
@@ -773,9 +776,9 @@ looked up under `$MUTOS_ROOT` - an environment variable, by default the build tr
   (`docs/TOOLCHAIN_PLAN.md`, sections 4 and 7.4): **done** - V30-PUSH in `c2` (step V1,
   2026-11-14), V30-SHIFT in `c1` (step V2, 2026-11-14), V30-IMUL in `c1` with a half in
   `c2` (step V3, 2026-11-15); checked on the owner's A7100 with its NEC V30 (step V4's
-  kit and step V4b's timing kit, 2026-11-21: every value as predicted). Open: the kernel
-  built with `-1` and booted (step V4, the owner's; `docs/KERNEL_BUILD_V30.md`). Settled
-  ahead of it: such code
+  kit and step V4b's timing kit, 2026-11-21: every value as predicted), and the kernel
+  built with `-1` booted and working there (step V4, 2026-11-28;
+  `docs/KERNEL_BUILD_V30.md`). Settled ahead of it: such code
   must stay link-compatible with the real `libc.a`/`crt0.o` (`docs/devlog/m5_c2_v30.md`).
   Decided with it: the bugs of the originals are corrected in a mode that becomes the
   default at the end, the original's behaviour selectable (section 7.3; Milestone 7).

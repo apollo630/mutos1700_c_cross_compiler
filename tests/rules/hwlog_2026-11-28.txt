@@ -1,0 +1,147 @@
+Step V4, the kernel built with -1 (docs/KERNEL_BUILD_V30.md), on the owner's
+A7100 (NEC V30 at 15 MHz, memory with 3 or 4 wait states) under MUTOS 1700,
+reported 2026-11-28 (STATUS.md, "The kernel with -1"). Four parts, each as
+the host or the machine printed it; the lines starting "#" are not theirs.
+
+# 1. On the host, step 5 of the guide: "v30report.py ../build.log --forms".
+v30report: 58 of 58 sources with -1 compiled again with -S: 1310 80186/V30 instructions (push 856, shift 208, imul 246), each a probed form and as many as the build's report
+
+# 2. On the host, step 4 of the guide, but against the original tree:
+#    "kcmp.py -t ~/mutossys/sys/conf/ ~/sys_cross/conf". Its first directory
+#    is the owner's original kernel tree (the objects and the kernel the
+#    original build made on the hardware), its second the build with -1 in
+#    ~/sys_cross - so "reference" below is the build with -1, the shorter
+#    text. The summary line was not sent; counted from the lines:
+#    DIFFERENT: 46 (45 objects and mutos), same: 16.
+symtab_M7100.o           symtab         same
+c_M7100.o                c              same
+../mdep/mch_M7100.o      mch            same
+../mdep/gcpc_NOBIOS.o    gcpc           header: text 338 data 10 bss 0, reference 322 10 0
+../mdep/genio_M7100.o    genio          header: text 1216 data 678 bss 0, reference 1172 678 0
+../mdep/debug.o          debug          header: text 54 data 42 bss 0, reference 52 42 0
+../mdep/main.o           main           header: text 852 data 64 bss 0, reference 804 64 0
+../mdep/trap.o           trap           header: text 1306 data 250 bss 0, reference 1274 250 0
+../mdep/machdep.o        machdep        header: text 444 data 32 bss 0, reference 430 32 0
+../mdep/sbreak.o         sbreak         header: text 792 data 20 bss 0, reference 766 20 0
+../mdep/physio.o         physio         header: text 1154 data 40 bss 0, reference 1102 40 0
+../mdep/text.o           text           header: text 1192 data 50 bss 0, reference 1164 50 0
+../mdep/dosent.o         dosent         same
+../mdep/load86.o         load86         header: text 626 data 216 bss 0, reference 608 216 0
+../mdep/msdos.o          msdos          header: text 3254 data 44 bss 0, reference 3206 44 0
+../mdep/kdebug.o         kdebug         header: text 3814 data 940 bss 202, reference 3700 940 202
+../io/intr_AC.o          intr           header: text 150 data 0 bss 0, reference 128 0 0
+../io/cons_M7100.o       cons_NOBIOS    header: text 1648 data 142 bss 0, reference 1592 142 0
+../io/lp_AC.o            lp_AC          header: text 1598 data 48 bss 0, reference 1512 48 0
+../io/bus.o              bus            header: text 40 data 0 bss 0, reference 38 0 0
+../io/amx.o              amx            header: text 7644 data 704 bss 0, reference 7256 704 0
+../io/k5170.o            k5170          header: text 3200 data 78 bss 0, reference 3058 78 0
+../io/ifss.o             ifss           header: text 1788 data 66 bss 0, reference 1706 66 0
+../io/v24.o              v24            header: text 1932 data 68 bss 2, reference 1836 68 2
+../io/ifsp.o             ifsp           header: text 808 data 68 bss 0, reference 756 68 0
+../io/v30ide.o           v30ide         header: text 2192 data 138 bss 618, reference 2046 138 618
+../io/mem.o              mem            header: text 584 data 0 bss 0, reference 576 0 0
+../io/sys.o              sys            header: text 164 data 0 bss 0, reference 148 0 0
+../io/tty.o              tty            header: text 4738 data 278 bss 0, reference 4640 278 0
+../io/delay.o            delay          same
+../io/dsort.o            dsort          same
+../io/ramfl.o            ramfl          header: text 362 data 0 bss 0, reference 352 0 0
+../io/dlock.o            dlock          header: text 1230 data 142 bss 0, reference 1218 142 0
+../cfg/clp_AC.o          clp            same
+../cfg/c5170.o           c5170          same
+../cfg/casp.o            casp           same
+../cfg/camx.o            camx           same
+../cfg/cram.o            cram           same
+../cfg/ccons.o           ccons          same
+../sys/acct.o            acct           same
+../sys/alloc.o           alloc          header: text 1470 data 64 bss 0, reference 1450 64 0
+../sys/bio.o             bio            header: text 1672 data 22 bss 0, reference 1620 22 0
+../sys/clocal.o          clocal         same
+../sys/clock.o           clock          header: text 712 data 26 bss 0, reference 698 26 0
+../sys/fio.o             fio            header: text 852 data 10 bss 0, reference 830 10 0
+../sys/iget.o            iget           header: text 1492 data 46 bss 0, reference 1470 46 0
+../sys/malloc.o          malloc         same
+../sys/nami.o            nami           header: text 846 data 0 bss 0, reference 830 0 0
+../sys/pipe.o            pipe           header: text 598 data 0 bss 0, reference 590 0 0
+../sys/prf.o             prf            header: text 614 data 72 bss 2, reference 588 72 2
+../sys/prim.o            prim           header: text 342 data 0 bss 0, reference 340 0 0
+../sys/rdwri.o           rdwri          header: text 1106 data 0 bss 0, reference 1092 0 0
+../sys/sig.o             sig            header: text 1564 data 6 bss 0, reference 1538 6 0
+../sys/slp.o             slp            header: text 1888 data 72 bss 0, reference 1846 72 0
+../sys/subr.o            subr           header: text 958 data 50 bss 0, reference 956 50 0
+../sys/sys1.o            sys1           header: text 2864 data 2 bss 0, reference 2808 2 0
+../sys/sys2.o            sys2           header: text 1428 data 0 bss 0, reference 1386 0 0
+../sys/sys3.o            sys3           header: text 1186 data 0 bss 0, reference 1152 0 0
+../sys/sys4.o            sys4           header: text 1356 data 0 bss 0, reference 1336 0 0
+../sys/sysent.o          sysent         same
+../sys/sysx.o            sysx           header: text 386 data 158 bss 0, reference 380 158 0
+mutos                    mutos          header: text 50496 data 8288 bss 44600, reference 49152 8288 44600
+
+# 3. Step 7.3: the kit of 2026-11-28 (tests/rules/v30kit.py, 15 MHz) run
+#    under the kernel with -1: the file log of "sh v30check.sh >log 2>&1",
+#    its last three lines the whole run under time. The ten files sent
+#    with it under expect/'s names (probe.out, probe.tw and the eight N.out)
+#    are expect/'s byte for byte, compared on the host.
+probe.v
+probe.v: exit status 0
+probe.tw: as expected
+pushO.8: exit status 0
+pushO.v: exit status 0
+shift.8: exit status 0
+shift.v: exit status 0
+shiftO.8: exit status 0
+shiftO.v: exit status 0
+imul.8: exit status 0
+imul.v: exit status 0
+imulO.8: exit status 0
+imulO.v: exit status 0
+bpush.8 takes
+70 s
+
+real     1:10.0
+user     1:10.0
+sys         0.2
+bpush.v takes
+68 s
+
+real     1:08.0
+user     1:08.2
+sys         0.0
+bshift.8 takes
+64 s
+
+real     1:04.0
+user     1:04.2
+sys         0.1
+bshift.v takes
+55 s
+
+real       55.0
+user       54.9
+sys         0.2
+bimul.8 takes
+47 s
+
+real       48.0
+user       47.5
+sys         0.1
+bimul.v takes
+41 s
+
+real       41.0
+user       41.3
+sys         0.1
+values: every output as expected
+
+real     7:37.0
+user     7:02.5
+sys        32.4
+
+# 4. The owner's report of step 7 (his words, translated):
+#    7.1  The kernel boots without a problem. ls -l, date, dmesg, and
+#         compiling several small programs with the original cc work
+#         without a problem and give identical code.
+#    7.2  The v30ide driver works, the console works, the V24 terminal
+#         works.
+#    7.5  sync, shutdown, then fsck of the file system: no error.
+#    Step 8 (the same kernel with the corrected arith.a): not run - the
+#    owner's decision.

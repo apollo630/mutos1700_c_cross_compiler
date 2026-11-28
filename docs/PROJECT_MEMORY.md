@@ -66,14 +66,14 @@ Guideline 11).
 | 2026-11-21 | `LICENSE` points to `NOTICE.md` in a paragraph above the MIT text; the MIT text itself stays the standard text. | `LICENSE`; `CLAUDE.md`, Workflow Guideline 12 |
 | 2026-11-21 | `README.md`'s bullet "100% V7 Compatibility" removed. | `README.md` |
 | 2026-11-21 | The kernel with `-1` is booted first with the tree's own `arith.a`; the corrected copy of `arith.a` follows as an optional second boot once the first works (it changes no result of this kernel: none of its long divisions meets L-04 or L-08). | `docs/KERNEL_BUILD_V30.md`, step 8; `STATUS.md` |
+| 2026-11-28 | The optional second boot (the kernel with `-1` linked with the corrected `arith.a`, step 8 of the guide) is not run; the step stays in the guide as an option. | `docs/KERNEL_BUILD_V30.md`, step 8; `STATUS.md`, "The kernel with `-1`" |
 
 Still the owner's to decide (`docs/TOOLCHAIN_PLAN.md`, sections 3, 6 and 7,
 and `STATUS.md`, "Next up"): a port of `as` (recommendation in `STATUS.md`,
 Milestone 2, "Step 5 of the plan"); which of step F4's corrections
 (C1-12 and C1-13, found with F0, C1-14 and C1-15, found with F1, and LD-10 and
 LD-11, found with F2, are among the candidates); `make install`; the manual
-pages. Still the owner's to run: step V4's kernel, built with `-1` and booted from a
-test disk (`docs/KERNEL_BUILD_V30.md`).
+pages.
 
 ## The owner's setup
 
@@ -84,7 +84,7 @@ test disk (`docs/KERNEL_BUILD_V30.md`).
   of 2026-11-28 (`docs/devlog/process_lessons.md`).
 - The MUTOS 1700 kernel source tree at `~/sys` - `conf/`, `h/`, `io/`, `mdep/`,
   `sys/`, `cfg/` directly under it (confirmed 2026-11-07); builds in a copy,
-  `~/sys_cross`. A second tree with the original build's products, the kernel
+  `~/sys_cross` (on 2026-11-28 it held the build with `-1`). A second tree with the original build's products, the kernel
   included, at `~/mutossys/sys`. None of them is in the repository; the kernel's
   makefile is (`tests/mutos_ed/kernel/conf.Makefile`, without the dependency
   lines).
@@ -194,7 +194,7 @@ test disk (`docs/KERNEL_BUILD_V30.md`).
   step 8 (`make CFLAGS="-c -O -K1024 -1"`, `scripts/v30report.py`). The
   run on the A7100, the kernel's build and boot and the measured times
   are the owner's; V4 is open until they are back (the kit's run came back on
-  2026-11-21, below; the kernel is still open).
+  2026-11-21, the kernel's build and boot on 2026-11-28, below).
 - 2026-11-21, step V4, the kit's run on the A7100 (V30 at 15 MHz): every
   value as predicted (the log said `DIFFERENT` only because `expect/` had
   arrived empty; `v30check.sh` runs `cmp` without `-s` and the timing
@@ -243,3 +243,17 @@ test disk (`docs/KERNEL_BUILD_V30.md`).
   (`STATUS.md`, "Step V4"). Delivered as a patch with the kit's tar; its
   run on the A7100 is the owner's (by the times of 2026-11-21, about 42
   to 70 s a timing program).
+- 2026-11-28, step V4, the kernel with `-1` on the A7100 (the owner's
+  report): built by the guide on his tree (in `~/sys_cross`; `v30report.py
+  --forms`: 1,310 80186/V30 instructions in 58 sources, push 856, shift 208,
+  imul 246, each a probed form; `kcmp.py -t` against `~/mutossys/sys/conf`:
+  16 objects the same, 45 shorter, the text 50,496 to 49,152 bytes), booted
+  and working - `ls -l`, `date`, `dmesg`, the machine's `cc` (identical
+  code), the `v30ide` driver, the console, the V24 terminal, `fsck` clean
+  after the shutdown -, and the kit of 2026-11-28 ran under it, every value
+  as predicted, the times those of 2026-11-21 times the turns within 0.5%.
+  Step 8 not run (his decision, the table above). V4, and stage V, is done
+  (`STATUS.md`, "The kernel with `-1`"; `tests/rules/hwlog_2026-11-28.txt`).
+  The plan's estimate of the places (478 pushes, 215 products) was low: it
+  left out the pushes of an address and `c2`'s `sub r,r` before a push, and
+  the products where `c2` kept a constant in CX (`docs/devlog/m7_rules.md`).

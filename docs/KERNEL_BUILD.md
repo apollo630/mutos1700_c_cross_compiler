@@ -231,7 +231,9 @@ CFLAGS="-c -O -K1024 -1"` with the unchanged makefile, `scripts/v30report.py`
 on the build's log - the instructions by kind, and with `--forms` that each
 one is a form the kit of `tests/rules/v30kit.py` ran on the owner's V30 -,
 `kcmp.py -t` against step 5's build, then the kernel on a test medium, booted
-and tried. `-1` and the corrected mode are independent; the kernel in the
+and tried. Done on the owner's tree and A7100 on 2026-11-28: the kernel's text
+49,152 bytes, and it boots and works (`KERNEL_BUILD_V30.md`, "The result on the
+A7100"). `-1` and the corrected mode are independent; the kernel in the
 corrected mode is step 7 and the plan's step F5.
 
 ## When it goes wrong

@@ -24,9 +24,9 @@ the dates of each check.
 | 2 - `mutos_as` | a re-implementation, provisionally complete; measured against the original (step 5, 2026-10-25); whether to port it is still the owner's decision | Milestone 2 |
 | 3 - `mutos_cpp` | a port of the original `cpp` (2026-10-22) | Milestone 3 |
 | 4 - `mutos_cc`, `mutos_c0`, `mutos_c1` | ports of the originals (2026-10-24, 2026-10-18, 2026-10-13) | Milestone 4 |
-| 5 - `mutos_c2` and 80186/V30 code | `c2` a port of the original (2026-10-25); the three rules of `-1` done (V1 to V3, 2026-11-14 and 2026-11-15); the kit's run on the owner's A7100 (NEC V30) and the timing kit's (V4, V4b, 2026-11-21): every value as predicted; the kit's timing programs set for the V30's 15 MHz (2026-11-28). **Open**: the kernel built with `-1` and booted (V4, the owner's; the guide: `docs/KERNEL_BUILD_V30.md`); the run of the kit of 2026-11-28 (the owner's) | Milestone 5; "Step V1" to "Step V4b" |
+| 5 - `mutos_c2` and 80186/V30 code | `c2` a port of the original (2026-10-25); the three rules of `-1` done (V1 to V3, 2026-11-14 and 2026-11-15); the kit's run on the owner's A7100 (NEC V30) and the timing kit's (V4, V4b, 2026-11-21): every value as predicted; the kit's timing programs set for the V30's 15 MHz (2026-11-28); the kernel built with `-1` booted and worked on the A7100, the kit of 2026-11-28 ran under it with every value as predicted (V4, 2026-11-28). **Done**; the optional boot with the corrected `arith.a` not run (the owner's decision) | Milestone 5; "Step V1" to "Step V4b"; "The kernel with `-1`" |
 | 6 - `make`, `ar`, `ranlib`, `nm`, `size`, `strip`, `tsort`, `lorder`, `ed`, `em` | ports of the originals (steps 6 to 9, 2026-10-26 and 2026-11-02; `lorder` the original script) | Milestone 6 |
-| The MUTOS kernel | built with its unchanged makefile through the cross toolchain: the original kernel byte for byte (2026-11-07) | "The MUTOS kernel, built with the cross toolchain" |
+| The MUTOS kernel | built with its unchanged makefile through the cross toolchain: the original kernel byte for byte (2026-11-07); with `-1` for the NEC V30: its text 2.7% smaller, booted and run on the owner's A7100 (2026-11-28) | "The MUTOS kernel, built with the cross toolchain"; "The kernel with `-1`" |
 | The corrected mode (stage F) | F0 to F3b done (2026-11-08 to 2026-11-11; F3b's check on the hardware passed 2026-11-14). **Next**: F4 (the corrections the owner chooses), then F5 (the corrected mode becomes the default) | "The corrected mode and `-1`" |
 | Afterwards | `make install` and the manual pages | `docs/TOOLCHAIN_PLAN.md`, sections 3 and 7.5 |
 
@@ -264,6 +264,10 @@ lines `make depend` appends).
 - **Not checked**: the other configurations (7150, 1834, other drivers and
   options), whose objects have no goldens; the kernel was not started on its own
   (its bytes are the original's).
+- **With `-1`, for the NEC V30** (2026-11-28, "The kernel with `-1`" below;
+  `docs/KERNEL_BUILD_V30.md`): the same tree and makefile with `CFLAGS="-c -O -K1024
+  -1"` - 1,310 80186/V30 instructions in 45 of the 58 objects, the kernel's text
+  49,152 bytes -, booted on the owner's A7100 and working.
 
 ---
 
@@ -1324,10 +1328,13 @@ The order of [`docs/TOOLCHAIN_PLAN.md`](docs/TOOLCHAIN_PLAN.md), section 3 (deci
    V30 code -; the gains measured, by user time: push 2.6%, shift 14.7%, imul 12.8%
    (the bus with its wait states explains them, but for `imul r,r,imm`, which is slower
    than the NEC manual says - `tests/rules/v30bus.py`). Since 2026-11-28 the kit sets its
-   timing programs by the V30's clock, 15 MHz, not the 4.9152 MHz of the A7100's 8086;
-   its run is the owner's. Open of V4: the kernel built
-   with `-1` and booted, the owner's - its guide since 2026-11-21,
-   `docs/KERNEL_BUILD_V30.md`, with `scripts/v30report.py --forms`. **V4b, the timing kit, 2026-11-21** ("Step V4b"
+   timing programs by the V30's clock, 15 MHz, not the 4.9152 MHz of the A7100's 8086.
+   **The kernel built with `-1`, 2026-11-28** ("The kernel with `-1`" below; the guide
+   `docs/KERNEL_BUILD_V30.md`, with `scripts/v30report.py --forms`): built on the owner's
+   tree - 1,310 80186/V30 instructions in 58 sources, each a probed form, the text
+   50,496 to 49,152 bytes -, booted on his A7100 and working (the drivers of the CF card,
+   the console and the V24 line, the machine's `cc`, `fsck` clean afterwards), the kit
+   of 2026-11-28 run under it with every value as predicted. **V4 is done.** **V4b, the timing kit, 2026-11-21** ("Step V4b"
    below), asked for by the owner to understand `imul`: `tests/rules/v30time.py` times
    each form of `-1`, and the 8086 code it replaces, alone. **Its run on the A7100,
    2026-11-21**: every value as predicted; on the owner's V30 `imul r,r,imm` takes 40
@@ -1365,9 +1372,9 @@ right operands, small frames); the ports refuse none of them, and
 decided on 2026-11-08, has its three rules** - V30-PUSH in `c2` (step V1, 2026-11-14),
 V30-SHIFT in `c1` (step V2, 2026-11-14) and V30-IMUL in `c1`, with a half in `c2` (step
 V3, 2026-11-15) -, checked on the owner's A7100 with its NEC V30 (steps V4 and V4b,
-2026-11-21: every value as predicted); open is the kernel built with `-1` and booted
-(step V4, the owner's). The rules: "The corrected mode and `-1`" below, "Step V1" to "Step
-V4b". `src/mutos_cc/README.md` ("The port of the real `c2`") describes the
+2026-11-21: every value as predicted), and the kernel built with `-1` booted and
+working there (step V4, 2026-11-28). **The milestone is done.** The rules: "The corrected mode and `-1`" below, "Step V1" to "Step
+V4b", "The kernel with `-1`". `src/mutos_cc/README.md` ("The port of the real `c2`") describes the
 port; how it went: `docs/devlog/originals_and_ports.md`, "The port of `c2`".
 
 ### `mutos_c2` is the port of the real `c2` (verified 2026-10-25)
@@ -2732,7 +2739,7 @@ rule to keep and to prove on the hardware. It was in the tree for one commit
 (`d26ee1c`, with step V3) and is taken out again; `stepV3_03_shift_mem_optional.patch`
 of that day has it.
 
-### Step V4: the 80186/V30 code on the hardware - the kit (verified 2026-11-15, its clock 2026-11-28; run on the A7100 2026-11-21; the kernel is open)
+### Step V4: the 80186/V30 code on the hardware - the kit (verified 2026-11-15, its clock 2026-11-28; run on the A7100 2026-11-21 and 2026-11-28; the kernel with `-1` booted 2026-11-28)
 
 The plan's last step of stage V (`docs/TOOLCHAIN_PLAN.md`, section 7.4): probes of
 each form with edge values, a program per rule that prints its values, the kernel
@@ -2740,7 +2747,8 @@ built with `-1`, the gain measured. The hardware has no tool that takes `-1` - t
 original `as` has none of the 80186 instructions -, so everything is built by the
 cross toolchain and the kit carries linked programs. The kit and its prediction are
 done (2026-11-15), and so is its run on the owner's A7100 (NEC V30, 2026-11-21, below);
-the kernel built with `-1` and booted is not.
+the kernel built with `-1` booted and worked there on 2026-11-28, and the kit ran under
+it ("The kernel with `-1`", below). **V4 is done.**
 
 - **The kit** (`tests/rules/v30kit.py [--out DIR] [--tar FILE]`, by default `v30kit/`,
   ignored by git): `probe.v`; the programs `pushO`, `shift`, `shiftO`, `imul`, `imulO`,
@@ -2874,9 +2882,24 @@ the kernel built with `-1` and booted is not.
   `TURNS` stay the 2026-11-21 kit's, to which its measured times belong. Checked:
   `v30kit.py --check --seconds 2`; the kit built twice, the same byte for byte, and
   against the kit before the change; `make test`; `make check-docs`.
-- **Open, the owner's**: the kernel built with `-1` and booted from a test disk (its
-  guide since 2026-11-21: `docs/KERNEL_BUILD_V30.md`, below); the run of the kit of
-  2026-11-28.
+- **The run of the kit of 2026-11-28 on the A7100** (reported 2026-11-28, under the
+  kernel built with `-1` - step 7.3 of its guide, "The kernel with `-1`" below; the log
+  is `tests/rules/hwlog_2026-11-28.txt`): `probe.tw: as expected`, every exit status 0,
+  `values: every output as expected` - `expect/` arrived with its files this time (the
+  ten files sent back are `expect/`'s byte for byte). The times, by user time:
+
+  | program | 8086 code | V30 code | gain | the run of 2026-11-21 scaled by the turns |
+  |---|---|---|---|---|
+  | `bpush` | 70.0 s | 68.2 s | 2.6% | 70.3 / 68.5 s, 2.6% |
+  | `bshift` | 64.2 s | 54.9 s | 14.5% | 64.4 / 54.9 s, 14.7% |
+  | `bimul` | 47.5 s | 41.3 s | 13.1% | 47.6 / 41.5 s, 12.8% |
+
+  Each within 0.5% of the first run scaled by its turns (×3.05), as the kit's
+  description of 2026-11-28 expected (about 70 / 68, 64 / 55, 48 / 42 s); the six runs
+  346 s, the whole script 7:37 (user 7:02.5). The README's 40 / 38, 40 / 35,
+  38-42 / 27-31 s count the manual's clocks without wait states; the machine takes
+  longer by its wait states and by `imul`'s clocks, as on 2026-11-21 - the bus model
+  and step V4b explain it.
 
 ### Step V4b: each form timed alone - the kit (verified 2026-11-21; run on the A7100 2026-11-21)
 
@@ -2959,10 +2982,11 @@ ignored by git); `--analyze LOG` turns the machine's log into clocks.
   `push ax`/`pop ax`, 27.2 against 26: the stack is where the model is least exact.
   `docs/CPU_REFERENCE.md` has them beside the manual's.
 
-### The kernel with `-1`: the guide and `v30report.py --forms` (verified 2026-11-21)
+### The kernel with `-1`: the guide, `v30report.py --forms`, the boot (verified 2026-11-21; booted on the A7100 2026-11-28)
 
 Asked for by the owner for the open part of step V4, the kernel built with `-1` and
-booted.
+booted. **Built on the owner's tree and booted on his A7100 on 2026-11-28: it boots
+and works** (below, "The build and the boot").
 
 - **The guide**: [`docs/KERNEL_BUILD_V30.md`](docs/KERNEL_BUILD_V30.md) - a working
   copy beside the reference build of `docs/KERNEL_BUILD.md` (step 5), `$M/make
@@ -3003,7 +3027,61 @@ booted.
   again without a `cc` or a warning, the text 50,496 to 50,560 bytes (`aldiv.o`,
   `ldiv.o`, `lrem.o` 38 bytes longer together, `ld -i` rounding to 64), data and bss
   the same; the original back gives the first kernel byte for byte.
-- **Open, the owner's**: the build on the whole tree and the boot, by the guide.
+- **The build and the boot on the A7100** (reported 2026-11-28; what the host and the
+  machine printed, and the owner's report, are `tests/rules/hwlog_2026-11-28.txt`):
+  - **The build** (the guide's steps 3 to 5, in `~/sys_cross`): `v30report.py --forms`:
+    `58 of 58 sources with -1 compiled again with -S: 1310 80186/V30 instructions (push
+    856, shift 208, imul 246), each a probed form and as many as the build's report` -
+    the kernel has no form the V30 had not run. `kcmp.py -t` against the owner's
+    original tree (the objects and the kernel the original build made on the hardware;
+    so the "reference" column is the build with `-1`): the same are `symtab`, `c` and
+    `mch` and the 13 objects whose sources got no 80186/V30 instruction (`dosent`,
+    `delay`, `dsort`, `clp`, `c5170`, `casp`, `camx`, `cram`, `ccons`, `acct`,
+    `clocal`, `malloc`, `sysent`); the other 45 objects differ in the header, each
+    with a shorter text and the same data and bss; `mutos`: text 50,496 to 49,152
+    bytes (1,344 or 2.7% less), data 8,288 and bss 44,600 the same.
+  - **Reproduced here**: the twelve of these objects whose sources the repository has
+    (`tests/mutos_cc/11_kernel/`, `tests/mutos_cpp/c/`: `delay`, `prim`, `mem`,
+    `pipe`, `nami`, `fio`, `v24`, `tty`, `amx`, `main`, `sys`, `v30ide`), compiled
+    with the makefile's `cc -c -O -K1024 -DM7100 -DASK -DIFSS -DV24 -DV30IDE`, without
+    and with `-1`, have the text of both columns, each of them (`amx` 7,644 and 7,256,
+    as on 2026-11-15).
+  - **What the kernel links**: by the makefile (`DRIVER = V30IDE V24 IFSS`, no
+    `CONFIG`), `amx`, `bus`, `ifsp`, `lp_AC`, `ramfl`, `dlock`, `msdos`, `load86` and
+    `kdebug` are compiled but not linked. The 36 linked objects with 80186/V30
+    instructions are 1,352 bytes shorter together, the other nine 730 (`amx` 388 of
+    them, and 263 of the 1,310 instructions); the kernel's 1,344 agree, as `ld -i`
+    rounds the text up to 64 bytes. So the boot ran the 80186/V30 code of 36 objects;
+    that of the other nine is checked by `--forms` alone.
+  - **The counts against the plan's** (section 7.4: at most 478 pushes, 210 shifts,
+    215 products in the original `c2`'s output of the kernel; the guide's step 4 took
+    them over). The shifts are the 208 of `kernel_opt/` with a count from 3 to 15. The
+    478 pushes were the numbers alone (389 `*n.`, 89 `#n`): counted again in
+    `kernel_opt/*.s` (the 58 sources), there are 303 more pairs `mov r,`address /
+    `push r` (`#L12`, `#156.+_u` - a string's, a variable's), which V30-PUSH takes as
+    well, and 91 `sub r,r` / `push r` - `c2`'s zero, which under `-1` is pushed as
+    `push *0.`, since `pushopt()` takes the `mov r,*0.` before `simplify()` makes it
+    a `sub` (`tty.c`): 872 places at most, 856 taken (in the others the register is read
+    again). The 246 products are more than the 215 with a `mov cx,` constant right
+    before them: `kernel_opt/` has 247 `imul cx`, as `c2` keeps a constant in CX for
+    the next product (`nami.c`: three `imul ax,*6.` where the 8086 code loads CX
+    twice); under V30-IMUL, a rule of `c1`, there is no load to keep. More instructions, fewer bytes
+    than the plan's 1,705: a `push #...` saves one byte, not two, and nine objects are
+    not linked - the 58 objects are 2,082 bytes shorter together.
+  - **The boot** (step 7, the owner's report): the kernel boots without a problem;
+    `ls -l`, `date`, `dmesg` work; several small programs compiled with the machine's
+    original `cc`, without a problem and with identical code; the `v30ide` driver (the
+    CF card), the console and the V24 terminal work; the kit of 2026-11-28 ran under
+    it, every value as predicted ("Step V4" above); `sync`, shutdown and the file
+    system's `fsck` afterwards without an error. Not part of the report: the IFSS
+    interface, the floppy drive (`k5170`), the optional times of step 7.4.
+  - **Step 8 not run**: the owner's decision (2026-11-28). It would have changed no
+    result of this kernel (above); the kernel in the corrected mode is the plan's
+    step F5.
+  - **Checked (2026-11-28)**: the twelve objects (above); the counts in
+    `kernel_opt/*.s` and the diffs of `cc -O -S` without and with `-1` of `tty.c`
+    and `nami.c`; the ten files sent back against `expect/` of the kit built from
+    `de40436`; `make test`; `make check-docs`.
 
 ## `mutos_as` opcode coverage
 
