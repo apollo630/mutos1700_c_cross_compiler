@@ -40,7 +40,7 @@ output depends on state that is not modelled; "linked unchanged" (a
 routine of `libc.a` that no tool of the project re-enacts) that every
 program linked with `libc.a` gets the original routine, bug and all.
 
-Last updated: 2026-11-11.
+Last updated: 2026-11-30.
 
 ## Overview
 
@@ -50,17 +50,18 @@ Last updated: 2026-11-11.
 | C1-02 | `c1` | `e * 0`, `e & 0` drop `e`'s side effects | emulator | reproduced; corrected in the corrected mode (`-F`) |
 | C1-03 | `c1` | `x = l++` (long `l`, int value) loses the carry | golden, emulator | reproduced; corrected in the corrected mode (`-F`) |
 | C1-04 | `c1` | an assignment passed as a floating argument pops the floating-point stack twice | golden | reproduced, messages too |
-| C1-05 | `c1` | a hoisted `+=` under a comparison stored without a pop: values pile up on the floating-point stack | golden | reproduced, messages too |
+| C1-05 | `c1` | a hoisted `+=` under a comparison stored without a pop: values pile up on the floating-point stack | golden, emulator | reproduced, messages too; corrected in the corrected mode (`-F`) |
 | C1-06 | `c1` | `l <<= i` / `l >>= i` on a local long (or through a pointer) jumps into an instruction when `i` is 0 | golden | reproduced; corrected in the corrected mode (`-F`) |
-| C1-07 | `c1` | folding a long constant `>>` (any count) or `<<` (count 0) jumps into an instruction | emulator | refused |
+| C1-07 | `c1` | folding a long constant `>>` (any count) or `<<` (count 0) jumps into an instruction | emulator | refused; corrected in the corrected mode (`-F`) |
 | C1-08 | `c1` | `longrel()` stores a label in the saved `xzero`; `xlongrel()` then reads past `lrtab[]` | code reading, fuzzing | refused |
-| C1-09 | `c1` | register "after" AX: `regname[-1]` prints 118 bytes of `_ctype_` as a register name | golden, emulator | refused |
+| C1-09 | `c1` | register "after" AX: `regname[-1]` prints 118 bytes of `_ctype_` as a register name | golden, emulator | refused; the unsigned-to-floating form corrected in the corrected mode (`-F`), the other forms refused there too |
 | C1-10 | `c1` | the SIGFPE handler is not re-armed: a second floating overflow kills `c1` | emulator | reproduced |
 | C1-11 | `c1` | bit-field `*=`, `/=`, `%=`, `<<=`, `>>=` rejected | emulator | reproduced |
 | C1-12 | `c1` | a relation of two constants, one a long constant cast to int (or a product or AND with 0): "C error: const", the relation replaced by its left constant | emulator, fuzzing | reproduced |
 | C1-13 | `c1` | a relation of two long constants: `cmp` of two immediates, which `as` rejects | emulator, fuzzing | reproduced |
-| C1-14 | `c1` | a relation compared with 0 by `<` or `>=` folds to 0 or 1 and drops the relation's side effects | emulator, fuzzing | reproduced |
-| C1-15 | `c1` | a signed comparison with 0 of a shift by a count other than 1 branches on the overflow flag, which the 8086 leaves undefined | code reading, fuzzing | reproduced |
+| C1-14 | `c1` | a relation compared with 0 by `<` or `>=` folds to 0 or 1 and drops the relation's side effects | emulator, fuzzing | reproduced; corrected in the corrected mode (`-F`) |
+| C1-15 | `c1` | a signed comparison with 0 of a shift by a count other than 1 branches on the overflow flag, which the 8086 leaves undefined | code reading, fuzzing | reproduced; corrected in the corrected mode (`-F`) |
+| C1-16 | `c1` | a relation folded to 0 or 1 by `< 0` or `>= 0` is `c1`'s one node of that constant: a later fold in the statement writes into it, and every 0 or 1 of the node is wrong for the rest of the file - a relation's value, a shift by 2 | emulator | reproduced; corrected in the corrected mode (`-F`) |
 | L-01 | `libc.a` `itod`, `itof` | int to double writes the low mantissa byte into bytes 1 and 3: `1001` becomes `1001.0000152...` - at run time too, `itof` being the same routine | emulator | modelled (`c1`); corrected in the copy (`-F`) |
 | L-02 | `libc.a` `ltof` | `ltof(0)` leaves six bytes of the slot's last value (no value changes) | code reading, emulator | refused (`c1`); not corrected in the copy |
 | L-03 | `libc.a` `dtoi`, `ftoi` | from 2\*\*15 compares with the word at address 8000 (an immediate was meant): `(int)-32768.0` raises SIGFPE | emulator | refused (`c1`); corrected in the copy (`-F`) |
@@ -366,13 +367,50 @@ Last updated: 2026-11-11.
   nothing, without a message. Enough such statements in one file push
   `c1`'s model past its top: "Floating point stack overflow; simplify
   expression" (`p52_fltinf8`: twenty-two, `p56_fltinf9`: eighteen).
-- **Mechanism.** The compound store under a comparison whose value is
-  taken, with two or more hoists in its right operand, takes the
-  value-keeping store; nothing pops it later.
+- **Mechanism.** `sreorder()` (v7's, text 1980) hoists an operand that is
+  an assignment operator on a name - `d += ++w + ++y` - out of the
+  expression: it is compiled for its effect (`efftab`) first, and the
+  expression reads the name again. The code tables store a floating value
+  computed on the stack with `fstB1<R>`, and `R` makes the store pop
+  (`fstdp`) only while `fpkeep`, `rcexpr()`'s nesting counter (data
+  000a), is 0. A relation whose value is taken is compiled from inside
+  `cexpr()` (`cbranch()`, then `rcexpr()` again), with `fpkeep` raised,
+  so the hoisted store there keeps its value (`fstd`), which nothing uses
+  or pops: one slot of the runtime's eight (`stacks.o`) per execution, and
+  one level of `c1`'s model of the stack per statement. A `+=` of an
+  operand in memory (`d += w`) has a row that pops in any case; one whose
+  operand is computed (`d += w + 1.0`, `d -= ++w`) does not. In a loop the
+  runtime's stack overflows: SIGFPE at the ninth value.
 - **Evidence.** Goldens `p48_fltinf7`, `p52_fltinf8`, `p56_fltinf9`
-  (messages in `c1_errors.txt` and `fltprobe/round14.log`).
-- **This project.** Reproduced, messages included.
-- **Fix idea.** `fstdp` there, or pop the value after the comparison.
+  (messages in `c1_errors.txt` and `fltprobe/round14.log`); emulator
+  (2026-11-30): a loop of ten such statements, linked with `libc.a`, ends
+  with SIGFPE (exit status 136 under `mutosemu.py`, with and without
+  `c2`).
+- **This project.** Reproduced, messages included; **corrected in the
+  corrected mode** (`-F`; step F4, 2026-11-30): a floating `+=` or `-=`
+  hoisted with `fpkeep` raised is compiled as a statement is, with
+  `fpkeep` 0, so that its store pops; what its own operands keep for its
+  computation is kept as before.
+- **Fix idea** (the one taken). `fstdp` there: compile the hoisted
+  statement with `fpkeep` 0; or pop the value after the comparison.
+- **Hook** (2026-11-30, [docs/RULES.md](RULES.md)): `rule_c1_05()`, which
+  compiles the hoist in `sreorder()` in place of its `rcexpr(optim(p),
+  efftab, ~reg)`: for a floating `+=` or `-=` with `fpkeep` raised it
+  reports "met" in the original mode where the compilation left levels on
+  `c1`'s model (`model=`), and in the corrected mode compiles it with
+  `fpkeep` 0 ("applied" - also where the row pops anyway and nothing
+  changes: which row the store takes is decided inside). Met in real code:
+  never (step F4's measurement; the V7 sources and the kernel's have no
+  floating code of this shape).
+- **Checked** (`tests/rules/check_corrected.py`): two triggers - the
+  symptom's shape ten times in a loop, which fills the runtime's stack
+  (`x86sim.py` models its eight slots since 2026-11-30: "onto a full
+  floating-point stack"; linked and emulated: SIGFPE, 136) and gives C's
+  value with `-F` (666); nine hoisted `+=` and `-=` under relations whose
+  value is taken - a comparison assigned, an argument, `?:`, `==`, `!=`,
+  `<=` -, which the original does not compile ("Floating point stack
+  overflow; simplify expression", exit status 1) and `-F` does (C 1177);
+  with `-F` linked and run under `mutosemu.py` with and without `c2`.
 
 ### C1-06 `l <<= i` on a local long jumps into an instruction for `i == 0`
 
@@ -436,8 +474,26 @@ Last updated: 2026-11-11.
   that the original wrote the same up to there - only what it had
   written out, since its unflushed stdio buffer may be changed - or did
   not finish.
-- **Fix idea.** Shift by the count's low word in both directions, and
-  jump past the loop to the store (text 56ac/56fc), not into the `jmp`.
+- **Corrected in the corrected mode** (`-F`; step F4, 2026-11-30): both
+  directions shift by the count's low word, a count of 0 leaves the
+  constant; from 32 on every bit is shifted out, as the loop does (0 for
+  `<<`, 0 or -1 for `>>`). Without a switch the port refuses as before.
+- **Fix idea** (the one taken). Shift by the count's low word in both
+  directions, and jump past the loop to the store (text 56ac/56fc), not
+  into the `jmp`.
+- **Hook** (2026-11-30, [docs/RULES.md](RULES.md)): `rule_c1_07()`, in
+  `lconst()`, gives the count the fold shifts by: in the original mode the
+  original's word, or -1 where it jumps (`lconst()` then refuses, "met",
+  `n=` the low word - not written, as the port stops); in the corrected
+  mode the low word ("applied" where it differs from the original's or the
+  original jumps). Met in real code: never (step F4's measurement). Of
+  `c1fuzz.py`'s programs through the ported passes (2,000, seed 1) 15 are
+  refused here without a switch and none with `-F`.
+- **Checked** (`tests/rules/check_corrected.py`): two triggers - `>>` by
+  4, by 8 of a negative constant, by 1, `<<` by 0 and by 40 (C 31); in
+  initializers, in a function's expression and converted to an int (C
+  7531) - refused without a switch, C's values with `-F`, linked and run
+  under `mutosemu.py` with and without `c2`.
 
 ### C1-08 `longrel()` overwrites the saved `xzero`
 
@@ -473,12 +529,43 @@ Last updated: 2026-11-11.
   `tests/mutos_cc/invalid_goldens.txt`), the real `as` on it
   (`fltprobe/p19_as.log`), emulator; the most common refusal of
   `c1fuzz.py` (634 of 6,000 programs).
+- **More ways in** (measured 2026-11-30, for step F4: `c1fuzz.py`'s
+  generator, 2,000 programs of seed 1 through the ported `cpp`, `c0` and
+  `c1` alone): 196 refused at `regname[-1]` and 1 at `regname[8]`. The
+  unsigned-to-floating row is one site; the others are rows that get
+  register 0 for a value that needs the register below it too - most
+  often a long loaded into R1:R with R being AX (`mov R+,A+` / `mov
+  R,A`), then a char converted (`movb ?l,...` / `cbw`) or loaded, a call,
+  a field's assignment. They are a shortage of registers - the caller
+  hands out AX for a long -, not a wrong row.
 - **This project.** Refused at the register name, the number in the
   message ("a register number outside regname[], -1"), after everything
   before it; `c1fuzz.py` checks the original wrote exactly the bytes
-  `regname[r]` points at.
-- **Fix idea.** Give the unsigned-to-floating template a fixed pair
-  (DX:AX) or refuse AX as its first register.
+  `regname[r]` points at. **The unsigned-to-floating form corrected in the
+  corrected mode** (`-F`; step F4, 2026-11-30): regtab's row 3c30 for an
+  unsigned converted to a long, matched with R being AX, takes the pair
+  DX:AX - `F1d` and `sub R,R`: the operand into AX, DX cleared -, the
+  registers row 3c36 (a signed int, `F1d` / `cwd`) uses for the same
+  conversion in every context. The other forms are refused in the
+  corrected mode too: of the 196 programs above, 116 still are (and the
+  one at `regname[8]`); correcting them is a change of how `c1` hands
+  out registers to a long, not of a row.
+- **Fix idea** (the one taken, for the unsigned-to-floating form). Give
+  the unsigned-to-floating template a fixed pair (DX:AX) or refuse AX as
+  its first register. For the others: make the caller give a long (or a
+  converted char) a register above AX, or compute it onto the stack, when
+  AX is all that is left.
+- **Hook** (2026-11-30, [docs/RULES.md](RULES.md)): `rule_c1_09()`, given
+  the template of a row once matched and the register R: for row 3c30
+  with R being AX it reports "met" in the original mode - which the port
+  then refuses, so the entry is not written - and in the corrected mode
+  returns the row in DX:AX ("applied"). Met in real code: never (step
+  F4's measurement).
+- **Checked** (`tests/rules/check_corrected.py`): two triggers - the
+  symptom's `d = (d * e) + u` (C 6); the conversion in an argument, a
+  comparison, a difference, a product and `d += u` (C 6802) - refused
+  without a switch, C's values with `-F`, linked and run under
+  `mutosemu.py` with and without `c2` too.
 
 ### C1-10 The SIGFPE handler is not re-armed
 
@@ -575,10 +662,29 @@ Last updated: 2026-11-11.
   2026-11-08 by `fuzz_c.py --scope --mode corrected` (seed 4: two of 3,000
   programs, `((u = 6, a[i][i]) != 7) < 0` and `((n-- != a[k][k]) < (6 >>
   4))`), which put them down to no hooked bug.
-- **This project.** Reproduced.
-- **Fix idea.** Return the constant only when the inner relation has no
-  side effect (C1-02's test), else a comma expression of the relation and
-  the constant, as C1-02's correction does.
+- **This project.** Reproduced; **corrected in the corrected mode** (`-F`;
+  step F4, 2026-11-30): a relation with a side effect is kept before the
+  constant as a comma expression (`SEQNC`, as `c0` writes a comma) -
+  `((u = 6) != 7) < 0` is `((u = 6) != 7, 0)` -, computed for its effects;
+  a relation without one still folds to the constant.
+- **Fix idea** (the one taken). Return the constant only when the inner
+  relation has no side effect (C1-02's test), else a comma expression of
+  the relation and the constant, as C1-02's correction does.
+- **Hook** (2026-11-30, [docs/RULES.md](RULES.md)): `rule_c1_14()`, where
+  `optim()` folds a relation compared with 0 by `<` or `>=`: for an inner
+  relation with a side effect it reports the constant returned ("met") in
+  the original mode, and in the corrected mode returns the comma
+  expression ("applied"); `op=` the outer relation. Met in real code: never
+  - not in the V7 sources of the tree (the ten tools and the compiler), not
+  in its kernel sources (measured 2026-11-30, before F4's choice).
+- **Checked** (`tests/rules/check_corrected.py`): two triggers - the
+  symptom's two statements; the relation in a condition, as an argument,
+  under `?:`, into a long and as a loop's condition, with an assignment,
+  `++`, a call and `+=` in it - give the original's values without a
+  switch and C's with `-F`, under `x86sim.py` and, linked, under
+  `mutosemu.py` with and without `c2`. The triggers keep the folded
+  constant out of any further folding: in the original that writes into
+  `c1`'s one node of the constant (C1-16).
 
 ### C1-15 A signed comparison with 0 of a shift branches on an undefined flag
 
@@ -602,11 +708,89 @@ Last updated: 2026-11-11.
   not measured: the 8086 shifts a bit at a time, and after the last step of
   a `sar` the flag may be 0, which would be right; after `sal` it may be
   the last step's sign change, which would not.
-- **This project.** Reproduced (the code is the original's).
-- **Fix idea.** End the row for a shift by a count other than 1 with
-  `or r,r` too (C1-01's correction), or take the sign by `or r,r` before a
-  signed branch. A shift by a constant with `-1` (V30-SHIFT, `sal
-  r,*n.`) leaves the flag undefined as well.
+- **This project.** Reproduced (the code is the original's); **corrected
+  in the corrected mode** (`-F`; step F4, 2026-11-30): for `<`, `<=`, `>`
+  and `>=` of an int shift by a constant count other than 1 with 0, the
+  shift is computed as the row computes it (through `cregtab`) and tested
+  with `or r,r`, the test `rcexpr()` appends where `cctab` has no row -
+  the sign flag is the value's, the overflow flag 0; `==` and `!=` keep
+  the original's code. A shift by a count that is not a constant gets the
+  test from C1-01's correction already; one by 1 defines the flag, one by
+  2 is two shifts by 1. Under `-1` the shift is V30-SHIFT's `sar r,*n.`,
+  and the test follows it the same way.
+- **Fix idea** (the one taken). Take the sign by `or r,r` before a signed
+  branch; ending the row for a shift by a constant with `or r,r`
+  everywhere (as C1-01 does for a variable count) would change `==` and
+  `!=` as well, which are right.
+- **Hook** (2026-11-30, [docs/RULES.md](RULES.md)): `rule_c1_15()`, in
+  `cbranch()` before a relation is compiled through `cctab`: for such a
+  relation it reports "met" in the original mode (`op=` the relation, `n=`
+  the count), and in the corrected mode compiles the shift and the test
+  itself ("applied"), `cbranch()` branching as before. Met in real code:
+  never (step F4's measurement: no shift by a constant from 2 on followed
+  by a signed branch in the V7 sources or the kernel's, with or without
+  `c2` and `-1`).
+- **Checked** (`tests/rules/check_corrected.py`): two triggers - the four
+  signed relations of `t >> 3` with 0, `(t << 3) == 0` and two unsigned
+  ones, which keep their code (C 35); `0 > (t >> 3)`, a relation's value,
+  a count of 20, a register variable, a parameter and a loop's condition
+  (C 1009) - stop `x86sim.py` without a switch ("on flags the checker does
+  not know") and give C's values with `-F`, with and without `-1`, linked
+  and run under `mutosemu.py` with and without `c2` too; `fuzz_c.py
+  --scope --mode corrected`, seed 4, where C1-15 was found: 3,000 of
+  3,000 correct.
+
+### C1-16 A folded relation's 0 or 1 is `c1`'s one node of that constant
+
+- **Symptom.** `x = ((n != 0) < 0) + 1;` stores 1 in `x`, which is right -
+  but from that statement to the end of the file `c1`'s 0 is 1: `y = (a >
+  b);` with `a` 5 and `b` 7 stores 1 (`bgt L10000` / `mov di,*1.` / `jmp
+  L10001` / `L10000:mov di,*1.`), and so does `y = ((n != 0) < 0);`. In
+  the same way `z = ((n != 0) >= 0) * 3;` makes `c1`'s 1 a 3: later `v = w
+  << 2;` shifts `w` by 3 twice (`mov cx,*3.` / `sal di,cl`, two times).
+  No message; the four statements in one `main()` return `x * 1000 + y *
+  100 + z * 10 + v` as 1194 where C says 1034.
+- **Mechanism.** `optim()` (text 3e3c) replaces a relation of a relation
+  with 0 - `< 0` and `>= 0`, C1-14's lines - by the address of `c1`'s
+  static constant nodes: `cone` (data 0036, text 4603) or `czero` (data
+  0030, text 4609). The tree now holds the one node that the whole of
+  `c1` uses for that constant, and the rest of the statement's
+  optimization changes constant nodes in place: `const_()` (text 5416,
+  called at text 4513) folds `c1 op c2` into the left constant's value
+  (`const_(op, &tree->tr1->value, ...)`), and the conversions and `~` of
+  a constant rewrite their node as well. `cexpr()` writes the value of a
+  relation as `rcexpr(&czero)` / `rcexpr(&cone)` (`mov r,*0.`, `mov
+  r,*1.`), and `optim()` makes a shift by 2 into two shifts by `&cone`;
+  both use the changed node from then on, in every function after it
+  too. v7's `c1` has the same static nodes and the same folding in place.
+- **Evidence.** Emulator: the original `c0` and `c1` on the triggers give
+  the `.s` of `mutos_c1` (found 2026-11-30 with C1-14's triggers, where a
+  `put(((n++ != 0) < 0) + 1)` left `while (((n += 2) > 100) < 0)` a loop
+  for ever: its condition had become the changed 1).
+- **This project.** Reproduced (the port has the nodes, `c10.c`'s `czero`
+  and `cone`, and folds in place as the original does); **corrected in the
+  corrected mode** (`-F`; step F4, 2026-11-30): the fold gives the tree a
+  node of its own with the constant - the constant itself, or the constant
+  after C1-14's comma -, and `czero` and `cone` stay 0 and 1.
+- **Fix idea** (the one taken). Return a new node with the constant, not
+  the address of the static one.
+- **Hook** (2026-11-30, [docs/RULES.md](RULES.md)): `rule_c1_16()`, given
+  C1-14's result at the same fold. In the original mode "met" when, once
+  the statement is compiled, the static node is no longer its constant
+  (`now=` its value); in the corrected mode "applied" when the node of its
+  own has been changed by then - the original's would have been -, and
+  always after C1-14's comma (`comma=1`: the original folded the bare
+  static node there). Its range runs to the end of `c1`'s output (`tail=1`,
+  `docs/RULES.md`, "The accounting"): the original's changed node shows in
+  the statements after it. Met in real code: never (C1-14's measurement:
+  no such relation in the V7 sources or the kernel's).
+- **Checked** (`tests/rules/check_corrected.py`): two triggers - the
+  symptom's statements, the fold met again after the node changed (C 1034,
+  the original 1494); C1-14's comma in front of the fold, `~` of the
+  folded 0, and a relation's value in a function after `main()` (C 2109,
+  the original 1707) - give the original's values without a switch and
+  C's with `-F`, under `x86sim.py` and, linked, under `mutosemu.py` with
+  and without `c2`.
 
 ## `libc.a`
 

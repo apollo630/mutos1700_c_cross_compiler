@@ -1302,3 +1302,173 @@ corrected `arith.a`, he chose not to run. With it V4, and stage V, is done.
 - **What the boot did not cover.** The nine objects not linked, the IFSS
   interface and the floppy drive (linked, not part of the report): their
   forms are checked by `--forms`, not run.
+
+## Step F4: the corrections the owner chose (2026-11-30)
+
+Step F4 of the plan is "as the owner chooses". Before he chose, the candidates
+were measured against real code rather than against the probes that found them.
+
+- **What real code meets.** Every C source of `v7/` (the compiler itself, `cpp`,
+  `ld`, `make`, `ar`, `ranlib`, `nm`, `size`, `strip`, `tsort`, `ed`) and the
+  kernel's sources in the tree (`11_kernel/`, `tests/mutos_cpp/c/`) through
+  `mutos_cc -S`, `-O -S` and `-c`, every message collected; the `.s` searched for
+  C1-15's shape (a shift by `cl` or by a constant from 2 on, then `blt`, `bge`,
+  `bgt` or `ble`), with and without `c2` and `-1`. None of the candidates shows -
+  no refusal, no message of `c1` that a candidate gives, no such branch. The
+  only messages are those of sources that do not compile on their own (V7's
+  `yylex.c` without `y.tab.h`, `mch.c` without its `em` step) and of the probes.
+  The owner's kernel compiles byte for byte anyway (2026-11-07). So F4 changes
+  nothing the kernel will be built from in F5: it is for code the tree does not
+  have, and the order follows the harm - wrong code without a message (group A:
+  C1-14, C1-15, C1-05) before a refusal (group B: C1-09 first, the most frequent
+  refusal of `c1fuzz.py`, 634 in 6,000 programs; then C1-07, C1-11, C1-12 with
+  C1-13, C1-04, C1-08). The owner took A and B; LD-10, LD-11, C1-10 and `c0`'s
+  crashes stay.
+- **Found on the way: `mutos_as` and `.comm`.** `cc -c` of `v7/cc/c00.c`,
+  `c05.c`, `c10.c`, `c13.c` and `c20.c` fails in `mutos_as` - a `.comm` and then
+  a label of one name, which the original takes (`docs/devlog/m2_as.md`, "Found
+  2026-11-30"). Not a candidate of F4 and not changed: asked, and left open.
+
+### C1-14
+
+The original lines are v7's: `case GREATEQ: return &cone; case LESS: return
+&czero;`. They became one hook, `rule_c1_14(tree, op == LESS ? &czero : &cone,
+op)`, which returns the constant unless the inner relation has a side effect
+and the mode is the corrected one; then the comma node, C1-02's
+`SEQNC(relation, constant)`. C1-02's two helpers moved to `c1rules.c` as
+`c1_sideeffect()` and `c1_seqnc()` rather than being copied - the same test
+for "has a side effect" in both rules. `c1` compiles the comma as it compiles
+one that `c0` writes: the relation computed into a register and dropped, then
+the constant (`t = ((u = 6) != 7, 1);` written in C gives the same code).
+
+### C1-16, from C1-14's second trigger
+
+The first draft of the second trigger had `put(((n++ != 0) < 0) + 1)` and, two
+statements on, `while (((n += 2) > 100) < 0)`. Without a switch the loop ran
+for ever - not C1-14's error, which would make the condition 0. The `.s` had
+`mov di,*1.` / `test di,di` / `beq`: the condition was 1. `optim()` returns
+`&czero` itself, `PLUS` of two constants folds into the left one in place
+(`const_(op, &tree->tr1->value, ...)`), and `c1`'s only 0-node was 1 from then
+on. A relation's value is written from the same nodes (`cexpr()`:
+`rcexpr(&czero)`, `rcexpr(&cone)`), and a shift by 2 is two shifts by `&cone`:
+after `z = ((n != 0) >= 0) * 3;`, `w << 2` shifts by 3 twice. The emulated
+original `c0` and `c1` write the same `.s`; v7's `c1` has the same code. It is
+C1-16, recorded with C1-14 and corrected in a patch of its own. C1-14's
+triggers keep the folded constant out of further folding, so that each shows
+its own bug.
+
+The correction is a node of its own - `getblk()` and a copy of the constant -
+in the corrected mode. Its hook takes C1-14's result on the same line,
+`rule_c1_16(rule_c1_14(...))`: after C1-14's comma the constant is the comma's
+right operand and gets the node of its own there.
+
+What the accounting needed: the original's error shows in the statements
+*after* the one that changes the node - a relation's value in another
+function, a shift by 2 ten lines on. An `applied` entry's range is its own
+statement's bytes, so `c1`'s log entry got the key `tail=1`, and
+`check_accounting.py`'s `ranges()` lets such a range run to the end of the
+output - as it already did for the statement where the original refused. To
+keep that wide range rare, the rule logs `applied` only where it matters:
+when the node of its own has been changed by the end of its statement (the
+original's static node would have been, by the same folds), and after C1-14's
+comma, where the corrected tree no longer shows whether the original's bare
+node was folded into. `met`, in the original mode, is the static node found
+changed at the end of a statement. Both checks use the rule log's existing
+check callback with the node and the value it was made with.
+
+### C1-15
+
+C1-01's correction was the model - `or r,r` after the computation - but not its
+place. C1-01 rewrites `cctab`'s row 40c2 when `cexpr()` matches it, and there the
+relation is already gone: for `x op 0` `rcexpr()` replaces the relation by its left
+operand before `cexpr()` sees it, and the row is the same for `==` as for `<`. A
+test after every shift by a constant would be right but would change `if ((x >> 3)
+== 0)`, whose zero flag is defined. So the hook is one level up, in `cbranch()`, the
+one place where the relation and the operand are both known: for `<`, `<=`, `>`,
+`>=` with 0 of an int shift by a constant other than 1, the rule compiles the shift
+as the row does - `rcexpr(shift, cregtab, reg)`, which is what the row's `HA` calls
+(`cregtab` skips `delay()`, the register is the one the row would use) - and prints
+`or r,r`; `cbranch()` then branches as before (`op + 200`). Counts of 2 never
+arrive (`optim()` made them two shifts by 1, whose last defines the flag), counts
+of 0 are folded, and a variable count is C1-01's.
+
+Under `-1` the shift goes through `cregtab`'s rows like any other, so V30-SHIFT
+rewrites it to `sar r,*n.` and the test follows: `-F -1` gives the same values.
+
+The scope fuzz of seed 4, where C1-14 and C1-15 were found, came back clean in
+the corrected mode. In the original mode it showed something about the tally
+itself: C1-15's failure had been put down to "V30-SHIFT" - the V30 rules log
+`met` without `-1` (where `-1` would apply them), and `originals_bug()` took any
+`met` line for a bug. It skips the V30 rules now; with C1-15 hooked, the failure
+is C1-15's.
+
+### C1-05
+
+The probes had shown the symptom (`p48`, `p52`, `p56`: `fstd` where `fstdp`
+belongs) and the old entry gave a condition - "two or more hoists in its right
+operand" - that the first trigger contradicted: `x = (d += ++w) > 2.0` leaks with
+one. Instrumenting `cexpr()`'s letter `R` (the store's pop, "while fpkeep is 0")
+and the hoist gave the real condition. `sreorder()` hoists any assignment operator
+on a name and compiles it for its effect; the store pops if `fpkeep` is 0 when `R`
+is reached. A relation whose value is taken goes `cexpr()` -> `cbranch()` ->
+`rcexpr(..., cctab)` -> `reorder()` -> the hoist, with `fpkeep` raised by the
+enclosing evaluation, so the hoisted store keeps its value; in an `if` the same
+relation is compiled from the statement level and pops. And only rows ending in
+`R` keep: `d += w`, the operand in memory, has a row that stores with a pop of its
+own and never leaks, whatever `fpkeep` is.
+
+The correction compiles the hoist with `fpkeep` 0, as a statement - the hoisted
+value is never read: `sreorder()` puts the name back into the tree. Inner
+evaluations raise `fpkeep` again, so what the hoisted statement's operands keep
+for its own computation stays. The hook replaces the hoist's `rcexpr(optim(p),
+efftab, ~reg)`. `met` is exact - the model's depth after the hoist minus before
+-, `applied` is not: whether the store's row ends in `R` is decided by `cexpr()`
+inside the compilation, after `fpkeep` has been set, and a second compilation to
+find out would print twice. So `applied` covers every floating `+=`/`-=` hoisted
+with `fpkeep` raised; where the row pops anyway the output is the same, which the
+accounting allows.
+
+`x86sim.py` could not see the leftover: its floating-point stack was a Python
+list without an end. `stacks.o` has eight slots and raises SIGFPE at a ninth push,
+so `x86sim.py` does the same now (`FP_SLOTS`); code `c1` compiles without an error
+uses at most seven (its model's limit). The loop trigger then stops it in the
+original's code, and `p56_fltinf9`'s golden too - which, linked with the real
+`libc.a`, ends with SIGFPE under the emulator (exit status 136): the bound is the
+runtime's.
+
+### C1-09, and what it turned out to be
+
+The entry described one form: an unsigned converted to floating after a floating
+product, `d = (d * e) + u`. `unoptim()` makes the conversion LTOF of ITOL; the
+ITOL of an unsigned is regtab's row 3c30, `F1!` / `sub R,R` - the operand into R1,
+forced there, the high word cleared. A long is the pair R1:R with R1 = R - 1, and
+the conversion gets R = AX, so R1 is register -1. The signed int's row next to it,
+3c36, is `F1d` / `cwd`: the operand into DX:AX whatever R is. The correction gives
+row 3c30 the same pair when R is AX - `F1d` / `sub R,R`, R being DX there -,
+nothing else; the register discipline is the original's own for the same
+conversion.
+
+To see how much of C1-09 that is, `c1fuzz.py`'s generator was run through the
+ported `cpp`, `c0` and `c1` alone (no emulator): 196 of 2,000 programs refused at
+`regname[-1]`, one at `regname[8]`. With the correction 116 are left. An
+instrumented `cexpr()` (not kept) printed the matched row whenever R1 was below 0:
+in the programs still refused, the row that asked for register -1 was mostly the
+load of a long (op 106, `mov R+,A+` / `mov R,A`) with R being AX, then a char
+converted or loaded (`movb ?l,...` / `cbw`), and single ones. R1 below 0 is common
+and harmless where a row does not use it (thousands of times in those programs);
+it goes wrong where the caller has given a value that needs two registers -
+a long, a byte register's name - nothing but AX. That is a question of how `c1`
+assigns registers when they run out, and not of a row: left for later, and refused
+in both modes as before. The one at `regname[8]` was not analysed.
+
+### C1-07
+
+`lconst()` had two cases, each with its own refusal; they became one, with the
+count from `rule_c1_07()` - the original's word (the high one for `>>`, the low
+one for `<<`) or -1 where the original jumps into its jump table, in the
+corrected mode the low word for both - and one loop of one-bit shifts. The two
+refusal messages are the port's as before, so that `c1fuzz.py`'s reasons stay
+the same. A count of 32 or more is cut to 32: the original's loop would run up to
+65,535 times for the same result. `applied` is logged only where the corrected
+count is not the original's or the original jumps - not for `1L << 40`, which
+both fold to 0.

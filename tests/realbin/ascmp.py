@@ -440,6 +440,23 @@ def cases():
             ('symbol plus a number', [], b'.text\n\tje\t_ext+2\n\tnop\n')):
         case('short jump: je to an external symbol (%s)' % name, opts + ['-o', 'y.o', 'x.s'],
              {'x.s': src})
+    # .comm and a definition of the same name (found 2026-11-30): the
+    # compiler writes ".comm _x,2" for a file-scope "int x;" and "_x:" when
+    # the file then defines it ("int isn 1;" after c0.h's "int isn;", v7's
+    # c00.c) - the original takes the definition, mutos_as refuses it; a
+    # .comm after a definition the original refuses ("Illegal redeclaration
+    # of symbol"), mutos_as takes; of two .comm of one name the original
+    # keeps the last size, mutos_as the larger
+    for name, opts, src in (
+            ('then a data label', [], b'.comm\t_x,2\n.data\n.globl\t_x\n_x:\t1\n'),
+            ('then a data label, -gC', ['-gC'], b'.comm\t_x,2\n.globl\t_x\n.data\n_x:\t1\n'),
+            ('then a text label', [], b'.comm\t_f,2\n.text\n_f:\tret\n'),
+            ('then a bss label', [], b'.comm\t_b,2\n.bss\n_b:\t.=.+4\n'),
+            ('used, then a data label', [], b'.text\nmov\tax,_x\n.comm\t_x,2\n.data\n_x:\t5\n'),
+            ('after a data label', [], b'.data\n.globl\t_x\n_x:\t1\n.comm\t_x,2\n'),
+            ('4, then 2', [], b'.comm\t_x,4\n.comm\t_x,2\n'),
+            ('2, then 4', [], b'.comm\t_x,2\n.comm\t_x,4\n')):
+        case('.comm: %s' % name, opts + ['-o', 'y.o', 'x.s'], {'x.s': src})
     # found by asfuzz.py (2026-10-25) and fixed in mutos_as: kept here
     for name, body in (
             ('shift of a global, cl', b'\tsarb 2.+_gs,cl\n\tshl _gs,cl\n\trorb _gs,*1\n'),

@@ -63,14 +63,51 @@ void	c1_rule_mark(int building);
 struct	tnode;
 struct	table;
 
+/* what more than one rule uses (c1rules.c) */
+/* whether evaluating the tree changes anything but a register */
+int	c1_sideeffect(struct tnode *t);
+/* (e, rest): a comma (SEQNC) node with optim()'s degree */
+struct	tnode *c1_seqnc(struct tnode *e, struct tnode *rest);
+
 /* C1-01: cexpr()'s template, once matched (c10.c) - returns the template */
 char	*rule_c1_01(struct tnode *tree, struct table *table, char *tabstring);
 /* C1-02: acommute()'s product or AND with 0 (c12.c) - returns the tree */
 struct	tnode *rule_c1_02(struct tnode *zero, int op, struct tnode **ops, int n);
 /* C1-03: delay() before the tree without its postfix ++/-- (c10.c) */
 void	rule_c1_03(struct tnode *incdec);
+/*
+ * C1-05: sreorder()'s hoist (c10.c) - compiles the hoisted assignment
+ * operator for its effect, as rcexpr(p, efftab, reg) does
+ */
+void	rule_c1_05(struct tnode *p, int reg);
+/*
+ * C1-09: cexpr()'s template, once matched, and the register R (c10.c) -
+ * returns the template
+ */
+char	*rule_c1_09(struct tnode *tree, int reg, char *tabstring);
+/*
+ * C1-07: lconst()'s shift of a long constant by r (c12.c) - the number of
+ * one-bit shifts, or -1 where the original jumps into an instruction
+ */
+long	rule_c1_07(int op, int32_t r);
 /* C1-06: cexpr()'s template, once matched (c10.c) - returns the template */
 char	*rule_c1_06(char *tabstring);
+/*
+ * C1-14: optim()'s relation compared with 0 by < or >= (c12.c), which
+ * folds to the constant con - returns the tree
+ */
+struct	tnode *rule_c1_14(struct tnode *rel, struct tnode *con, int op);
+/*
+ * C1-15: cbranch()'s relation (c11.c), before rcexpr() compiles it through
+ * cctab - returns 1 when the rule has compiled its left operand and the
+ * test itself
+ */
+int	rule_c1_15(struct tnode *tree, int reg);
+/*
+ * C1-16: the same fold, C1-14's result t (c12.c) - returns the tree, in
+ * the corrected mode with a node of its own for the constant
+ */
+struct	tnode *rule_c1_16(struct tnode *t, int op);
 /* V30-SHIFT: cexpr()'s template, once matched (c10.c) - returns the template */
 char	*rule_v30_shift(struct tnode *tree, char *tabstring);
 /* V30-IMUL: cexpr()'s template, once matched (c10.c) - returns the template */

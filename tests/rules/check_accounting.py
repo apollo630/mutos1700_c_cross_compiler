@@ -14,8 +14,9 @@ without a switch:
     an "applied" entry of c1 in that run's log (the ranges taken as whole
     lines, and joined where they meet; where the run without a switch
     stopped - c1 refused there -, the range of the statement it stopped
-    in runs to the end); its messages and exit status only when the log
-    has an applied entry of c0 or c1;
+    in runs to the end, and so does the range of an entry with tail=1);
+    its messages and exit status only when the log has an applied entry
+    of c0 or c1;
   * "cc -O -S", the objects and the linked program may differ only where
     the stage before them differed, or where an applied entry of c2, as or
     ld (the stage's own tool) says so - c2's by out= ranges as c1's;
@@ -222,13 +223,21 @@ def hunks(a, b):
     return out
 
 
+# the end of a range that runs to the end of the output (tail=1)
+TAIL = 1 << 60
+
+
 def ranges(log, tool):
+    """The out= ranges of tool's applied entries; one with tail=1 (C1-16:
+    the original changed a node that the statements after it use) runs to
+    the end of the output."""
     out = []
     for t, rule, what, keys in log:
         if t == tool and what == 'applied' and 'out' in keys:
             m = re.fullmatch(r'(-?\d+)-(-?\d+)', keys['out'])
             if m:
-                out.append((int(m.group(1)), int(m.group(2))))
+                out.append((int(m.group(1)),
+                            TAIL if keys.get('tail') == '1' else int(m.group(2))))
     return out
 
 

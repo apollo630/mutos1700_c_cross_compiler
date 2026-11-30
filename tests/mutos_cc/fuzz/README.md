@@ -88,7 +88,11 @@ is invalid assembly from line 229 on, and `p21_fltexp`, `p28_fltstk`,
 `p37_fltstk3`, `p41_fltstk4`, `p45_fltstk5` and `p49_fltstk6` stop with "'fstdp' with an empty floating-point stack" where the real
 compiler's own code pops its floating-point stack twice (`half(d = 3.0)` -
 the compiler reported it too); with that one store corrected `p21`
-returns 60.
+returns 60. Since 2026-11-30 (C1-05, step F4) `x86sim.py` holds eight
+values on the floating-point stack, as `stacks.o` does, and stops at a
+ninth; `p56_fltinf9`'s golden, whose values pile up there, stops so
+("onto a full floating-point stack") - linked with `libc.a` and run under
+`mutosemu.py`, it ends with SIGFPE.
 `fuzz_c.py` itself generates neither chars, calls, structs nor globals
 (`--scope` adds file-scope ints); hand-written programs of that kind can
 be run through the same pipeline and `x86sim.py` (see `docs/DEVLOG.md`'s
@@ -246,8 +250,11 @@ each bug and its count) and are not WRONG or BAD; anything else is. `--mode orig
 original mode, where every hooked bug shows. A hook that is met harmlessly
 in a program that fails for another reason would hide that reason; once a
 tool's hooks are all active, the corrected mode has none of its own left
-to hide behind. `tests/rules/check_corrected.py` (in `make test`) runs
-`--mode corrected` on seed 1, once without and once with `--longs`.
+to hide behind. The `met` lines of the V30 rules (since step V1: logged
+where `-1` would apply them) are no bugs and excuse nothing (since
+2026-11-30, step F4: a C1-15 failure had been put down to `V30-SHIFT`).
+`tests/rules/check_corrected.py` (in `make test`) runs `--mode corrected`
+on seed 1, once without and once with `--longs`.
 
 ## The 80186/V30 forms and the V30 clocks of `x86sim.py` (since 2026-11-08)
 

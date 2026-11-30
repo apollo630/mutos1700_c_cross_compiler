@@ -17,71 +17,12 @@
  * The rule log: such a list - "met" in the original mode (the 0 alone),
  * "applied" in the corrected mode (op=* or op=&).
  *
+ * The test for a side effect and the comma expression are c1rules.c's
+ * (c1_sideeffect(), c1_seqnc()), shared with C1-14 since step F4.
+ *
  * State: active.
  */
 #include "../c1port/c1.h"
-
-/* whether evaluating the tree changes anything but a register */
-static int
-sideeffect(struct tnode *t)
-{
-	if (t == 0)
-		return 0;
-	switch (t->op) {
-	case AUTOI:
-	case AUTOD:
-	case INCBEF:
-	case DECBEF:
-	case INCAFT:
-	case DECAFT:
-	case ASULSH:
-	case ASPLUS:
-	case ASMINUS:
-	case ASTIMES:
-	case ASDIV:
-	case ASMOD:
-	case ASRSH:
-	case ASLSH:
-	case ASAND:
-	case ASOR:
-	case ASXOR:
-	case ASSIGN:
-	case ASANDN:
-	case LASTIMES:
-	case LASDIV:
-	case LASMOD:
-	case ASLSHL:
-	case CALL1:
-	case CALL2:
-	case CALL:
-	case MCALL:
-	case STRASG:
-	case STRSET:
-	case ASUDIV:
-	case ASUMOD:
-		return 1;
-	}
-	if (t->op < 0 || (opdope[t->op] & LEAF) != 0)
-		return 0;
-	if ((opdope[t->op] & BINARY) != 0 && sideeffect(t->tr2))
-		return 1;
-	return sideeffect(t->tr1);
-}
-
-/*
- * (e, rest): a SEQNC node with the degree optim() gives a binary node
- * (c12.c's last lines) - e's operands are optimized already.
- */
-static struct tnode *
-seqnc(struct tnode *e, struct tnode *rest)
-{
-	struct tnode *t = tnode(SEQNC, rest->type, e, rest);
-	int d1 = max(degree(e), islong(t->type));
-	int d2 = max(degree(rest), 0);
-
-	t->degree = (int16_t)(d1 == d2 ? d1 + islong(t->type) : max(d1, d2));
-	return t;
-}
 
 struct tnode *
 rule_c1_02(struct tnode *zero, int op, struct tnode **ops, int n)
@@ -90,7 +31,7 @@ rule_c1_02(struct tnode *zero, int op, struct tnode **ops, int n)
 	int i;
 
 	for (i = 0; i < n; i++)
-		if (sideeffect(ops[i]))
+		if (c1_sideeffect(ops[i]))
 			break;
 	if (i == n)
 		return zero;
@@ -100,8 +41,8 @@ rule_c1_02(struct tnode *zero, int op, struct tnode **ops, int n)
 	}
 	t = zero;
 	for (i = n - 1; i >= 0; i--)
-		if (sideeffect(ops[i]))
-			t = seqnc(ops[i], t);
+		if (c1_sideeffect(ops[i]))
+			t = c1_seqnc(ops[i], t);
 	c1_rule("C1-02", 1, NULL, NULL, "op=%s", op == AND ? "&" : "*");
 	return t;
 }

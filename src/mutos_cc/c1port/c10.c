@@ -640,6 +640,7 @@ cexpr(struct tnode *atree, struct table *table, int areg)
 	string = opt->tabstring;
 	string = rule_c1_06(string);	/* EXTENSION: C1-06, docs/RULES.md */
 	string = rule_c1_01(tree, table, string);	/* EXTENSION: C1-01, docs/RULES.md */
+	string = rule_c1_09(tree, reg, string);	/* EXTENSION: C1-09, docs/RULES.md */
 	string = rule_v30_shift(tree, string);	/* EXTENSION: V30-SHIFT, docs/RULES.md */
 	string = rule_v30_imul(tree, string);	/* EXTENSION: V30-IMUL, docs/RULES.md */
 	p1 = tree->tr1;
@@ -1213,7 +1214,8 @@ sreorder(struct tnode **treep, struct table *table, int reg, int recurf)
 		OK:
 			if (table == cctab || table == cregtab)
 				reg += 020;
-			rcexpr(optim(p), efftab, ~reg);
+			/* EXTENSION: C1-05, docs/RULES.md - rcexpr(optim(p), efftab, ~reg) */
+			rule_c1_05(optim(p), ~reg);
 			*treep = p1;
 			return 1;
 	}

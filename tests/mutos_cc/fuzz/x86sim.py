@@ -21,7 +21,9 @@ libc.a's software floating-point runtime (the calls mutos_c1 emits -
 branch), "itof", "ftoi", "ftol", "ltof" - on a stack of host floats, see
 FP_RUNTIME; popping an empty stack is an error, as the real compiler's
 own code for an assignment passed as a floating argument does it -
-fltprobe/p21_fltexp),
+fltprobe/p21_fltexp -, and so is a ninth value on it, as in stacks.o,
+which a value the real compiler's code leaves there reaches in a loop -
+C1-05),
 dmath.o's "fac" (a double function's result) and ".float" data, in
 MUTOS's own floating format (see mbf_encode()), and the 'long' helpers
 "lmul", "ldiv", "lrem", "almul", "aldiv" and "alrem" (see LONG_RUNTIME),
@@ -187,6 +189,10 @@ def mbf_decode(bs):
 # takes a memory operand's ADDRESS in AX (or an int in AX) and works on a
 # stack of doubles - here host floats (53-bit, not the runtime's 56-bit
 # mantissa: the values checked are exact either way). name -> (kind, size)
+# the runtime's floating-point stack: eight doubles (stacks.o's fpstk); a
+# ninth push raises SIGFPE (since 2026-11-30, for C1-05: a value c1 leaves
+# on the stack shows only when the stack is full)
+FP_SLOTS = 8
 FP_RUNTIME = {
     "flds": ("load", 4), "fldd": ("load", 8),
     "fstsp": ("store", 4), "fstdp": ("store", 8),
@@ -599,6 +605,9 @@ class Sim:
             raise SimError(f"'{name}' with an empty floating-point stack")
         if kind in ("s+", "s-", "s*", "s/", "cmp") and len(st) < 2:
             raise SimError(f"'{name}' with fewer than two stack entries")
+        if kind in ("load", "itof", "ltof", "dup") and len(st) >= FP_SLOTS:
+            raise SimError(f"'{name}' onto a full floating-point stack "
+                           f"({FP_SLOTS} values: stacks.o raises SIGFPE)")
         fflags = None
         if kind == "load":
             st.append(mbf_decode(mem))

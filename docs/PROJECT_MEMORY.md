@@ -67,13 +67,15 @@ Guideline 11).
 | 2026-11-21 | `README.md`'s bullet "100% V7 Compatibility" removed. | `README.md` |
 | 2026-11-21 | The kernel with `-1` is booted first with the tree's own `arith.a`; the corrected copy of `arith.a` follows as an optional second boot once the first works (it changes no result of this kernel: none of its long divisions meets L-04 or L-08). | `docs/KERNEL_BUILD_V30.md`, step 8; `STATUS.md` |
 | 2026-11-28 | The optional second boot (the kernel with `-1` linked with the corrected `arith.a`, step 8 of the guide) is not run; the step stays in the guide as an option. | `docs/KERNEL_BUILD_V30.md`, step 8; `STATUS.md`, "The kernel with `-1`" |
+| 2026-11-30 | Step F4's corrections, chosen from Claude's measurement (real code - the C sources of `v7/` and the kernel's in the tree - meets none of the candidates) and recommendation: group A, the bugs of `c1` that make wrong code without a message (C1-14, C1-15, C1-05), then group B, valid C that `c1` refuses or rejects (C1-09, C1-07, C1-11, C1-12 with C1-13, C1-04, C1-08); not LD-10, LD-11, C1-10 or `c0`'s crashes. | `docs/TOOLCHAIN_PLAN.md`, F4; `STATUS.md`, "Step F4" |
 
 Still the owner's to decide (`docs/TOOLCHAIN_PLAN.md`, sections 3, 6 and 7,
 and `STATUS.md`, "Next up"): a port of `as` (recommendation in `STATUS.md`,
-Milestone 2, "Step 5 of the plan"); which of step F4's corrections
-(C1-12 and C1-13, found with F0, C1-14 and C1-15, found with F1, and LD-10 and
-LD-11, found with F2, are among the candidates); `make install`; the manual
-pages.
+Milestone 2, "Step 5 of the plan"); whether `mutos_as` takes a label after a
+`.comm` of the same name as the original does (found and asked 2026-11-30 -
+the compiler writes it for a variable declared and then defined in one file;
+the owner went on with F4 without deciding it; `STATUS.md`, Milestone 2,
+"`.comm` and a definition"); `make install`; the manual pages.
 
 ## The owner's setup
 
@@ -108,7 +110,7 @@ pages.
 - The owner's local computer (a Core 2 Duo from 2009) is too slow for `make
   check-realbin`; he has it run in the cloud session instead (asked 2026-11-08).
   There it took 75 minutes on two cores after F1, 63 after F2, 76 after F3 and
-  after F3b's copy, 68 after F3b's part 2, 86 after V1, 63 after V2, 92 after V3 (the cores shared): run it in the background with a
+  after F3b's copy, 68 after F3b's part 2, 86 after V1, 63 after V2, 92 after V3 (the cores shared), 68 after F4's group A: run it in the background with a
   log, and record the result in `STATUS.md`.
 - The claude.ai project also holds short German summaries of steps 5 to 9, of
   the kernel build, of the plan of 2026-11-08, of steps F0 to F3b and V1 to V4b and of the
@@ -257,3 +259,16 @@ pages.
   The plan's estimate of the places (478 pushes, 215 products) was low: it
   left out the pushes of an address and `c2`'s `sub r,r` before a push, and
   the products where `c2` kept a constant in CX (`docs/devlog/m7_rules.md`).
+- 2026-11-30, step F4 begun: the owner chose groups A and B (the table
+  above) after a measurement that real code meets none of the candidates;
+  C1-14 corrected (a relation compared with 0 by `<` or `>=` keeps its side
+  effects), and C1-16, found with it (the folded 0 or 1 was `c1`'s one node
+  of the constant, which later folds wrote into), and C1-15 (a signed
+  relation of a shift by a constant with 0 tests the value first) and C1-05
+  (a hoisted floating `+=` pops its store) - group A done; of group B,
+  C1-09's documented form (an unsigned converted to floating; its other
+  forms, a shortage of registers, stay refused) and C1-07 (a long
+  constant shifted by a constant folds). The measurement also found that `mutos_as` refuses a label
+  after a `.comm` of the same name, which the original takes and the
+  compiler writes (V7's `v7/cc/c00.c`: `int isn;` then `int isn 1;`) - the
+  owner's to decide (`STATUS.md`, Milestone 2, and "Step F4").

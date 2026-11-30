@@ -340,12 +340,16 @@ and `asfuzz.py` measure instead of demanding "the same".
   the compiler's own invalid output). Of the 76 golden objects the original gives 75
   and `mutos_as` 75 (the 76th, `mch_insw_outsw`, has an 80186 instruction: 76/76
   with `-1`).
-- `ascmp.py cases`: 158 hand-written cases - 33 `same`, 41 `obj-same`, 38
-  `both-reject`, 32 `PORT-REJECTS`, 7 `PORT-ACCEPTS`, 7 `OBJ-DIFF`; every one that is
-  not `same` is in `ascmp_cases.txt` and explained in `STATUS.md` (Milestone 2, "Step 5
-  of the plan"). The 7 `OBJ-DIFF` are the original's bugs AS-10, AS-07 and AS-13 (two
-  cases), `.globl L` twice under `-C`, several inputs (the original uses the first)
-  and `scab`/`scaw` (words only the original has).
+- `ascmp.py cases` (2026-11-30): 191 hand-written cases - 33 `same`, 50 `obj-same`,
+  55 `both-reject`, 37 `PORT-REJECTS`, 8 `PORT-ACCEPTS`, 8 `OBJ-DIFF`; every one that
+  is not `same` is in `ascmp_cases.txt` and explained in `STATUS.md` (Milestone 2,
+  "Step 5 of the plan"). The 8 `OBJ-DIFF` are the original's bugs AS-10, AS-07 and
+  AS-13 (two cases), `.globl L` twice under `-C`, several inputs (the original uses
+  the first), `scab`/`scaw` (words only the original has) and two `.comm` of one
+  name, the second smaller (the original keeps the last size). The cases ".comm:
+  ..." (2026-11-30) are a `.comm` and a label of one name, which the compiler writes
+  for a variable declared and then defined in one file: the original takes the
+  label, `mutos_as` refuses it.
 - `ascmp.py options`: the original against itself on 216 sources - `-g` changes no
   object, `-C` leaves out the defined non-global `L` symbols, `-l` writes a listing,
   `-e` keeps the external symbols.

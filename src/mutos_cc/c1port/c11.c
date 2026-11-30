@@ -647,7 +647,8 @@ again:
 		longrel(tree, lbl, cond, reg);
 		return;
 	}
-	rcexpr(tree, cctab, reg);
+	if (!rule_c1_15(tree, reg))	/* EXTENSION: C1-15, docs/RULES.md */
+		rcexpr(tree, cctab, reg);
 	op = tree->op;
 	if ((opdope[op] & RELAT) == 0) {
 		if (isfloat(tree)) {

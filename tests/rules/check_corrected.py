@@ -113,6 +113,55 @@ main()
 	return (int)(t >> 16) * 10 + (int)(u >> 16) + x;
 }
 ''', 10, 1, 1),
+    ('C1-05', 'x = (d += ++w + y) > 20.0 ten times in a loop: a value left on the '
+     'floating-point stack each time',
+     '''double d, w, y;
+int x, n, i;
+main()
+{
+	d = 1.5;
+	w = 0.0;
+	y = 1.0;
+	n = 0;
+	for (i = 0; i < 10; i++) {
+		x = (d += ++w + y) > 20.0;
+		n = n + x;
+	}
+	return n * 100 + (int)d;
+}
+''', 666, 'onto a full floating-point stack', 136),
+    ('C1-05', 'nine hoisted += and -= under relations whose value is taken - an argument, '
+     '?:, ==, !=, <=: c1\'s model overflows',
+     '''double d, e, w;
+int x, s;
+g(v)
+{
+	s = s + v;
+}
+main()
+{
+	d = 1.0;
+	e = 100.0;
+	w = 2.0;
+	s = 0;
+	x = (d += w + 1.0) > 2.0;
+	s = s + x;
+	x = (e -= w * 2.0) < 50.0;
+	s = s + x * 2;
+	g((d += w + 1.0) > 4.0);
+	x = ((e -= ++w) == 93.0) ? 8 : 16;
+	s = s + x;
+	x = (d += w + 1.0) >= 9.0;
+	s = s + x * 32;
+	x = (d -= ++w) != 0.0;
+	s = s + x * 64;
+	x = (e += w + w) <= 0.0;
+	s = s + x * 128;
+	x = (d += ++w) > 0.0;
+	x = (e += w - 1.0) > 0.0;
+	return s * 10 + (int)d + (int)e;
+}
+''', 1177, 'cc: Floating point stack overflow; simplify expression', None),
     ('C1-06', 'l <<= i, m >>= i, g <<= i and *p <<= i with i 0 and 2: local, file-scope, '
      'through a pointer',
      '''long g;
@@ -285,6 +334,205 @@ main()
 	return r;
 }
 ''', 140, 'on flags the checker does not know', 230),
+    ('C1-07', '0x12345678L >> 4, -0x12345678L >> 8, 0x12345678L << 0, 100000L >> 1, 1L << 40: '
+     'long constants shifted by constants',
+     '''long a, b, c, d, e;
+main()
+{
+	a = 0x12345678L >> 4;
+	b = -0x12345678L >> 8;
+	c = 0x12345678L << 0;
+	d = 100000L >> 1;
+	e = 1L << 40;
+	return (a == 0x01234567L) + (b == -0x123457L) * 2 + (c == 0x12345678L) * 4
+	    + (d == 50000L) * 8 + (e == 0) * 16;
+}
+''', 31, 'cc: a long constant shifted right by a count below 65536', None),
+    ('C1-07', 'in initializers, in a function\'s expression, converted to int',
+     '''long t = 0x40000000L >> 30, u = 3L << 0;
+long f(x)
+long x;
+{
+	return x + (16L >> 2);
+}
+main()
+{
+	long v;
+	int i;
+
+	v = f(1L);
+	i = (int)((0x7fff0000L >> 16) - 32760L);
+	return (int)t + (int)u * 10 + (int)v * 100 + i * 1000;
+}
+''', 7531, 'cc: a long constant shifted right by a count below 65536', None),
+    ('C1-09', 'd = (d * e) + u: an unsigned converted to double after a floating product',
+     '''double d, e;
+unsigned u;
+main()
+{
+	d = 2.0;
+	e = 3.0;
+	u = 40000;
+	d = (d * e) + u;
+	return (int)(d - 40000.0);
+}
+''', 6, 'cc: a register number outside regname[], -1', None),
+    ('C1-09', 'as an argument, compared, in a difference, a product and d += u',
+     '''double d, e, r;
+unsigned u, v;
+int x, s;
+double half(a)
+double a;
+{
+	return a / 2.0;
+}
+main()
+{
+	d = 2.0;
+	e = 3.0;
+	u = 40000;
+	v = 7;
+	s = 0;
+	r = half(d * e + u);
+	s = s + (int)(r - 20000.0);
+	x = (d * e) > u;
+	s = s + x * 10;
+	r = (d * e) - (u + v);
+	s = s + (int)(r + 40000.0);
+	r = d * e * (v + 1);
+	s = s + (int)r * 100;
+	d += u;
+	s = s + (int)(d - 40000.0) * 1000;
+	return s;
+}
+''', 6802, 'cc: a register number outside regname[], -1', None),
+    ('C1-14', 't = ((u = 6) != 7) < 0 and t = (n-- == 3) >= 0: a relation folded to 0 or 1',
+     '''int u, n, t;
+main()
+{
+	u = 1;
+	n = 3;
+	t = ((u = 6) != 7) < 0;
+	t = t * 10 + ((n-- == 3) >= 0);
+	return u * 100 + n * 10 + t;
+}
+''', 621, 131, 131),
+    ('C1-14', 'in a condition, as an argument, in ?:, into a long, in a loop: an assignment, '
+     '++, a call, += in the inner relation',
+     '''int u, n, c, s;
+long l;
+f()
+{
+	c++;
+	return 5;
+}
+put(x)
+{
+	s = s + x;
+}
+main()
+{
+	u = 0;
+	n = 0;
+	c = 0;
+	s = 0;
+	if (((u = 2) == 2) < 0)
+		s = 100;
+	put(((n++ != 0) < 0));
+	s = s + ((f() > 2) >= 0 ? 10 : 20);
+	l = ((u += 3) < 9) >= 0;
+	s = s + (int)l;
+	while (((n += 2) > 100) < 0)
+		s = 999;
+	return s * 1000 + u * 100 + n * 10 + c;
+}
+''', 11531, 11000, 11000 & 0xff),
+    ('C1-15', '(t >> 3) < 0, <= 0, > 0, >= 0, (t << 3) == 0 (left alone) and unsigned shifts: '
+     'a signed branch after a shift by 3',
+     '''int t, r;
+unsigned u;
+main()
+{
+	t = -24;
+	u = 40;
+	r = 0;
+	if ((t >> 3) < 0)
+		r = r + 1;
+	if ((t >> 3) <= 0)
+		r = r + 2;
+	if ((t >> 3) > 0)
+		r = r + 4;
+	if ((t >> 3) >= 0)
+		r = r + 8;
+	if ((t << 3) == 0)
+		r = r + 16;
+	if ((u >> 3) > 0)
+		r = r + 32;
+	if ((u << 3) <= 0)
+		r = r + 64;
+	return r;
+}
+''', 35, 'on flags the checker does not know', None),
+    ('C1-15', '0 > (t >> 3), a value, a count of 20, a register variable, a parameter and a '
+     'loop condition',
+     '''int t, r;
+f(x)
+register int x;
+{
+	return ((x >> 5) > 0) * 10 + ((x << 12) < 0);
+}
+main()
+{
+	register int k;
+
+	t = -24;
+	k = 100;
+	r = 0;
+	if (0 > (t >> 3))
+		r = r + 1;
+	r = r + ((t << 4) >= 0) * 4;
+	r = r + ((k >> 20) <= 0) * 8;
+	r = r + f(k) * 100;
+	while ((k >> 3) > 0)
+		k = k - 10;
+	return r + k * 1000;
+}
+''', 1009, 'on flags the checker does not know', None),
+    ('C1-16', 'x = ((n != 0) < 0) + 1, then a relation\'s value and the fold again; '
+     'z = ((n != 0) >= 0) * 3, then w << 2: c1\'s 0 and 1 folded into',
+     '''int a, b, n, w, x, y, z, v;
+main()
+{
+	a = 5;
+	b = 7;
+	n = 0;
+	w = 1;
+	x = ((n != 0) < 0) + 1;
+	y = (a > b) + ((n != 0) < 0) * 2;
+	z = ((n != 0) >= 0) * 3;
+	v = w << 2;
+	return x * 1000 + y * 100 + z * 10 + v;
+}
+''', 1034, 1494, 1494 & 0xff),
+    ('C1-16', 'after C1-14\'s comma, and ~ of the folded 0; a relation\'s value in a function '
+     'after main()',
+     '''int a, b, n, u, x, y, z;
+main()
+{
+	a = 5;
+	b = 7;
+	n = 0;
+	u = 0;
+	x = (((u = 1) != 0) < 0) + 2;
+	z = ~((n != 0) < 0);
+	y = f();
+	return x * 1000 + u * 100 + y * 10 + z;
+}
+f()
+{
+	return (a > b) * 10 + (a < b);
+}
+''', 2109, 1707, 1707 & 0xff),
     ('L-01', 'd = 1001, double g = 777, f = 4097 (a float): ints c1 folds to doubles',
      '''double d, g = 777;
 float f;

@@ -13,6 +13,14 @@
 .asciz odd digits [-o y.o x.s]: obj-same mode
 .asciz text after [-o y.o x.s]: both-reject files,status,stderr,stdout
 .blkw in each segment [-o y.o x.s]: obj-same mode
+.comm: 2, then 4 [-o y.o x.s]: obj-same mode
+.comm: 4, then 2 [-o y.o x.s]: OBJ-DIFF bytes,mode
+.comm: after a data label [-o y.o x.s]: PORT-ACCEPTS mode,status,stderr,stdout
+.comm: then a bss label [-o y.o x.s]: PORT-REJECTS files,status,stderr
+.comm: then a data label [-o y.o x.s]: PORT-REJECTS files,status,stderr
+.comm: then a data label, -gC [-gC -o y.o x.s]: PORT-REJECTS files,status,stderr
+.comm: then a text label [-o y.o x.s]: PORT-REJECTS files,status,stderr
+.comm: used, then a data label [-o y.o x.s]: PORT-REJECTS files,status,stderr
 .dlptr [-o y.o x.s]: both-reject files,status,stderr,stdout
 .globl L twice, -C [-C -o y.o x.s]: OBJ-DIFF bytes
 .insrt 10 deep [-o y.o x.s]: obj-same mode

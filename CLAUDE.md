@@ -851,8 +851,10 @@ looked up under `$MUTOS_ROOT` - an environment variable, by default the build tr
   `c1` and `as` following it (2026-11-09 to 2026-11-11), checked on the hardware
   2026-11-14; V1 to V3, the three V30 rules, and V4/V4b's kits run on the hardware
   (Milestone 5).
-* **Next**: F4 - the corrections the owner chooses -, then F5, the change of default;
-  then `make install` and the manual pages.
+* **In progress**: F4 - the corrections the owner chose on 2026-11-30 (the bugs of
+  `c1` that make wrong code without a message, then valid C that `c1` refuses;
+  `STATUS.md`, "Step F4") -, then F5, the change of default; then `make install` and
+  the manual pages.
 
 ### 📌 Active Goal
 * See `STATUS.md` for the current, verified task-level status — it is updated

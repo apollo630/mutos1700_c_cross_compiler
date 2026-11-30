@@ -66,7 +66,13 @@ A rule is in one of two states:
 | C1-01 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_01.c` | `src/mutos_cc/c1port/c10.c`, `cexpr()`: the template of a row once matched | [C1-01](MUTOS_ORIGINAL_BUGS.md) |
 | C1-02 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_02.c` | `src/mutos_cc/c1port/c12.c`, `acommute()`: a product or AND that folds to 0 | [C1-02](MUTOS_ORIGINAL_BUGS.md) |
 | C1-03 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_03.c` | `src/mutos_cc/c1port/c10.c`, `delay()`: before the tree without its postfix `++`/`--` is compiled | [C1-03](MUTOS_ORIGINAL_BUGS.md) |
+| C1-05 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_05.c` | `src/mutos_cc/c1port/c10.c`, `sreorder()`: an assignment operator on a name hoisted, compiled for its effect | [C1-05](MUTOS_ORIGINAL_BUGS.md) |
 | C1-06 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_06.c` | `src/mutos_cc/c1port/c10.c`, `cexpr()`: the template of a row once matched | [C1-06](MUTOS_ORIGINAL_BUGS.md) |
+| C1-07 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_07.c` | `src/mutos_cc/c1port/c12.c`, `lconst()`: a long constant shifted by a constant, the count | [C1-07](MUTOS_ORIGINAL_BUGS.md) |
+| C1-09 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_09.c` | `src/mutos_cc/c1port/c10.c`, `cexpr()`: the template of a row once matched (row 3c30 with R being AX; the other forms of C1-09 are not corrected) | [C1-09](MUTOS_ORIGINAL_BUGS.md) |
+| C1-14 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_14.c` | `src/mutos_cc/c1port/c12.c`, `optim()`: a relation compared with 0 by `<` or `>=`, folded to 0 or 1 | [C1-14](MUTOS_ORIGINAL_BUGS.md) |
+| C1-15 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_15.c` | `src/mutos_cc/c1port/c11.c`, `cbranch()`: a relation before it is compiled through `cctab` | [C1-15](MUTOS_ORIGINAL_BUGS.md) |
+| C1-16 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_16.c` | `src/mutos_cc/c1port/c12.c`, `optim()`: the same fold, C1-14's result | [C1-16](MUTOS_ORIGINAL_BUGS.md) |
 | L-01 | c1 | `-F` | active | `src/mutos_cc/c1rules/l_01.c` | `src/mutos_cc/c1port/c1lib.c`, `c1_itod()`: the double of an int constant made (`unoptim()`'s ITOF, `doinit()`) | [L-01](MUTOS_ORIGINAL_BUGS.md) |
 | L-03 | c1 | `-F` | active | `src/mutos_cc/c1rules/l_03.c` | `src/mutos_cc/c1port/c1lib.c`, `c1_dtoi()`: a floating constant from 2\*\*15 to 2\*\*16 in magnitude converted (`doinit()`) | [L-03](MUTOS_ORIGINAL_BUGS.md) |
 | L-04 | c1 | `-F` | active | `src/mutos_cc/c1rules/l_04.c` | `src/mutos_cc/c1port/c12.c`, `lconst()`: a long constant expression folded (`/`, `%`) | [L-04](MUTOS_ORIGINAL_BUGS.md) |
@@ -282,7 +288,11 @@ whether the entry counts: a rule that must see the code it concerns (C1-06
 counts the bytes of two stores) gets it back from the output file then, and
 one that must see what compiling the statement did to a tree node (C1-03:
 whether the name node left in the tree stopped being a long) gets the node
-it named when its hook was passed. The rest of the keys are the rule's own.
+it named when its hook was passed. The rest of the keys are the rule's own;
+one of them is the accounting's: `tail=1` on an `applied` entry of `c1`
+(C1-16, since step F4) says that the rule's effect is not only in its
+statement's bytes but in those after it - the original changed a node that
+later statements use -, and its range runs to the end of the output.
 
 ## The accounting
 
@@ -300,7 +310,9 @@ log on, and requires:
   value), and ranges that meet joined; where `c1` refuses a program
   without a switch that `-F` compiles (L-03, L-11: the original's
   constant depends on state the port does not model), the range of the
-  statement it refused runs to the end of the file;
+  statement it refused runs to the end of the file, and so does the range
+  of an entry with `tail=1` (C1-16: from the statement where the original
+  changed `c1`'s node of the constant 0 or 1, every later one may differ);
 - `c2`'s output, an object or a linked program may differ only where the
   stage before it differed (and was accounted for), or where an `applied`
   entry of that tool says so; the messages and the exit status likewise;

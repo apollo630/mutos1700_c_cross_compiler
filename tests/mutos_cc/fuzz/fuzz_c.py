@@ -612,13 +612,15 @@ def tool_env(wd, tag):
 def originals_bug(wd, tag, text):
     """With --mode: the bug of the original a wrong or bad build is down
     to - the rules whose hooks were passed on the original's path (the
-    rule log's "met" lines), else C1-13 when the code compares two
-    immediates (docs/MUTOS_ORIGINAL_BUGS.md) - or None."""
+    rule log's "met" lines; not those of the V30 rules, which are no bugs),
+    else C1-13 when the code compares two immediates
+    (docs/MUTOS_ORIGINAL_BUGS.md) - or None."""
     try:
         log = (wd / f"{tag}.rules").read_text(encoding="latin1")
     except OSError:
         log = ""
-    met = sorted(set(MET_RE.findall(log)))
+    # the rules of -1 log "met" where -1 would apply them: no bug
+    met = sorted(set(r for r in MET_RE.findall(log) if not r.startswith("V30-")))
     if met:
         return " ".join(met)
     for line in text.splitlines():

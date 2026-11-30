@@ -306,9 +306,9 @@ optim(struct tnode *atree)
 			tree = tree->tr1;
 			switch (op) {
 			case GREATEQ:
-				return &cone;
-			case LESS:
-				return &czero;
+			case LESS:	/* EXTENSION: C1-14, C1-16, docs/RULES.md */
+				return rule_c1_16(rule_c1_14(tree,
+				    op == LESS ? &czero : &cone, op), op);
 			case LESSEQ:
 			case EQUAL:
 				tree->op = notrel[tree->op - EQUAL];
@@ -925,6 +925,7 @@ lconst(int op, struct tnode *lp, struct tnode *rp)
 {
 	int32_t l, r;
 	uint16_t n;
+	long count;
 
 	if (lp->op == LCON)
 		l = lvalue(lp);
@@ -1002,19 +1003,19 @@ lconst(int op, struct tnode *lp, struct tnode *rp)
 		break;
 
 	case LSHIFT:
-		if ((n = (uint16_t)r) == 0)
-			c1trap("a long constant shifted left by a count whose low "
-			    "word is 0 (lconst() jumps into an instruction)");
-		for (; n != 0; n--)
-			l = (int32_t)((uint32_t)l << 1);
-		break;
-
 	case RSHIFT:
-		if ((n = (uint16_t)((uint32_t)r >> 16)) == 0)
-			c1trap("a long constant shifted right by a count below "
-			    "65536 (lconst() jumps into an instruction)");
-		for (; n != 0; n--)
-			l = (l >> 1);	/* sar dx / rcr ax */
+		/* the count: << by its low word, >> by its high word; 0 jumps
+		 * into an instruction - EXTENSION: C1-07, docs/RULES.md */
+		if ((count = rule_c1_07(op, r)) < 0)
+			c1trap(op == LSHIFT ? "a long constant shifted left by a "
+			    "count whose low word is 0 (lconst() jumps into an "
+			    "instruction)" : "a long constant shifted right by a "
+			    "count below 65536 (lconst() jumps into an instruction)");
+		for (n = (uint16_t)count; n != 0; n--)
+			if (op == LSHIFT)
+				l = (int32_t)((uint32_t)l << 1);
+			else
+				l = (l >> 1);	/* sar dx / rcr ax */
 		break;
 
 	default:

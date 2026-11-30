@@ -346,6 +346,33 @@ Chronological, most important first for future reference:
    opcode** (2026-09-27) — see Confirmed encoding facts (MOV). Found reproducing
    `libc.a`'s `ldexp.o`.
 
+## Found 2026-11-30, not changed: `.comm` and a definition of one name
+
+Measuring which of step F4's candidates real code meets (`docs/devlog/m7_rules.md`,
+"Step F4"), `cc -c` of `v7/cc/c00.c` failed in `mutos_as`: "redefinition of
+symbol '_isn'". `c0.h` declares `int isn;`, `c00.c` defines `int isn 1;`; the
+compiler writes `.comm _isn,2` for the first and `.globl _isn` / `.data` /
+`_isn:/1` for the second. The emulated original `as` takes it: the label defines
+`_isn` in its segment (type data, external - the `.comm` made it external), the
+`.comm` is forgotten. In `mutos_as` a `.comm` marks its symbol defined
+(`assemble.c`'s `.comm` case: `sym->defined = true`, "defined-as-a-common"), so
+`define_label()` sees a redefinition. Measured on the original beside it:
+
+- a label after `.comm`, in `.data`, `.text` or `.bss`, used before the `.comm`
+  or not: taken, the label's segment and value, external;
+- `.comm` after the label: "Illegal redeclaration of symbol", status 2 (it still
+  writes the object, with the `.comm`'s size as the symbol's value) - one of the
+  checks `mutos_as` does not make, already listed as such;
+- two `.comm` of one name: the last size counts; `mutos_as` keeps the larger
+  (`assemble.c`: "taking the max size"), an `OBJ-DIFF` when the second is
+  smaller;
+- two labels: "Multilply defined symbol" (sic), status 2.
+
+The eight cases are in `ascmp.py cases` (".comm: ..."). Nothing in `mutos_as` is
+changed: it is the owner's to decide whether `mutos_as` follows the original here
+(asked 2026-11-30). The fuzzer's `cc` generator writes each variable once, which is
+why its 1,284 of 1,284 never showed it.
+
 ## Opcode coverage audit
 
 A full systematic audit (not just corpus-reactive fixing) was done by reading

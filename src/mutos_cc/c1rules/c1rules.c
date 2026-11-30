@@ -123,3 +123,69 @@ c1_rule_mark(int building)
 	npending = 0;
 	opstart = end;
 }
+
+/*
+ * Whether evaluating the tree changes anything but a register: an
+ * assignment, ++ or --, a call (C1-02, C1-14).
+ */
+int
+c1_sideeffect(struct tnode *t)
+{
+	if (t == 0)
+		return 0;
+	switch (t->op) {
+	case AUTOI:
+	case AUTOD:
+	case INCBEF:
+	case DECBEF:
+	case INCAFT:
+	case DECAFT:
+	case ASULSH:
+	case ASPLUS:
+	case ASMINUS:
+	case ASTIMES:
+	case ASDIV:
+	case ASMOD:
+	case ASRSH:
+	case ASLSH:
+	case ASAND:
+	case ASOR:
+	case ASXOR:
+	case ASSIGN:
+	case ASANDN:
+	case LASTIMES:
+	case LASDIV:
+	case LASMOD:
+	case ASLSHL:
+	case CALL1:
+	case CALL2:
+	case CALL:
+	case MCALL:
+	case STRASG:
+	case STRSET:
+	case ASUDIV:
+	case ASUMOD:
+		return 1;
+	}
+	if (t->op < 0 || (opdope[t->op] & LEAF) != 0)
+		return 0;
+	if ((opdope[t->op] & BINARY) != 0 && c1_sideeffect(t->tr2))
+		return 1;
+	return c1_sideeffect(t->tr1);
+}
+
+/*
+ * (e, rest): a SEQNC node - c0's comma - with the degree optim() gives a
+ * binary node (c12.c's last lines); e's operands are optimized already
+ * (C1-02, C1-14).
+ */
+struct tnode *
+c1_seqnc(struct tnode *e, struct tnode *rest)
+{
+	struct tnode *t = tnode(SEQNC, rest->type, e, rest);
+	int d1 = max(degree(e), islong(t->type));
+	int d2 = max(degree(rest), 0);
+
+	t->degree = (int16_t)(d1 == d2 ? d1 + islong(t->type) : max(d1, d2));
+	return t;
+}

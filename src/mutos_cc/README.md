@@ -505,9 +505,9 @@ what they share (2026-11-08, "The corrected mode and `-1`" below). Done
 since: the corrections of `c1` (step F1, 2026-11-08) and its rules that
 follow the corrected copy of `libc.a` (step F3b, 2026-11-11), and the three
 V30 rules (steps V1 to V3, 2026-11-14 and 2026-11-15), whose code ran on
-the owner's V30 as predicted (steps V4 and V4b, 2026-11-21). Next by the
-plan (section 7.5): F4, the corrections the owner chooses, then F5, the
-corrected mode as the default.
+the owner's V30 as predicted (steps V4 and V4b, 2026-11-21). In progress by
+the plan (section 7.5): F4, the corrections the owner chose on 2026-11-30
+(`../../STATUS.md`, "Step F4"), then F5, the corrected mode as the default.
 
 ## The corrected mode and `-1` (since step F0, 2026-11-08)
 
@@ -566,7 +566,21 @@ corrected mode as the default.
   (`c1_dtoi()`: -32768.x folded), L-04 (`lconst()`: C's long quotient and
   remainder), L-05 (`c1_atof()`: the exact product in `atof()`) and L-11
   (`c1_ftol()`: from 2\*\*30 folded) - in the corrected mode `c1` folds
-  what the program computes with the copy at run time.
+  what the program computes with the copy at run time. Step F4 (since
+  2026-11-30) adds the corrections the owner chose: C1-14 (`optim()`: a
+  relation compared with 0 by `<` or `>=` keeps its side effects, as a
+  comma expression before the constant - C1-02's test and comma node,
+  `c1_sideeffect()` and `c1_seqnc()` of `c1rules.c`) and C1-16, found
+  with it (the same fold gives the tree a node of its own for the 0 or 1,
+  not `czero` or `cone`, which later folds would write into) and C1-15
+  (`cbranch()`: a signed relation of a shift by a constant with 0 tests the
+  shift's value with `or r,r` before the branch) and C1-05 (`sreorder()`:
+  a floating `+=` or `-=` hoisted out of a relation whose value is taken
+  is compiled with `fpkeep` 0, so that its store pops) and C1-09's
+  documented form (`cexpr()`: an unsigned converted to a long with R
+  being AX takes DX:AX, not AX and the register below it) and C1-07
+  (`lconst()`: a long constant shifted by a constant is folded by the
+  count's low word, a count of 0 included).
 
 On the assembler side, `mutos_as` accepts every `%.17e` constant
 `mutos_c1` writes from `e-37` up (`e-38` when the real `atof` drops the
