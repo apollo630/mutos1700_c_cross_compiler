@@ -68,17 +68,13 @@ Guideline 11).
 | 2026-11-21 | The kernel with `-1` is booted first with the tree's own `arith.a`; the corrected copy of `arith.a` follows as an optional second boot once the first works (it changes no result of this kernel: none of its long divisions meets L-04 or L-08). | `docs/KERNEL_BUILD_V30.md`, step 8; `STATUS.md` |
 | 2026-11-28 | The optional second boot (the kernel with `-1` linked with the corrected `arith.a`, step 8 of the guide) is not run; the step stays in the guide as an option. | `docs/KERNEL_BUILD_V30.md`, step 8; `STATUS.md`, "The kernel with `-1`" |
 | 2026-11-30 | Step F4's corrections, chosen from Claude's measurement (real code - the C sources of `v7/` and the kernel's in the tree - meets none of the candidates) and recommendation: group A, the bugs of `c1` that make wrong code without a message (C1-14, C1-15, C1-05), then group B, valid C that `c1` refuses or rejects (C1-09, C1-07, C1-11, C1-12 with C1-13, C1-04, C1-08); not LD-10, LD-11, C1-10 or `c0`'s crashes. | `docs/TOOLCHAIN_PLAN.md`, F4; `STATUS.md`, "Step F4" |
+| 2026-12-01 | `as` is ported from its binary (Claude's recommendation, option B of three: not `mutos_as` made like the original for `.comm` alone, nor that first and the port later), in a step of its own after F4 and before F5; every 80186/V30 feature of `mutos_as` is kept - `-1` with its words and refusals, the report of `-1` - and so are `-F`/`-H` and L-05. The `.comm` difference goes with the port; `mutos_as` is not changed for it before. | `docs/TOOLCHAIN_PLAN.md`, decision 9 and step AS |
 
 Still the owner's to decide (`docs/TOOLCHAIN_PLAN.md`, sections 3, 6 and 7,
-and `STATUS.md`, "Next up"): a port of `as` (recommendation in `STATUS.md`,
-Milestone 2, "Step 5 of the plan"); whether `mutos_as` takes a label after a
-`.comm` of the same name as the original does (found and asked 2026-11-30 -
-the compiler writes it for a variable declared and then defined in one file;
-the owner went on with F4 without deciding it; `STATUS.md`, Milestone 2,
-"`.comm` and a definition"). On 2026-12-01 he put the two together, to be
-decided after C1-09's registers with Claude's help: `mutos_as` made like the
-original for `.comm`, or the original `as` ported with every 80186/V30 feature
-of `mutos_as` kept. `make install`; the manual pages.
+and `STATUS.md`, "Next up"): which of the original `as`'s bugs the corrected
+mode corrects once it is ported (as F4 for `c1`); `make install`; the manual
+pages. (The port of `as` and the `.comm` difference were decided on
+2026-12-01, the table above.)
 
 ## The owner's setup
 

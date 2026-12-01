@@ -27,7 +27,7 @@ the dates of each check.
 | 5 - `mutos_c2` and 80186/V30 code | `c2` a port of the original (2026-10-25); the three rules of `-1` done (V1 to V3, 2026-11-14 and 2026-11-15); the kit's run on the owner's A7100 (NEC V30) and the timing kit's (V4, V4b, 2026-11-21): every value as predicted; the kit's timing programs set for the V30's 15 MHz (2026-11-28); the kernel built with `-1` booted and worked on the A7100, the kit of 2026-11-28 ran under it with every value as predicted (V4, 2026-11-28). **Done**; the optional boot with the corrected `arith.a` not run (the owner's decision) | Milestone 5; "Step V1" to "Step V4b"; "The kernel with `-1`" |
 | 6 - `make`, `ar`, `ranlib`, `nm`, `size`, `strip`, `tsort`, `lorder`, `ed`, `em` | ports of the originals (steps 6 to 9, 2026-10-26 and 2026-11-02; `lorder` the original script) | Milestone 6 |
 | The MUTOS kernel | built with its unchanged makefile through the cross toolchain: the original kernel byte for byte (2026-11-07); with `-1` for the NEC V30: its text 2.7% smaller, booted and run on the owner's A7100 (2026-11-28) | "The MUTOS kernel, built with the cross toolchain"; "The kernel with `-1`" |
-| The corrected mode (stage F) | F0 to F3b done (2026-11-08 to 2026-11-11; F3b's check on the hardware passed 2026-11-14). **F4 in progress** (the owner's choice of 2026-11-30: the bugs of `c1` that make wrong code without a message, then valid C that `c1` refuses): C1-14, C1-16 (found with it), C1-15 and C1-05 done (2026-11-30) - group A complete; of group B, C1-09's documented form (an unsigned converted to floating) and C1-07 done (2026-11-30), C1-09's other forms - a shortage of registers - done 2026-12-01 (the tree compiled again with a higher register where the original would print one outside `regname[]`), and three bugs found with them corrected: C1-17, C1-19, C1-20 (wrong code without a message); C1-18 found, listed. Next: C1-11, C1-12 with C1-13, C1-04, C1-08. Then F5 (the corrected mode becomes the default). Open, the owner's: `mutos_as` and `.comm` (Milestone 2) | "The corrected mode and `-1`"; "Step F4" |
+| The corrected mode (stage F) | F0 to F3b done (2026-11-08 to 2026-11-11; F3b's check on the hardware passed 2026-11-14). **F4 in progress** (the owner's choice of 2026-11-30: the bugs of `c1` that make wrong code without a message, then valid C that `c1` refuses): C1-14, C1-16 (found with it), C1-15 and C1-05 done (2026-11-30) - group A complete; of group B, C1-09's documented form (an unsigned converted to floating) and C1-07 done (2026-11-30), C1-09's other forms - a shortage of registers - done 2026-12-01 (the tree compiled again with a higher register where the original would print one outside `regname[]`), and three bugs found with them corrected: C1-17, C1-19, C1-20 (wrong code without a message); C1-18 found, listed. Next: C1-11, C1-12 with C1-13, C1-04, C1-08. Then the port of `as` (decided 2026-12-01: after F4, before F5; `mutos_as`'s 80186/V30 features, `-F`/`-H` and L-05 kept - it takes the `.comm` difference with it), then F5 (the corrected mode becomes the default) | "The corrected mode and `-1`"; "Step F4" |
 | Afterwards | `make install` and the manual pages | `docs/TOOLCHAIN_PLAN.md`, sections 3 and 7.5 |
 
 ---
@@ -625,7 +625,8 @@ switch of the plan, section 4.
   (AS-14).
 - *`.comm` and a definition of the same name* (found 2026-11-30, measuring the
   real code for step F4; **the compiler's output, so the one kept difference that
-  real C meets** - the owner's to decide). A file-scope `int x;` compiles to `.comm
+  real C meets** - decided 2026-12-01: it goes with the port of `as`, `mutos_as` is
+  not changed for it before). A file-scope `int x;` compiles to `.comm
   _x,2`, and when the same file then defines `x` (`int isn 1;` in V7's
   `v7/cc/c00.c`, after `c0.h`'s `int isn;`), to `.globl _x` / `_x:` as well. The
   original takes the label after the `.comm`: `_x` becomes a symbol of the label's
@@ -717,8 +718,14 @@ not of `mutos_as`.
   library) becomes a goal of the project, because that is the only place where the
   present differences can matter. `mutos_as` stays until then; the tests (`make test`,
   `ascmp.py`, `asfuzz.py --gen cc --strict`) become the regression suite of the port.
-  Steps 6 and 7 are done (2026-10-26, 2026-11-02) and the decision is still the project
-  owner's: the port of `mutos_as` is not started.
+  Steps 6 and 7 are done (2026-10-26, 2026-11-02). **Decided 2026-12-01** (the owner,
+  from a recommendation of that day): `as` is ported, in a step of its own after F4 and
+  before F5 (`docs/TOOLCHAIN_PLAN.md`, decision 9, step AS), with every feature of
+  `mutos_as` beyond the original kept as an extension (`-1` with its words, refusals and
+  report; `-F`/`-H`; L-05). What tipped it: the condition above was met - the kernel's
+  `mch.s` and `mch_insw_outsw.s` are built with `-1` since 2026-11-21 -, and C1-17
+  showed what a check `mutos_as` does not make costs: `c1`'s `(dx)`, which the
+  original refuses ("Invalid index register"), assembled as `(bx)` without a message.
 
 ### Carried from 2026-09-29 (not re-run this session)
 

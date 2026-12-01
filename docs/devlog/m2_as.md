@@ -371,7 +371,9 @@ compiler writes `.comm _isn,2` for the first and `.globl _isn` / `.data` /
 The eight cases are in `ascmp.py cases` (".comm: ..."). Nothing in `mutos_as` is
 changed: it is the owner's to decide whether `mutos_as` follows the original here
 (asked 2026-11-30). The fuzzer's `cc` generator writes each variable once, which is
-why its 1,284 of 1,284 never showed it.
+why its 1,284 of 1,284 never showed it. Decided 2026-12-01: neither - `as` is ported
+from its binary, after F4 and before F5, `mutos_as`'s extensions kept
+(`docs/TOOLCHAIN_PLAN.md`, decision 9); the eight cases become `same` with the port.
 
 ## Opcode coverage audit
 
