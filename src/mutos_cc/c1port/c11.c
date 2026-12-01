@@ -784,8 +784,14 @@ void
 error(const char *s, ...)
 {
 	va_list ap;
+	int held;
 
 	nerror++;
+	va_start(ap, s);
+	held = c1_hold("", s, ap);	/* EXTENSION: C1-09's attempts, c1rules.c */
+	va_end(ap);
+	if (held)
+		return;
 	fprintf(stderr, "%d: ", line);
 	va_start(ap, s);
 	vfprintf(stderr, s, ap);

@@ -69,10 +69,13 @@ A rule is in one of two states:
 | C1-05 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_05.c` | `src/mutos_cc/c1port/c10.c`, `sreorder()`: an assignment operator on a name hoisted, compiled for its effect | [C1-05](MUTOS_ORIGINAL_BUGS.md) |
 | C1-06 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_06.c` | `src/mutos_cc/c1port/c10.c`, `cexpr()`: the template of a row once matched | [C1-06](MUTOS_ORIGINAL_BUGS.md) |
 | C1-07 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_07.c` | `src/mutos_cc/c1port/c12.c`, `lconst()`: a long constant shifted by a constant, the count | [C1-07](MUTOS_ORIGINAL_BUGS.md) |
-| C1-09 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_09.c` | `src/mutos_cc/c1port/c10.c`, `cexpr()`: the template of a row once matched (row 3c30 with R being AX; the other forms of C1-09 are not corrected) | [C1-09](MUTOS_ORIGINAL_BUGS.md) |
+| C1-09 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_09.c` | `src/mutos_cc/c1port/c10.c`, `rcexpr()`: on entry, the tree, its table and its register - compiled under an attempt ("Attempts" below) | [C1-09](MUTOS_ORIGINAL_BUGS.md) |
 | C1-14 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_14.c` | `src/mutos_cc/c1port/c12.c`, `optim()`: a relation compared with 0 by `<` or `>=`, folded to 0 or 1 | [C1-14](MUTOS_ORIGINAL_BUGS.md) |
 | C1-15 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_15.c` | `src/mutos_cc/c1port/c11.c`, `cbranch()`: a relation before it is compiled through `cctab` | [C1-15](MUTOS_ORIGINAL_BUGS.md) |
 | C1-16 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_16.c` | `src/mutos_cc/c1port/c12.c`, `optim()`: the same fold, C1-14's result | [C1-16](MUTOS_ORIGINAL_BUGS.md) |
+| C1-17 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_17.c` | `src/mutos_cc/c1port/c10.c`, `cexpr()`: the template of a row once matched | [C1-17](MUTOS_ORIGINAL_BUGS.md) |
+| C1-19 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_19.c` | `src/mutos_cc/c1port/c10.c`, `rcexpr()`: a call's floating value pushed, the register returned | [C1-19](MUTOS_ORIGINAL_BUGS.md) |
+| C1-20 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_20.c` | `src/mutos_cc/c1port/c12.c`, `optim()`: the operator a relation compared with 0 is folded by | [C1-20](MUTOS_ORIGINAL_BUGS.md) |
 | L-01 | c1 | `-F` | active | `src/mutos_cc/c1rules/l_01.c` | `src/mutos_cc/c1port/c1lib.c`, `c1_itod()`: the double of an int constant made (`unoptim()`'s ITOF, `doinit()`) | [L-01](MUTOS_ORIGINAL_BUGS.md) |
 | L-03 | c1 | `-F` | active | `src/mutos_cc/c1rules/l_03.c` | `src/mutos_cc/c1port/c1lib.c`, `c1_dtoi()`: a floating constant from 2\*\*15 to 2\*\*16 in magnitude converted (`doinit()`) | [L-03](MUTOS_ORIGINAL_BUGS.md) |
 | L-04 | c1 | `-F` | active | `src/mutos_cc/c1rules/l_04.c` | `src/mutos_cc/c1port/c12.c`, `lconst()`: a long constant expression folded (`/`, `%`) | [L-04](MUTOS_ORIGINAL_BUGS.md) |
@@ -293,6 +296,29 @@ one of them is the accounting's: `tail=1` on an `applied` entry of `c1`
 (C1-16, since step F4) says that the rule's effect is not only in its
 statement's bytes but in those after it - the original changed a node that
 later statements use -, and its range runs to the end of the output.
+
+## Attempts (C1-09)
+
+C1-09's correction is the one rule that takes back what `c1` has written
+(since 2026-12-01). Its hook, on entry to `rcexpr()`, compiles the tree
+under an attempt (`c1rules.c`, `c1rules.h`): `c1` notes where its output
+stands (`stdout` is a file, `ftell()`), its counters (`isn`, `nstack`,
+`fpdepth`, `fpkeep`, `nfloat`, `nerror`, the long relation's `xlab1`,
+`xlab2`, `xop`, `xzero`, `totspace`), how many rule log entries are
+pending, and every node of the tree with its contents (and `czero`,
+`cone`, `sfuncr`) - the code generator rewrites nodes in place. When
+`rname()` is about to print a register outside `regname[]`, the innermost
+attempt gets control back (`longjmp()`): the output is cut back
+(`ftruncate()`), the counters, the entries and the nodes are as they were,
+and the rule compiles the tree another way; where it has none, the next
+attempt out does. With no attempt left the port refuses, as the original
+mode always does there. `error()` and `werror()` hold their messages while
+an attempt is on (an attempt taken back takes them back too) and write
+them when the outermost one ends, or when `c1` stops (`c1trap()`, and
+`atexit()` for an exit). So the four lines that serve the attempts in the
+ported code - in `rname()`, `error()`, `werror()` and `c1trap()` - change
+nothing where no attempt is taken back, and attempts are made in the
+corrected mode only.
 
 ## The accounting
 

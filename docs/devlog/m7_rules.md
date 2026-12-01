@@ -1472,3 +1472,74 @@ the same. A count of 32 or more is cut to 32: the original's loop would run up t
 65,535 times for the same result. `applied` is logged only where the corrected
 count is not the original's or the original jumps - not for `1L << 40`, which
 both fold to 0.
+
+### C1-09's other forms: the registers, not the rows (2026-12-01)
+
+The 118 programs still refused (of 2,000 of `c1fuzz.py`'s seed 1) were taken
+apart with an instrumented build (not kept): a stack of the active `rcexpr()` and
+`cexpr()` calls - tree, table, register, matched row - printed at the refusal.
+The rows were right. What was wrong was the register they were given, and the
+places it came from were few: the operand of a conversion to a long (`F1d` puts
+it into R1 = AX with R = DX, `F1!` into the register below R - 78 programs), the
+second arm of `?:` (compiled with the register the first arm's value came back in:
+AX after `*`, `/`, a call, any floating operation, where it means nothing - 23),
+a template that takes over the register its operand came back in (`reg = rreg;
+reg1 = rreg - 1`) and then names R1 (8); 86 of the programs were in functions with
+two register variables, DX and AX for everything. What then needed a register
+below AX was in 60 a long tested for zero: `cctab` has no row comparing an
+addressable long with 0 in memory, so row 3f04 loads it - into R and the register
+below. v7's `c1` hands registers out upwards and stops with "Register overflow:
+simplify expression"; MUTOS's hands them out downwards, and the check went with
+the direction.
+
+Changing the places would change the original's code where it is right: the
+operand of a conversion compiled with the higher register gives other code for
+every conversion of a compound int. So the correction tries the original's way
+first and only replaces what fails - a register outside `regname[]` is a precise
+signal, and the code before it has already been written. Hence the attempts:
+`rcexpr()` compiles under a checkpoint, and `rname()` jumps back to the innermost
+one (`longjmp()`); what is restored is the output (`ftruncate()` - `c1lib.c` uses
+it already for its stdout), the counters, the rule log entries pending, the tree's
+nodes by value (the code generator rewrites them in place - `CALL` to `CALL2`, a
+constant's value, `tr2` cleared; a node allocated during the attempt is garbage
+after it), and the messages: `error()` holds its message while an attempt is on,
+otherwise a refused attempt and its retry would print a message twice.
+
+The alternative is the plainest that is always right: the registers between the
+one given and the one used pushed and popped around the tree, the value moved
+down into the register given. Pushing them costs two instructions where they were
+free (the operand of a conversion: DX), and nothing is assumed about what the
+enclosing template holds. Through `sptab` the value is pushed after the pops,
+through `cctab` there is no attempt (a long relation's branches go to the labels
+of the condition around it, past a pop), and a long needs DX at least for its
+pair. The first attempt tried is the innermost, and a long at AX has no
+alternative, so the failure travels out to the first tree that can be computed
+higher - for the long tested in a `?:` condition, the `?:` itself: `push dx` /
+the `?:` with DX:AX / `mov ax,dx` / `pop dx`. 2026-11-30's row rewrite (3c30 to
+DX:AX) became one such case and went: one rule, one hook.
+
+The values had no check of their own: `fuzz_c.py`'s programs never ran short of
+registers. `--regs` makes `i` and `j` register variables (the subscripts, never
+written), `x86sim.py` reads `| _i=di` and reports the register at each statement
+marker, and with `--longs` a truth value is sometimes a long and a long's int
+operand a compound expression. Its first runs found a slip of the generator (a
+long was "tested" as a divisor) and two things of `x86sim.py` (a label, a tab, a
+label: `L10005:\tL10002:mov`; a branch to an unknown label raised `KeyError`),
+then C1-20 - the same fold site as C1-14, read with the operator from before the
+swap. Seeds 11 and 12, 4,000 programs: every one C's value in the corrected mode.
+
+The analysis turned up three more bugs. C1-17: of the five programs whose
+template named R1 after taking over AX, all had the `%n*,e` row of a shift
+assignment, which computes the count with `S` into R and reads it from R1 -
+wrong code for any register, refused only at AX (`*gp <<= gi + gj` loads the count
+over the pointer; the efftab twin is the statement form). The neighbouring rows
+have `S1`; the long `%nl*,1` rows have the same slip with `F*` and `R*1`, and
+there the original `as` saves the day ("Invalid index register" for `(dx)`) -
+which `mutos_as` does not (it assembles `(bx)`), an argument for the decision
+about `mutos_as` that is open. C1-19: the `regname[8]` program - a `?:` of a
+call's floating value as an argument; `rcexpr()` returns the arguments' byte
+count as the register, and with one int argument that is SI, which the second arm
+overwrites under two register variables. C1-18 came up beside them in `c1fuzz.py`'s
+programs: `a[i] *= x` for a long array is "No code table for op: &" - listed, not
+chosen. Real code meets none of the four (the V7 sources and the kernel's, both
+modes, with and without `-1`).

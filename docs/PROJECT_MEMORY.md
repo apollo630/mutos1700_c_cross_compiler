@@ -75,7 +75,10 @@ Milestone 2, "Step 5 of the plan"); whether `mutos_as` takes a label after a
 `.comm` of the same name as the original does (found and asked 2026-11-30 -
 the compiler writes it for a variable declared and then defined in one file;
 the owner went on with F4 without deciding it; `STATUS.md`, Milestone 2,
-"`.comm` and a definition"); `make install`; the manual pages.
+"`.comm` and a definition"). On 2026-12-01 he put the two together, to be
+decided after C1-09's registers with Claude's help: `mutos_as` made like the
+original for `.comm`, or the original `as` ported with every 80186/V30 feature
+of `mutos_as` kept. `make install`; the manual pages.
 
 ## The owner's setup
 
@@ -272,3 +275,14 @@ the owner went on with F4 without deciding it; `STATUS.md`, Milestone 2,
   after a `.comm` of the same name, which the original takes and the
   compiler writes (V7's `v7/cc/c00.c`: `int isn;` then `int isn 1;`) - the
   owner's to decide (`STATUS.md`, Milestone 2, and "Step F4").
+- 2026-12-01, step F4: C1-09's other forms (the owner's next item) - not a
+  wrong row but registers: where the original would print one outside
+  `regname[]`, `c1` takes the tree back (an attempt) and compiles it with a
+  higher register, the registers between saved; nothing else changes. Found
+  with it, each delivered as a patch of its own for the owner to take or drop:
+  C1-17 (shift assignments through a pointer read a register they never set),
+  C1-19 (a pushed floating call value's register is its arguments' byte count:
+  `?:` overwrites SI), C1-20 (`0 <= (a > b)` folded by the operator before the
+  swap) - wrong code without a message, corrected -, and C1-18 (`a[i] *= x` of
+  a long array refused), listed only. `fuzz_c.py --regs` checks the values with
+  register variables.

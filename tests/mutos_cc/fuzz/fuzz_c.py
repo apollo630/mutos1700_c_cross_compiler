@@ -104,7 +104,11 @@ class Skip(Exception):
 # long is expected (C converts it), ("linc", form, "r") ++/-- of the long
 # r; and int nodes of them: ("ltoi", e) "(int)(e)", ("limp", e) a long
 # converted by an assignment to an int ("x = r++;", C1-03's shape), and
-# ("lrel", op, l, r) a comparison of longs.
+# ("lrel", op, l, r) a comparison of longs. With --regs as well (i and j
+# register variables, 2026-12-01), ("ltruth", e) a long tested for zero
+# (an operand of !, && or ||, a ?: or if condition), and "lint" of a
+# compound int expression - the shapes that find c1 short of registers
+# (C1-09).
 # ---------------------------------------------------------------------
 
 def render(n):
@@ -138,6 +142,8 @@ def render(n):
         return render(n[1])
     if k == "ltoi":
         return f"((int)({render(n[1])}))"
+    if k == "ltruth":
+        return render(n[1])
     raise ValueError(k)
 
 
@@ -197,6 +203,8 @@ def evaluate(n, env):
         return old if n[1].startswith("post") else new
     if k in ("ltoi", "limp"):
         return w(levaluate(n[1], env))
+    if k == "ltruth":
+        return int(levaluate(n[1], env) != 0)
     if k == "lrel":
         lv, rv = levaluate(n[2], env), levaluate(n[3], env)
         return int({"<": lv < rv, "<=": lv <= rv, ">": lv > rv, ">=": lv >= rv,
@@ -247,6 +255,8 @@ BINOPS = ["+", "-", "*", "/", "%", "&", "|", "^", "<<", ">>",
           "<", "<=", ">", ">=", "==", "!=", "&&", "||"]
 SCALARS = ["x", "y", "s", "t"]
 INDEXES = ["i", "j", "k"]
+# With --regs: register variables (never written after their first store)
+REGVARS = ["i", "j"]
 
 
 GLOBAL_KINDS = ["plain", "static", "extern"]
@@ -262,9 +272,10 @@ LCONSTS = [0, 1, 2, 3, 7, 10, 100, 1000, 32767, 32768, 65535, 65536, 65537,
 
 
 class Gen:
-    def __init__(self, rnd, arrays, scope=False, longs=False):
+    def __init__(self, rnd, arrays, scope=False, longs=False, regs=False):
         self.r = rnd
         self.longs = longs
+        self.regs = regs
         self.a2 = {}
         self.a1 = {}
         # name -> "plain" | "static" | "extern" (see the comment above)
@@ -315,15 +326,23 @@ class Gen:
             e1 = self.expr(max(depth - 1, 0), cond_ctx)
         return ("comma", e1, self.expr(max(depth - 1, 0), cond_ctx))
 
-    def expr(self, depth, cond_ctx=False, truth=False):
+    def expr(self, depth, cond_ctx=False, truth=False, tested=None):
         """`truth`: the value is tested for zero (an operand of !, && or
         ||, a ?: or if condition) - never a bare constant there: c1
-        refuses one, and real code does not write "if (4)"."""
+        refuses one, and real code does not write "if (4)" -, or is a
+        divisor (tested False: only no constant)."""
+        if tested is None:
+            tested = truth
         se = self.side_effect(depth, cond_ctx)
         if se:
             return se
         if self.longs and self.r.random() < 0.12:
             return self.from_long(max(depth - 1, 0), cond_ctx)
+        if self.regs and self.longs and tested and self.r.random() < 0.25:
+            e = self.lexpr(max(depth - 1, 0), cond_ctx)
+            while e[0] in ("lcon", "lint"):
+                e = self.lexpr(max(depth - 1, 0), cond_ctx)
+            return ("ltruth", e)
         if depth <= 0 or self.r.random() < 0.25:
             return self.leaf(allow_const=not truth)
         r = self.r.random()
@@ -348,7 +367,7 @@ class Gen:
         # A constant divisor, or a constant multiplier of 0 or a power of
         # two, is an explicit c1 refusal (no golden shows its shape).
         right = self.expr(rdepth, cond_ctx or logical,
-                          truth=logical or op in ("/", "%"))
+                          truth=logical or op in ("/", "%"), tested=logical)
         if op == "*" and right[0] == "con" and right[1] & (right[1] - 1) == 0:
             right = ("con", self.r.choice([3, 5, 6, 7, 9, 10, 11, 12]))
         return ("bin", op, left, right)
@@ -376,6 +395,8 @@ class Gen:
         if k < 0.65:
             return ("lvar", self.r.choice(LONGS))
         if k < 0.88:
+            if self.regs and self.r.random() < 0.5:
+                return ("lint", self.expr(self.r.randint(1, 2), cond_ctx))
             return ("lint", ("var", self.r.choice(SCALARS + INDEXES[:1])))
         if self.r.random() < 0.6:
             inc = self.linc()
@@ -482,7 +503,11 @@ class Gen:
         # so every intermediate state is checked, not only the final one
         # (a wrong value a later statement overwrites is still caught).
         names = INDEXES + SCALARS + ["u", "n", "m"]
-        decl.append("\tint " + ", ".join(n for n in names if n not in self.globals) + ";")
+        if self.regs:
+            # i and j in DI and SI: two registers fewer for the expressions
+            decl.append("\tregister int " + ", ".join(REGVARS) + ";")
+        decl.append("\tint " + ", ".join(n for n in names if n not in self.globals
+                                         and not (self.regs and n in REGVARS)) + ";")
         for name in names[:-1]:            # not m: its first store is a marker
             env[name] = self.r.randint(0, 1) if name in INDEXES else self.r.randint(-5, 9)
             init.append(f"\t{name} = {env[name]};")
@@ -565,9 +590,9 @@ class Gen:
         return s
 
 
-def generate(rnd, arrays, scope=False, longs=False):
+def generate(rnd, arrays, scope=False, longs=False, regs=False):
     while True:
-        g = Gen(rnd, arrays, scope, longs)
+        g = Gen(rnd, arrays, scope, longs, regs)
         try:
             src, env, ret = g.program()
         except Skip:
@@ -721,6 +746,11 @@ def state_diffs(r, env, g):
             if got != val:
                 diffs.append(f"{key} (long) = {got}, expected {val}")
             continue
+        elif g.regs and key in REGVARS:
+            got = r.regvar(key)
+            if got != val:
+                diffs.append(f"{key} (register) = {got}, expected {val}")
+            continue
         elif key in g.globals:
             # A file-scope variable: its fixed address, not a frame slot
             # (a block's shadowing local of the same name registers
@@ -832,6 +862,9 @@ def main():
                     help="file-scope variables and shadowing nested blocks")
     ap.add_argument("--longs", action="store_true",
                     help="long variables and expressions too (p, q, r)")
+    ap.add_argument("--regs", action="store_true",
+                    help="i and j register variables (DI, SI): DX and AX left "
+                    "for the expressions")
     ap.add_argument("--keep", metavar="DIR", help="where to save BAD programs "
                     "(default: a new directory under /tmp)")
     ap.add_argument("--reasons", action="store_true",
@@ -865,7 +898,7 @@ def main():
             sys.exit(f"fuzz_c: {path} not found - build first (make) or set "
                      f"MUTOS_{name.upper()}")
     rnd = random.Random(args.seed)
-    progs = [generate(rnd, not args.no_arrays, args.scope, args.longs)
+    progs = [generate(rnd, not args.no_arrays, args.scope, args.longs, args.regs)
              for _ in range(args.count)]
 
     counts, reasons, bad, cmp, bugs = {}, {}, [], {}, {}
@@ -906,6 +939,7 @@ def main():
           f"{', scalars only' if args.no_arrays else ''}"
           f"{', file scope' if args.scope else ''}"
           f"{', longs' if args.longs else ''}"
+          f"{', register variables' if args.regs else ''}"
           f"{', against the real c0 and c1' if args.oracle == 'real' else ''}"
           f"{', the ' + args.mode + ' mode' if args.mode else ''}")
     print(f"  correct {counts.get('ok', 0)}, refused {counts.get('refused', 0)}, "

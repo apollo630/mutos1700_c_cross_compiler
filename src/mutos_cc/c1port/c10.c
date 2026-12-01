@@ -254,6 +254,9 @@ rcexpr(struct tnode *atree, struct table *atable, int reg)
 	struct tnode *tree;
 	struct table *table;
 
+	/* EXTENSION: C1-09, docs/RULES.md */
+	if (rule_c1_09(atree, atable, reg, &r))
+		return r;
 	if (dflag_r) {
 		printf("**rcexpr**\n");
 		tprint(atree, 0);
@@ -376,8 +379,10 @@ again:
 		if (isfloat(tree) && table != efftab) {
 			printf("call\tfldd\n");
 			fpdepth++;
-			if (table == sptab)
+			if (table == sptab) {
+				r = rule_c1_19(r);	/* EXTENSION: C1-19, docs/RULES.md */
 				goto fixup;
+			}
 			return 0;
 		}
 		r = tree->type == LONG ? 1 : 0;
@@ -640,7 +645,7 @@ cexpr(struct tnode *atree, struct table *table, int areg)
 	string = opt->tabstring;
 	string = rule_c1_06(string);	/* EXTENSION: C1-06, docs/RULES.md */
 	string = rule_c1_01(tree, table, string);	/* EXTENSION: C1-01, docs/RULES.md */
-	string = rule_c1_09(tree, reg, string);	/* EXTENSION: C1-09, docs/RULES.md */
+	string = rule_c1_17(tree, string);	/* EXTENSION: C1-17, docs/RULES.md */
 	string = rule_v30_shift(tree, string);	/* EXTENSION: V30-SHIFT, docs/RULES.md */
 	string = rule_v30_imul(tree, string);	/* EXTENSION: V30-IMUL, docs/RULES.md */
 	p1 = tree->tr1;

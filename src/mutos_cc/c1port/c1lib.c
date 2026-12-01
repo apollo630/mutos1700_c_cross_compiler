@@ -291,6 +291,7 @@ c1_fneg(unsigned char *d)
 void
 c1trap(const char *what)
 {
+	c1_release();	/* EXTENSION: C1-09's attempts, c1rules.c */
 	fflush(stdout);
 	fprintf(stderr, "%d: c1: %s - the original traps or depends on state "
 	    "the port does not model here; refused\n", line, what);
@@ -390,6 +391,7 @@ rname(int r)
 	char what[128];
 
 	if (r < 0 || r > 7) {
+		c1_badreg(r);	/* EXTENSION: C1-09's attempts, c1rules.c */
 		snprintf(what, sizeof what, "a register number outside "
 		    "regname[], %d (the original prints the bytes the word "
 		    "beside the table points at)", r);

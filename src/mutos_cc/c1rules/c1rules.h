@@ -15,7 +15,10 @@
 #ifndef MUTOS_C1RULES_H
 #define MUTOS_C1RULES_H
 
+#include <setjmp.h>
+#include <stdarg.h>
 #include <stddef.h>
+#include <stdint.h>
 
 #include "../../h/mutos_mode.h"
 
@@ -58,10 +61,59 @@ void	c1_rule(const char *rule, int applied, c1_rule_check *check,
  */
 void	c1_rule_mark(int building);
 
-/* ---- the rules (docs/RULES.md) --------------------------------------- */
+/* ---- attempts (C1-09) ------------------------------------------------ */
 
 struct	tnode;
 struct	table;
+
+/*
+ * An attempt: a stretch of code generation that can be taken back
+ * (C1-09, c1_09.c). It keeps what is needed to put c1 back where it was
+ * when the attempt began: where its output stood (stdout, a file, is
+ * cut back there), the counters of the code generator, the rule log's
+ * entries, the messages held since (error() and werror() hold theirs
+ * while an attempt is on, c1_release() writes them), and every node of
+ * the tree the attempt compiles, with its contents - the code generator
+ * rewrites nodes in place. An attempt fails when c1 is about to print a
+ * register outside regname[] (rname(): c1_badreg()): the innermost one's
+ * owner gets control back through its jmp_buf, as from setjmp() with 1.
+ * Attempts nest; each is ended by c1_attempt_end(), whatever happened.
+ */
+struct c1_attempt {
+	jmp_buf		jb;
+	struct c1_attempt *outer;
+	long		outpos;
+	size_t		nheld;
+	int		npending;
+	int		reg;		/* the register number that failed it */
+	int16_t		isn, nstack, nfloat, fpdepth, fpkeep, nerror;
+	int16_t		xlab1, xlab2, xop, xzero;
+	int32_t		totspace;
+	struct tnode	**node;		/* the nodes at the start */
+	struct tnode	*was;		/* and what they held */
+	int		nnodes;
+};
+
+/* begins an attempt to compile tree; setjmp(a->jb) comes right after */
+void	c1_attempt_begin(struct c1_attempt *a, struct tnode *tree);
+/* puts everything back as it was at the attempt's beginning */
+void	c1_attempt_undo(struct c1_attempt *a);
+/* ends the attempt (the innermost); with none left, held messages go out */
+void	c1_attempt_end(struct c1_attempt *a);
+/*
+ * rname(): register r is outside regname[] - with an attempt on, back to
+ * the innermost one's setjmp(); returns when there is none
+ */
+void	c1_badreg(int r);
+/*
+ * error() and werror(): their message ("<line>: " and kind before s) is
+ * held while an attempt is on - 1 then, 0 if it is to be written now
+ */
+int	c1_hold(const char *kind, const char *s, va_list ap);
+/* writes the held messages to stderr (c1trap() before it stops c1) */
+void	c1_release(void);
+
+/* ---- the rules (docs/RULES.md) --------------------------------------- */
 
 /* what more than one rule uses (c1rules.c) */
 /* whether evaluating the tree changes anything but a register */
@@ -81,10 +133,10 @@ void	rule_c1_03(struct tnode *incdec);
  */
 void	rule_c1_05(struct tnode *p, int reg);
 /*
- * C1-09: cexpr()'s template, once matched, and the register R (c10.c) -
- * returns the template
+ * C1-09: rcexpr()'s tree, table and register (c10.c) - 1 when the rule has
+ * compiled the tree, the register in *rp
  */
-char	*rule_c1_09(struct tnode *tree, int reg, char *tabstring);
+int	rule_c1_09(struct tnode *tree, struct table *table, int reg, int *rp);
 /*
  * C1-07: lconst()'s shift of a long constant by r (c12.c) - the number of
  * one-bit shifts, or -1 where the original jumps into an instruction
@@ -108,6 +160,21 @@ int	rule_c1_15(struct tnode *tree, int reg);
  * the corrected mode with a node of its own for the constant
  */
 struct	tnode *rule_c1_16(struct tnode *t, int op);
+/*
+ * C1-17: cexpr()'s tree and template, once matched (c10.c) - returns the
+ * template
+ */
+char	*rule_c1_17(struct tnode *tree, char *tabstring);
+/*
+ * C1-19: rcexpr()'s byte count of a call's arguments, its floating value
+ * pushed (c10.c) - returns the register rcexpr() returns
+ */
+int	rule_c1_19(int r);
+/*
+ * C1-20: optim()'s operator read before the swap and the one in the tree
+ * of a relation compared with 0 (c12.c) - returns the one to fold by
+ */
+int	rule_c1_20(int op, int now);
 /* V30-SHIFT: cexpr()'s template, once matched (c10.c) - returns the template */
 char	*rule_v30_shift(struct tnode *tree, char *tabstring);
 /* V30-IMUL: cexpr()'s template, once matched (c10.c) - returns the template */

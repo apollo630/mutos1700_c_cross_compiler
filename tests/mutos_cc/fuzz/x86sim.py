@@ -85,7 +85,7 @@ Usage:
                             --clocks adds "clocks=<lo>..<hi>" (V30)
 As a module:
     r = x86sim.run(text)    -> Result (r.ret, r.locals, r.word(off),
-                               r.clocks)
+                               r.regvar(name), r.clocks)
     x86sim.run(text, v30=True)  the 80186/V30 forms too
 """
 import re
@@ -250,13 +250,17 @@ def sx8(v):
 
 class Result:
     def __init__(self, ret, bp, locals_, mem, snapshots=(), data=None,
-                 clocks=(0, 0), runtime_calls=0):
+                 clocks=(0, 0), runtime_calls=0, regvars=None, regs=None):
         self.ret = ret
         self.clocks = clocks        # V30 clocks, (lowest, highest)
         self.runtime_calls = runtime_calls
         self.bp = bp
         self.locals = locals_       # name -> bp-relative offset
         self.data = data or {}      # fixed-address variable -> address
+        # register variables: name -> "di" or "si" ("| _i=di"), and the
+        # registers of that moment
+        self.regvars = regvars or {}
+        self.regs = dict(regs or {})
         self._mem = mem
         # (value written, Result of that moment) per write to the watched
         # local - see run()'s `watch`
@@ -265,6 +269,10 @@ class Result:
     def word(self, off):
         """Signed word at bp+off."""
         return self.word_at(self.bp + off)
+
+    def regvar(self, name):
+        """Signed value of a register variable."""
+        return s16(self.regs[self.regvars[name]])
 
     def word_at(self, addr):
         """Signed word at an absolute address (see `data`)."""
@@ -360,6 +368,7 @@ class Sim:
         self.prog = []             # (mnemonic, [operands])
         self.labels = {}
         self.locals = {}
+        self.regvars = {}          # register variable -> its register
         self.data = {}             # fixed-address variable -> address
         self.next_data = DATA0
         self.fstack = []           # the floating-point runtime's stack
@@ -372,6 +381,10 @@ class Sim:
         m = re.match(r"\|[ \t]_(\w+)=(-?\d+)\.$", comment)
         if m:
             self.locals[m.group(1)] = int(m.group(2))
+        # and "| _i=di" for a register variable
+        m = re.match(r"\|[ \t]_(\w+)=(di|si)$", comment)
+        if m:
+            self.regvars[m.group(1)] = m.group(2)
 
     def _alloc(self, name, size):
         """A zero-initialized variable at a fixed address (first
@@ -398,7 +411,8 @@ class Sim:
         # "L8:L6:mov ...", "L2:| _a=-12.", "_hidden:.blkb\t2.").
         names = []
         while True:
-            m = re.match(r"^(L\d+|_\w+):", line)
+            # (a tab may come between two labels: "L10005:\tL10002:mov")
+            m = re.match(r"^(L\d+|_\w+):" if not names else r"^\t*(L\d+|_\w+):", line)
             if not m:
                 break
             names.append(m.group(1))
@@ -430,6 +444,10 @@ class Sim:
         if line == ".even":
             self.next_data = (self.next_data + 1) & ~1
             return
+        if names:
+            # "L10019:\tmov\tax,..." - c1's label before a template line
+            # that begins with a tab (a long relation's second test)
+            line = line.lstrip("\t")
         for name in names:
             self.labels[name] = len(self.prog)
         if not line:
@@ -510,11 +528,17 @@ class Sim:
         # "(bx)(si)", "*2.(bx)(di)"
         # and a member of an element of an array of structures, a number
         # added to the symbol: "28.+_a(bx)"
-        m = re.match(r"^(?:[*#](?P<n>-?\d+)\.|#?(?:(?P<off>\d+)\.\+)?(?P<sym>_\w+|L\d+)"
+        # and the second word of a long at a displacement: "*4.+2(bx)"
+        m = re.match(r"^(?:[*#](?P<n>-?\d+)\.(?:\+(?P<n2>\d+))?|#?(?:(?P<off>\d+)\.\+)?(?P<sym>_\w+|L\d+)"
                      r"|\+(?P<plus>\d+)\.?)?\((?P<base>\w+)\)(?:\((?P<index>\w+)\))?$", op)
         if not m or m.group("base") not in self.regs or \
                 (m.group("index") and m.group("index") not in self.regs):
             return None
+        if m.group("base") not in ("bx", "si", "di", "bp"):
+            # "(dx)", "(ax)": no 8086 addressing mode; the original as
+            # refuses them ("Invalid index register"), mutos_as does not
+            raise SimError(f"operand '{op}': {m.group('base')} is no base "
+                           "register of the 8086")
         if m.group("sym"):
             if m.group("sym") not in self.data:
                 return None
@@ -523,6 +547,7 @@ class Sim:
             disp = int(m.group("plus"))
         else:
             disp = int(m.group("n")) if m.group("n") else 0
+            disp += int(m.group("n2") or 0)
         index = self.regs[m.group("index")] if m.group("index") else 0
         return (self.regs[m.group("base")] + index + disp) & M16
 
@@ -560,7 +585,8 @@ class Sim:
                 a == (self.regs["bp"] + self.locals[self.watch]) & M16:
             self.snapshots.append((s16(v), Result(None, self.regs["bp"],
                                                   dict(self.locals), dict(self.mem),
-                                                  data=self.data)))
+                                                  data=self.data, regvars=self.regvars,
+                                                  regs=self.regs)))
 
     # Byte operands ("movb"): mutos_as spells a byte register by its word
     # register's name - "movb ax,*-84.(bp)" loads AL, "movb *-6.(bp),dx"
@@ -593,7 +619,9 @@ class Sim:
                 a == (self.regs["bp"] + self.locals[self.watch]) & M16:
             self.snapshots.append((s16(self._rd(a)), Result(None, self.regs["bp"],
                                                             dict(self.locals), dict(self.mem),
-                                                            data=self.data)))
+                                                            data=self.data,
+                                                            regvars=self.regvars,
+                                                            regs=self.regs)))
 
     # -- the floating-point runtime ---------------------------------------
     def _fp_call(self, name):
@@ -736,7 +764,8 @@ class Sim:
                     return Result(s16(self.regs["ax"]), self.regs["bp"],
                                   dict(self.locals), self.mem, self.snapshots,
                                   data=self.data, clocks=tuple(self.clocks),
-                                  runtime_calls=self.runtime_calls)
+                                  runtime_calls=self.runtime_calls,
+                                  regvars=self.regvars, regs=self.regs)
                 if ops[0] not in self.labels:
                     raise SimError(f"jump target '{ops[0]}' not supported")
                 pc = self.labels[ops[0]]
@@ -754,6 +783,8 @@ class Sim:
                         "blo": cf, "bhis": not cf}[mnem]
                 self.tick(14 if take else 4)
                 if take:
+                    if ops[0] not in self.labels:
+                        raise SimError(f"branch target '{ops[0]}' not supported")
                     pc = self.labels[ops[0]]
             elif mnem == "sahf":
                 # A floating comparison's flags (stkmath.o's fcmp: SF/ZF

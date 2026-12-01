@@ -1,12 +1,16 @@
 /*
- * c1rules.c - what mutos_c1's rules share (c1rules.h): the mode, -1, and
- * the rule log's entries, which wait for the end of the operation they
- * were met in.
+ * c1rules.c - what mutos_c1's rules share (c1rules.h): the mode, -1, the
+ * rule log's entries, which wait for the end of the operation they were
+ * met in, and the attempts of C1-09.
  */
+#define _POSIX_C_SOURCE 200809L	/* fileno(), ftruncate() */
+
 #include "../c1port/c1.h"
 
 #include <stdarg.h>
+#include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 int	c1_mode = MUTOS_MODE_DEFAULT;
 int	c1_v30;
@@ -188,4 +192,168 @@ c1_seqnc(struct tnode *e, struct tnode *rest)
 
 	t->degree = (int16_t)(d1 == d2 ? d1 + islong(t->type) : max(d1, d2));
 	return t;
+}
+
+/* ---- attempts (C1-09) ------------------------------------------------ */
+
+static	struct c1_attempt *attempt;	/* the innermost one */
+static	char	*held;			/* messages held while one is on */
+static	size_t	nheld, heldsize;
+
+/*
+ * The nodes of the tree, each once: the tree pointers of a leaf are 0 (its
+ * block is cleared when handed out, c12.c's getblk()) or point to nodes,
+ * as those of a node made into another kind in place do.
+ */
+static void
+keep(struct c1_attempt *a, struct tnode *t, int *size)
+{
+	int i;
+
+	for (; t != 0; t = t->tr1) {
+		for (i = 0; i < a->nnodes; i++)
+			if (a->node[i] == t)
+				return;
+		if (a->nnodes == *size) {
+			*size = *size ? 2 * *size : 32;
+			a->node = realloc(a->node, (size_t)*size * sizeof(*a->node));
+			a->was = realloc(a->was, (size_t)*size * sizeof(*a->was));
+			if (a->node == 0 || a->was == 0) {
+				error("Out of space-- c1");
+				exit(1);
+			}
+		}
+		a->node[a->nnodes] = t;
+		a->was[a->nnodes++] = *t;
+		keep(a, t->tr2, size);
+	}
+}
+
+static void
+outfail(void)
+{
+	fprintf(stderr, "%d: c1: cannot reposition its output file\n", line);
+	exit(2);
+}
+
+void
+c1_attempt_begin(struct c1_attempt *a, struct tnode *tree)
+{
+	int size = 0;
+
+	if (fflush(stdout) != 0 || (a->outpos = ftell(stdout)) < 0)
+		outfail();
+	a->outer = attempt;
+	a->nheld = nheld;
+	a->npending = npending;
+	a->reg = 0;
+	a->isn = isn;
+	a->nstack = nstack;
+	a->nfloat = nfloat;
+	a->fpdepth = fpdepth;
+	a->fpkeep = fpkeep;
+	a->nerror = nerror;
+	a->xlab1 = xlab1;
+	a->xlab2 = xlab2;
+	a->xop = xop;
+	a->xzero = xzero;
+	a->totspace = totspace;
+	a->node = 0;
+	a->was = 0;
+	a->nnodes = 0;
+	/* c1's constant nodes too: the code generator reads them */
+	keep(a, &czero, &size);
+	keep(a, &cone, &size);
+	keep(a, &sfuncr, &size);
+	keep(a, tree, &size);
+	attempt = a;
+}
+
+void
+c1_attempt_undo(struct c1_attempt *a)
+{
+	int i;
+
+	if (fflush(stdout) != 0 || ftruncate(fileno(stdout), a->outpos) != 0
+	 || fseek(stdout, a->outpos, SEEK_SET) != 0)
+		outfail();
+	nheld = a->nheld;
+	npending = a->npending;
+	isn = a->isn;
+	nstack = a->nstack;
+	nfloat = a->nfloat;
+	fpdepth = a->fpdepth;
+	fpkeep = a->fpkeep;
+	nerror = a->nerror;
+	xlab1 = a->xlab1;
+	xlab2 = a->xlab2;
+	xop = a->xop;
+	xzero = a->xzero;
+	totspace = a->totspace;
+	for (i = 0; i < a->nnodes; i++)
+		*a->node[i] = a->was[i];
+	attempt = a;
+}
+
+void
+c1_attempt_end(struct c1_attempt *a)
+{
+	free(a->node);
+	free(a->was);
+	a->node = 0;
+	a->was = 0;
+	attempt = a->outer;
+	if (attempt == 0)
+		c1_release();
+}
+
+void
+c1_badreg(int r)
+{
+	if (attempt == 0)
+		return;
+	attempt->reg = r;
+	longjmp(attempt->jb, 1);
+}
+
+int
+c1_hold(const char *kind, const char *s, va_list ap)
+{
+	static int atexitdone;
+	va_list aq;
+	int n, m;
+
+	if (attempt == 0)
+		return 0;
+	if (!atexitdone) {
+		/* held when c1 stops on its own (getblk(), "Out of space") */
+		atexit(c1_release);
+		atexitdone = 1;
+	}
+	n = snprintf(NULL, 0, "%d: %s", line, kind);
+	va_copy(aq, ap);
+	m = vsnprintf(NULL, 0, s, aq);
+	va_end(aq);
+	if (n < 0 || m < 0)
+		return 0;
+	if (nheld + (size_t)n + (size_t)m + 2 > heldsize) {
+		heldsize = 2 * (nheld + (size_t)n + (size_t)m + 2);
+		if ((held = realloc(held, heldsize)) == 0) {
+			fprintf(stderr, "Out of space-- c1\n");
+			exit(1);
+		}
+	}
+	snprintf(held + nheld, (size_t)n + 1, "%d: %s", line, kind);
+	vsnprintf(held + nheld + n, (size_t)m + 1, s, ap);
+	nheld += (size_t)n + (size_t)m;
+	held[nheld++] = '\n';
+	return 1;
+}
+
+void
+c1_release(void)
+{
+	if (nheld)
+		fwrite(held, 1, nheld, stderr);
+	nheld = 0;
 }

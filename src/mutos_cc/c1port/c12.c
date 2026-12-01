@@ -303,6 +303,7 @@ optim(struct tnode *atree)
 			d1 = 10;
 		if (opdope[tree->tr1->op] & RELAT && tree->tr2->op == CON
 		 && tree->tr2->value == 0) {
+			op = rule_c1_20(op, tree->op);	/* EXTENSION: C1-20, docs/RULES.md */
 			tree = tree->tr1;
 			switch (op) {
 			case GREATEQ:
@@ -1253,7 +1254,13 @@ void
 werror(const char *s, ...)
 {
 	va_list ap;
+	int held;
 
+	va_start(ap, s);
+	held = c1_hold("Warning: ", s, ap);	/* EXTENSION: C1-09's attempts, c1rules.c */
+	va_end(ap);
+	if (held)
+		return;
 	fprintf(stderr, "%d: Warning: ", line);
 	va_start(ap, s);
 	vfprintf(stderr, s, ap);

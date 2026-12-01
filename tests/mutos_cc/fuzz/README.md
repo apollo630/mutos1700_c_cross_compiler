@@ -119,6 +119,7 @@ tests/mutos_cc/fuzz/fuzz_c.py --baseline /tmp/base   # compare with an earlier b
 | `--no-arrays` | scalars only |
 | `--scope` | some of `x`/`y`/`s`/`t` become file-scope variables (plain, `static`, or `extern` before `main()` and defined after it), and some statements become nested blocks declaring a local that shadows one - checked at the globals' fixed addresses |
 | `--longs` | `long` variables and expressions too (since 2026-11-08, see "Longs" below) |
+| `--regs` | `i` and `j` register variables (DI, SI), which leaves DX and AX for the expressions; with `--longs`, longs tested for zero too (since 2026-12-01, see "Register variables" below) |
 | `--reasons` | list every refusal reason (and every "as the real compiler" kind) with its count |
 | `--oracle real\|none` | `real` (default): also through the emulated original `c0` and `c1`, whose output must be matched byte for byte (needs `unicorn`); `none`: the semantic check alone |
 | `--keep DIR` | where to save problem programs (default: a new directory under `/tmp`) |
@@ -233,6 +234,24 @@ those are bugs of the original found here, C1-12 (`(int)100L <= 13`: "C
 error: const") and C1-13 (a relation of two long constants: `cmp` of two
 immediates) in `docs/MUTOS_ORIGINAL_BUGS.md`.
 
+## Register variables (`--regs`, since 2026-12-01)
+
+For C1-09 - `c1` short of registers, which the generator's programs never
+were - `--regs` declares `register int i, j;`: the subscripts, which no
+statement writes, in DI and SI, so that DX and AX are all the expressions
+have. `x86sim.py` notes a register variable from `c1`'s comment (`| _i=di`)
+and gives its value at each statement marker and at the end
+(`Result.regvar()`), so that a register variable overwritten is a wrong
+state. With `--longs` as well, an operand of `!`, `&&` or `||`, a `?:` or
+`if` condition is sometimes a long expression tested for zero (`l ? a :
+b`, `l && x` - not a constant), and a long expression's int operand
+sometimes a compound one (`(long)(x ? y : s)`): the shapes in which `c1`
+hands a long the register AX alone. Without `--regs` the generator draws
+no random number for either. The first runs (2026-12-01): seeds 11 and 12,
+2,000 programs each - 15 of seed 11's refused at `regname[-1]` in the
+original mode, all correct in the corrected mode; they found C1-20 (`0 <=
+(i > t)`) as well.
+
 ## The corrected mode: `--mode` (since 2026-11-08)
 
 The corrections of step F1 (`docs/RULES.md`) cannot be checked against the
@@ -254,7 +273,8 @@ to hide behind. The `met` lines of the V30 rules (since step V1: logged
 where `-1` would apply them) are no bugs and excuse nothing (since
 2026-11-30, step F4: a C1-15 failure had been put down to `V30-SHIFT`).
 `tests/rules/check_corrected.py` (in `make test`) runs `--mode corrected`
-on seed 1, once without and once with `--longs`.
+on seed 1, once without `--longs`, once with it and once with `--longs
+--regs`.
 
 ## The 80186/V30 forms and the V30 clocks of `x86sim.py` (since 2026-11-08)
 

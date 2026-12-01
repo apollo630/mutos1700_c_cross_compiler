@@ -37,7 +37,9 @@ right. Two parts:
     original ld runs each trigger too, and must end as mutos_ld does
     without a switch (tests/realbin/ldcmp.py's compare()).
   * A fuzz run: tests/mutos_cc/fuzz/fuzz_c.py --mode corrected on fixed
-    seeds, once with arrays and once with longs - every program must
+    seeds, once with arrays, once with longs and once with longs and two
+    register variables (--regs, where c1 is short of registers: C1-09) -
+    every program must
     compute what C says unless it fails through a bug of the original the
     corrected mode does not correct yet (fuzz_c.py tallies those by bug).
 
@@ -406,6 +408,82 @@ main()
 	return s;
 }
 ''', 6802, 'cc: a register number outside regname[], -1', None),
+    ('C1-09', '(long)(l ? r1 : r2) + m with two register variables: a long tested with AX '
+     'alone',
+     '''long l, m;
+int x, y;
+long f(a) int a;
+{
+	register int r1, r2;
+	r1 = a;
+	r2 = 3;
+	return (long)(l ? r1 : r2) + m;
+}
+long g(a) int a;
+{
+	register int r1, r2;
+	r1 = a;
+	r2 = 3;
+	return (long)(x * y ? (l != 0) : r2);
+}
+int h(a) int a;
+{
+	register int r1, r2;
+	r1 = a;
+	r2 = 3;
+	return (x ? r1 * y : (l && m)) + r2;
+}
+main()
+{
+	long s;
+	l = 0x10000L; m = 5L; x = 2; y = 7;
+	s = f(4);
+	l = 0L;
+	s = s * 10 + f(4);
+	l = 0x10000L;
+	s = s * 10 + g(1);
+	x = 0;
+	s = s * 10 + h(1);
+	return (int)s;
+}
+''', 9814, 'cc: a register number outside regname[], -1', None),
+    ('C1-09', 'the second arm of ?: after a floating quotient, an unsigned ?: made a long, '
+     'a long ?: as an argument',
+     '''double d, e;
+long l1, l2;
+int c;
+unsigned u, v;
+long lg(x) long x; { return x + 1L; }
+double q1()
+{
+	return c ? d / e : (double)(l1 - l2);
+}
+long q2()
+{
+	register int r1, r2;
+	r1 = 1; r2 = 2;
+	return (long)(unsigned)(l1 ? u : v) + r1 + r2;
+}
+long q3()
+{
+	register int r1, r2;
+	r1 = 1; r2 = 2;
+	return lg((long)(l1 ? r1 : r2));
+}
+main()
+{
+	long s;
+	d = 6.0; e = 2.0; l1 = 70000L; l2 = 69990L; u = 40000; v = 7;
+	c = 0;
+	s = (long)q1();
+	c = 1;
+	s = s * 10 + (long)q1();
+	s = s * 100000L + q2();
+	l1 = 0L;
+	s = s + q3() * 1000;
+	return (int)(s % 30000L);
+}
+''', 23003, 'cc: a register number outside regname[], -1', None),
     ('C1-14', 't = ((u = 6) != 7) < 0 and t = (n-- == 3) >= 0: a relation folded to 0 or 1',
      '''int u, n, t;
 main()
@@ -533,6 +611,85 @@ f()
 	return (a > b) * 10 + (a < b);
 }
 ''', 2109, 1707, 1707 & 0xff),
+    ('C1-17', '*gp <<= gi + gj, gp[gi] <<= gj + 1 (statements) and x = (gp[2] >>= gi + 0): '
+     'the count read from a register nothing set',
+     '''int a[3], *gp;
+int gi, gj, x;
+main()
+{
+	a[0] = 1;
+	a[1] = 3;
+	a[2] = 5;
+	gp = a;
+	gi = 1;
+	gj = 1;
+	*gp <<= gi + gj;
+	gp[gi] <<= gj + 1;
+	x = (gp[2] >>= gi + 0);
+	return a[0] * 1000 + a[1] * 10 + x;
+}
+''', 4122, 1032, None),
+    ('C1-17', 'v = (*lp >>= 1), w = (lp[1] <<= 1): a long shifted by 1 read back through (dx)',
+     '''long l[2], *lp;
+main()
+{
+	long v, w;
+	lp = l;
+	l[0] = 0x24680L;
+	l[1] = 0x10001L;
+	v = (*lp >>= 1);
+	w = (lp[1] <<= 1);
+	return (int)(v - 0x12340L) + (int)(w - 0x20002L) * 10
+	    + (int)(l[0] == 0x12340L) * 100 + (int)(l[1] == 0x20002L) * 1000;
+}
+''', 1100, "x86sim: operand '(dx)'", None),
+    ('C1-19', 'add(c ? dh(i) : ++i, 1.0) with two register variables: the second arm in SI',
+     '''double dh(n) int n; { return n * 1.5; }
+double add(a, b) double a, b; { return a + b; }
+int c, i;
+main()
+{
+	register int r1, r2;
+	double d;
+	r1 = 100;
+	r2 = 200;
+	c = 0;
+	i = 2;
+	d = add(c ? dh(i) : ++i, 1.0);
+	return (int)d * 1000 + r1 + r2;
+}
+''', 4300, 4103, None),
+    ('C1-19', 'add(c ? half(d) : ++i, 1.0): the second arm with register 8',
+     '''double half(a) double a; { return a / 2.0; }
+double add(a, b) double a, b; { return a + b; }
+int c, i;
+main()
+{
+	double d;
+	d = 10.0;
+	c = 1;
+	i = 2;
+	d = add(c ? half(d) : ++i, 1.0);
+	c = 0;
+	d = add(c ? half(d) : ++i, d);
+	return (int)d * 10 + i;
+}
+''', 93, 'cc: a register number outside regname[], 8', None),
+    ('C1-20', '0 <= (i > t), 0 > (i > t), 0 < (i > t), 0 >= (i > t), and 0 <= ((u = 7) > t)',
+     '''int i, t, u, a, b, c, d, e;
+main()
+{
+	i = 5;
+	t = 1;
+	u = 0;
+	a = (0 <= (i > t));
+	b = (0 > (i > t));
+	c = (0 < (i > t));
+	d = (0 >= (i > t));
+	e = (0 <= ((u = 7) > t));
+	return a * 10000 + b * 1000 + c * 100 + d * 10 + e + u * 2;
+}
+''', 10115, 1024, None),
     ('L-01', 'd = 1001, double g = 777, f = 4097 (a float): ints c1 folds to doubles',
      '''double d, g = 777;
 float f;
@@ -862,7 +1019,7 @@ def active_corrections(tool):
 
 def fuzz(n):
     problems, lines = [], []
-    for extra in ([], ['--longs']):
+    for extra in ([], ['--longs'], ['--longs', '--regs']):
         r = subprocess.run([sys.executable, os.path.join(FUZZ, 'fuzz_c.py'), '-n', str(n),
                             '-s', '1', '--mode', 'corrected'] + extra,
                            capture_output=True, text=True)
@@ -927,7 +1084,8 @@ def main():
              ', linked and emulated with and without c2' if args.realbin else '',
              len(ld_cases), len(ld_rules), ', '.join(ld_rules),
              ', the emulated original\'s the same' if args.realbin else '',
-             '%d + %d programs, every failure a bug not corrected yet' % (args.fuzz, args.fuzz)
+             '%d + %d + %d programs (arrays, longs, longs and register variables), every '
+             'failure a bug not corrected yet' % (args.fuzz, args.fuzz, args.fuzz)
              if args.fuzz else 'not run'))
     return 0
 

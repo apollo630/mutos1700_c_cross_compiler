@@ -11,7 +11,7 @@ the project applies to any unverified claim. The plan for the work ahead is
 held until 2026-10-20 are in [`docs/history/`](docs/history/), the narrative behind
 them in [`docs/DEVLOG.md`](docs/DEVLOG.md).
 
-Last updated: 2026-11-30.
+Last updated: 2026-12-01.
 
 ## At a glance (2026-11-30)
 
@@ -27,7 +27,7 @@ the dates of each check.
 | 5 - `mutos_c2` and 80186/V30 code | `c2` a port of the original (2026-10-25); the three rules of `-1` done (V1 to V3, 2026-11-14 and 2026-11-15); the kit's run on the owner's A7100 (NEC V30) and the timing kit's (V4, V4b, 2026-11-21): every value as predicted; the kit's timing programs set for the V30's 15 MHz (2026-11-28); the kernel built with `-1` booted and worked on the A7100, the kit of 2026-11-28 ran under it with every value as predicted (V4, 2026-11-28). **Done**; the optional boot with the corrected `arith.a` not run (the owner's decision) | Milestone 5; "Step V1" to "Step V4b"; "The kernel with `-1`" |
 | 6 - `make`, `ar`, `ranlib`, `nm`, `size`, `strip`, `tsort`, `lorder`, `ed`, `em` | ports of the originals (steps 6 to 9, 2026-10-26 and 2026-11-02; `lorder` the original script) | Milestone 6 |
 | The MUTOS kernel | built with its unchanged makefile through the cross toolchain: the original kernel byte for byte (2026-11-07); with `-1` for the NEC V30: its text 2.7% smaller, booted and run on the owner's A7100 (2026-11-28) | "The MUTOS kernel, built with the cross toolchain"; "The kernel with `-1`" |
-| The corrected mode (stage F) | F0 to F3b done (2026-11-08 to 2026-11-11; F3b's check on the hardware passed 2026-11-14). **F4 in progress** (the owner's choice of 2026-11-30: the bugs of `c1` that make wrong code without a message, then valid C that `c1` refuses): C1-14, C1-16 (found with it), C1-15 and C1-05 done (2026-11-30) - group A complete; of group B, C1-09's documented form (an unsigned converted to floating) done - its other forms, a shortage of registers, stay refused. C1-07 done (2026-11-30). Next: C1-11, C1-12 with C1-13, C1-04, C1-08. Then F5 (the corrected mode becomes the default) | "The corrected mode and `-1`"; "Step F4" |
+| The corrected mode (stage F) | F0 to F3b done (2026-11-08 to 2026-11-11; F3b's check on the hardware passed 2026-11-14). **F4 in progress** (the owner's choice of 2026-11-30: the bugs of `c1` that make wrong code without a message, then valid C that `c1` refuses): C1-14, C1-16 (found with it), C1-15 and C1-05 done (2026-11-30) - group A complete; of group B, C1-09's documented form (an unsigned converted to floating) and C1-07 done (2026-11-30), C1-09's other forms - a shortage of registers - done 2026-12-01 (the tree compiled again with a higher register where the original would print one outside `regname[]`), and three bugs found with them corrected: C1-17, C1-19, C1-20 (wrong code without a message); C1-18 found, listed. Next: C1-11, C1-12 with C1-13, C1-04, C1-08. Then F5 (the corrected mode becomes the default). Open, the owner's: `mutos_as` and `.comm` (Milestone 2) | "The corrected mode and `-1`"; "Step F4" |
 | Afterwards | `make install` and the manual pages | `docs/TOOLCHAIN_PLAN.md`, sections 3 and 7.5 |
 
 ---
@@ -3104,7 +3104,7 @@ and works** (below, "The build and the boot").
     and `nami.c`; the ten files sent back against `expect/` of the kit built from
     `de40436`; `make test`; `make check-docs`.
 
-### Step F4: the corrections the owner chose (in progress; verified 2026-11-30)
+### Step F4: the corrections the owner chose (in progress; verified 2026-12-01)
 
 The step "as the owner chooses" of `docs/TOOLCHAIN_PLAN.md`, section 7.3. Chosen
 by the owner on 2026-11-30, from Claude's measurement and recommendation: **group
@@ -3201,13 +3201,7 @@ of `c0` (they stay in both modes, as listed in `docs/MUTOS_ORIGINAL_BUGS.md`).
   the registers the signed int's row 3c36 ("`F1d` / `cwd`") uses for the same
   conversion everywhere. Triggers: `d = (d * e) + u` (C 6) and the conversion in an
   argument, a comparison, a difference, a product and `d += u` (C 6802), refused
-  without a switch. **Not all of C1-09**: through the ported `cpp`, `c0` and `c1`,
-  `c1fuzz.py`'s generator (2,000 programs, seed 1) gives 196 refusals at
-  `regname[-1]`, and the corrected mode still 116 - a long loaded into the pair below
-  AX, mostly, and a char converted there: the caller hands AX to a value that needs a
-  second register. That is a change of how `c1` assigns registers, not of one row;
-  it is listed with C1-09 (`docs/MUTOS_ORIGINAL_BUGS.md`) and stays refused in both
-  modes for now.
+  without a switch. Its other forms followed on 2026-12-01 (below).
 - **C1-07** (folding a long constant shift jumps into an instruction), active since
   2026-11-30: `lconst()` shifted a long constant by the count's high word for `>>`
   and its low word for `<<`, and a word of 0 jumped into the switch's table - so
@@ -3242,6 +3236,86 @@ of `c0` (they stay in both modes, as listed in `docs/MUTOS_ORIGINAL_BUGS.md`).
   shift loop), so against the emulated original: `c1trees.py --depth 4` 131/132
   (1 refused on purpose), `c1fuzz.py` 200 of seed 1 (175 the same, 0 different)
   and 300 of seed 5 (261 the same, 0 different).
+
+- **C1-09, every form** (2026-12-01): through the ported `cpp`, `c0` and `c1`,
+  `c1fuzz.py`'s generator (2,000 programs, seed 1) gave 196 refusals at
+  `regname[-1]` without a switch and 118 (and one at `regname[8]`) after the
+  documented form. Analysed: the rows are right, the registers they are given
+  are not. `c1` hands out registers downwards, and AX reaches a template that
+  needs the register below it - in the operand of a conversion to a long (`F1d`,
+  `F1!`: 78 of them), the second arm of `?:` (the first arm's register, AX after a
+  product, a call, a floating operation: 23), a template taking over the register
+  its operand came back in (8); 86 in a function with two register variables -,
+  most often to test a long for zero (`l ? a : b`: 60). Making each caller choose
+  better would change the original's code where it is right; the correction
+  instead tries the original's way first. `rcexpr()` compiles every tree under an
+  *attempt* (`c1rules.c`): where it reaches a register outside `regname[]`, the
+  output is cut back, the counters, the pending rule log entries and the tree's
+  nodes restored, and the tree compiled with a higher register - the registers
+  between pushed before and popped after, the value moved down; the innermost
+  attempt that has a higher register tries first, the next one out if that fails
+  too (`docs/RULES.md`, "Attempts"). So the output differs from the original's
+  only where the original prints such a register; the rule replaces the row
+  rewrite of 2026-11-30, whose form is now `push dx` / the conversion in DX:AX /
+  `pop dx` (two instructions more, DX being free there). Four lines in the ported
+  code serve the attempts (`rname()`, `error()`, `werror()`, `c1trap()`); `c1`'s
+  time is unchanged (39 attempts in `v7/cc/c12.c`, a few `lseek()`s). Measured:
+  `c1fuzz.py`'s generator, seeds 1 to 3, 6,000 programs - none left at a
+  register outside `regname[]` in the corrected mode. For the values, `fuzz_c.py`
+  has `--regs` now (`i` and `j` register variables, longs tested for zero, a
+  compound int made a long; `x86sim.py` gives a register variable's value at each
+  statement): seeds 11 and 12, 2,000 programs each with `--longs --regs` - the
+  original mode refuses 15 of seed 11's at `regname[-1]`, the corrected mode
+  computes every one as C says (seed 11: 1,972 correct, 6 refused at "C error:
+  const", C1-12, 22 C1-13). Triggers: `(long)(l ? r1 : r2) + m` with two
+  register variables, a long `?:` of a product, `l && m` in a `?:` arm (C 9814);
+  the second arm of `?:` after a floating quotient, an unsigned `?:` made a long,
+  a long `?:` as an argument (C 23003) - refused without a switch;
+  `check_corrected.py` runs `fuzz_c.py --longs --regs --mode corrected` too.
+- **Found with C1-09: C1-17, C1-18, C1-19, C1-20** (each checked on the emulated
+  original; `docs/MUTOS_ORIGINAL_BUGS.md`). Three make wrong code without a
+  message - group A's kind - and are corrected as C1-16 was, each a rule and a
+  patch of its own; C1-18 is a refusal and only listed:
+  - **C1-17**, active: five rows of the shift assignments through a pointer name
+    a register their first lines did not set. `*gp <<= gi + gj` loads the count
+    over the pointer and shifts by SI (`%n*,e`: `S` where `S1` is meant; regtab,
+    efftab, cctab); `v = (*lp >>= 1)` reads the long back through `(dx)` (`%nl*,1`:
+    `F*` where `F*1` is meant), which the original `as` refuses and `mutos_as`
+    assembles as `(bx)`. Corrected: the forms of the neighbouring rows. 5 of
+    C1-09's 118 were this. Triggers: the word forms (C 4122, the original 1032),
+    the long forms (C 1100; the original stops `x86sim.py` at `(dx)`, which
+    `x86sim.py` refuses now as no 8086 base register).
+  - **C1-18**, listed: a long `*=`, `/=`, `%=` of an external array's element with
+    a computed index (`a[i] *= x`) - "No code table for op: &": `hardlongs()`
+    takes the address of op 89, which nothing folds or compiles.
+  - **C1-19**, active: a call's floating value pushed returns the arguments' byte
+    count as its register, and `?:` compiles its second arm with it - SI, a
+    register variable's, for 2 bytes (`add(c ? dh(i) : ++i, 1.0)` overwrites
+    it), register 8 for 8 (C1-09's seen-once `regname[8]`). Corrected: 0, as
+    through `regtab`. Triggers: SI (C 4300, the original 4103), register 8 (C 93,
+    refused without a switch).
+  - **C1-20**, active: `0 <= (a > b)` and the other three relations with 0 on the
+    left are folded by the operator read before `optim()` swapped the operands:
+    `!(a > b)` where C says 1. Found by `fuzz_c.py --regs`. Corrected: the
+    mirrored operator. Trigger: the four and `0 <= ((u = 7) > t)` (C 10115, the
+    original 1024).
+  Real code - the C sources of `v7/`, `11_kernel/`, `tests/mutos_cpp/c/`, with and
+  without `-1`, in both modes - meets none of the four, and no attempt of C1-09 is
+  taken back there.
+- **Verified** (2026-12-01), the four patches - C1-17, C1-19, C1-20, C1-09 - on
+  `7c03d3d`, each on the ones before it: `make` without a warning; `make test`
+  exit 0, its output that of `7c03d3d` but for the lines of `check_rules.py` (25,
+  26, 27, 27 rules), `check_accounting.py` (344, 346, 347, 349 sources) and
+  `check_corrected.py` (28, 30, 31, 33 triggers of 16 to 18 corrections of `c1`;
+  with the last, `fuzz_c.py` three times 1,000, `--longs --regs` the third);
+  `check_corrected.py --realbin --fuzz 0` (every trigger linked and emulated with
+  and without `c2`); `make check-docs`; `git apply --check` on a fresh clone of
+  `7c03d3d`, one patch after the other. All four change code on the original's
+  path (the rules' hooks; C1-09's four lines for the attempts), so against the
+  emulated original, with all four: `c1trees.py --depth 4` 131/132 (1 refused on
+  purpose), `c1fuzz.py` 300 of seed 1 (259 the same, 0 different; one the
+  original does not finish, C1-07's loop) and 300 of seed 5 (261 the same, 0
+  different).
 
 ## `mutos_as` opcode coverage
 

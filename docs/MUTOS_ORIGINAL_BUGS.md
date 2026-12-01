@@ -40,7 +40,7 @@ output depends on state that is not modelled; "linked unchanged" (a
 routine of `libc.a` that no tool of the project re-enacts) that every
 program linked with `libc.a` gets the original routine, bug and all.
 
-Last updated: 2026-11-30.
+Last updated: 2026-12-01.
 
 ## Overview
 
@@ -54,7 +54,7 @@ Last updated: 2026-11-30.
 | C1-06 | `c1` | `l <<= i` / `l >>= i` on a local long (or through a pointer) jumps into an instruction when `i` is 0 | golden | reproduced; corrected in the corrected mode (`-F`) |
 | C1-07 | `c1` | folding a long constant `>>` (any count) or `<<` (count 0) jumps into an instruction | emulator | refused; corrected in the corrected mode (`-F`) |
 | C1-08 | `c1` | `longrel()` stores a label in the saved `xzero`; `xlongrel()` then reads past `lrtab[]` | code reading, fuzzing | refused |
-| C1-09 | `c1` | register "after" AX: `regname[-1]` prints 118 bytes of `_ctype_` as a register name | golden, emulator | refused; the unsigned-to-floating form corrected in the corrected mode (`-F`), the other forms refused there too |
+| C1-09 | `c1` | register "after" AX: `regname[-1]` prints 118 bytes of `_ctype_` as a register name | golden, emulator | refused; corrected in the corrected mode (`-F`) |
 | C1-10 | `c1` | the SIGFPE handler is not re-armed: a second floating overflow kills `c1` | emulator | reproduced |
 | C1-11 | `c1` | bit-field `*=`, `/=`, `%=`, `<<=`, `>>=` rejected | emulator | reproduced |
 | C1-12 | `c1` | a relation of two constants, one a long constant cast to int (or a product or AND with 0): "C error: const", the relation replaced by its left constant | emulator, fuzzing | reproduced |
@@ -62,6 +62,10 @@ Last updated: 2026-11-30.
 | C1-14 | `c1` | a relation compared with 0 by `<` or `>=` folds to 0 or 1 and drops the relation's side effects | emulator, fuzzing | reproduced; corrected in the corrected mode (`-F`) |
 | C1-15 | `c1` | a signed comparison with 0 of a shift by a count other than 1 branches on the overflow flag, which the 8086 leaves undefined | code reading, fuzzing | reproduced; corrected in the corrected mode (`-F`) |
 | C1-16 | `c1` | a relation folded to 0 or 1 by `< 0` or `>= 0` is `c1`'s one node of that constant: a later fold in the statement writes into it, and every 0 or 1 of the node is wrong for the rest of the file - a relation's value, a shift by 2 | emulator | reproduced; corrected in the corrected mode (`-F`) |
+| C1-17 | `c1` | `*p <<= e` and `*p >>= e` (`e` computed), and a long `*lp <<= 1` or `>>= 1` as a value: the rows read the count, or the long back, through a register they never set | emulator, fuzzing | reproduced; corrected in the corrected mode (`-F`) |
+| C1-18 | `c1` | a long `*=`, `/=`, `%=` on an element of an external array with a computed index (`a[i] *= x`): "No code table for op: &", a call without its first argument | emulator, fuzzing | reproduced |
+| C1-19 | `c1` | a call's floating value pushed: `rcexpr()` returns the arguments' byte count as its register - `c ? f(x) : e` as an argument compiles `e` with SI, a register variable's, or with register 8 | emulator, fuzzing | reproduced (register 8: refused); corrected in the corrected mode (`-F`) |
+| C1-20 | `c1` | `0 <= (a > b)`, `0 > r`, `0 < r`, `0 >= r`: a relation compared with 0 from the left is folded by the operator before the operands were swapped | emulator, fuzzing | reproduced; corrected in the corrected mode (`-F`) |
 | L-01 | `libc.a` `itod`, `itof` | int to double writes the low mantissa byte into bytes 1 and 3: `1001` becomes `1001.0000152...` - at run time too, `itof` being the same routine | emulator | modelled (`c1`); corrected in the copy (`-F`) |
 | L-02 | `libc.a` `ltof` | `ltof(0)` leaves six bytes of the slot's last value (no value changes) | code reading, emulator | refused (`c1`); not corrected in the copy |
 | L-03 | `libc.a` `dtoi`, `ftoi` | from 2\*\*15 compares with the word at address 8000 (an immediate was meant): `(int)-32768.0` raises SIGFPE | emulator | refused (`c1`); corrected in the copy (`-F`) |
@@ -531,41 +535,72 @@ Last updated: 2026-11-30.
   `c1fuzz.py` (634 of 6,000 programs).
 - **More ways in** (measured 2026-11-30, for step F4: `c1fuzz.py`'s
   generator, 2,000 programs of seed 1 through the ported `cpp`, `c0` and
-  `c1` alone): 196 refused at `regname[-1]` and 1 at `regname[8]`. The
-  unsigned-to-floating row is one site; the others are rows that get
-  register 0 for a value that needs the register below it too - most
-  often a long loaded into R1:R with R being AX (`mov R+,A+` / `mov
-  R,A`), then a char converted (`movb ?l,...` / `cbw`) or loaded, a call,
-  a field's assignment. They are a shortage of registers - the caller
-  hands out AX for a long -, not a wrong row.
+  `c1` alone): 196 refused at `regname[-1]` and 1 at `regname[8]`; of the
+  same programs in the corrected mode of 2026-11-30, 118 and 1. Analysed
+  2026-12-01: the rows are right, the registers they are given are not.
+  `c1` hands out registers downwards - a template given R may use R down
+  to AX; the ones above may hold the values of the expression around it,
+  or are register variables (DI, SI: a function with two leaves DX and
+  AX) - and a long is a pair, R and the register below it. Of the 118
+  (the original refuses 117 of them at `regname[-1]` too; counted there),
+  the register came down to AX in the operand of a conversion to a long
+  in 78 (`F1d`, `F1!`: into the register below R, AX when R is DX), in
+  the second arm of `?:` in 23 (the register the first arm's value came
+  back in: AX after a product, a quotient, a call, a floating operation),
+  and in a template that takes over the register its operand came back in
+  and then names the one below it in 8; 86 were in a function with two
+  register variables. What then needs the register below AX is in 60 a
+  long tested for zero (`l ? a : b`, `l && x`: `cctab`'s row 3f04 loads it
+  into R and the register below), in 23 a long loaded otherwise, in the
+  rest a long computed, a char converted. 5 of the 118 were C1-17 (a row
+  that names a register it did not set), and the one at `regname[8]` is
+  C1-19.
 - **This project.** Refused at the register name, the number in the
   message ("a register number outside regname[], -1"), after everything
   before it; `c1fuzz.py` checks the original wrote exactly the bytes
-  `regname[r]` points at. **The unsigned-to-floating form corrected in the
-  corrected mode** (`-F`; step F4, 2026-11-30): regtab's row 3c30 for an
-  unsigned converted to a long, matched with R being AX, takes the pair
-  DX:AX - `F1d` and `sub R,R`: the operand into AX, DX cleared -, the
-  registers row 3c36 (a signed int, `F1d` / `cwd`) uses for the same
-  conversion in every context. The other forms are refused in the
-  corrected mode too: of the 196 programs above, 116 still are (and the
-  one at `regname[8]`); correcting them is a change of how `c1` hands
-  out registers to a long, not of a row.
-- **Fix idea** (the one taken, for the unsigned-to-floating form). Give
-  the unsigned-to-floating template a fixed pair (DX:AX) or refuse AX as
-  its first register. For the others: make the caller give a long (or a
-  converted char) a register above AX, or compute it onto the stack, when
-  AX is all that is left.
-- **Hook** (2026-11-30, [docs/RULES.md](RULES.md)): `rule_c1_09()`, given
-  the template of a row once matched and the register R: for row 3c30
-  with R being AX it reports "met" in the original mode - which the port
-  then refuses, so the entry is not written - and in the corrected mode
-  returns the row in DX:AX ("applied"). Met in real code: never (step
-  F4's measurement).
-- **Checked** (`tests/rules/check_corrected.py`): two triggers - the
+  `regname[r]` points at. **Corrected in the corrected mode** (`-F`; step
+  F4, the unsigned-to-floating form 2026-11-30, every form 2026-12-01):
+  where the original would print a register outside `regname[]`, the tree
+  is compiled with a higher register instead, the registers between
+  pushed before and popped after, its value moved down to the register it
+  was given. `rcexpr()` compiles every tree under an attempt that can be
+  taken back (`docs/RULES.md`, "Attempts"); when it reaches a register
+  outside `regname[]`, the innermost attempt with a higher register to
+  try - up to `nreg`, not through `cctab` (a long relation branches out
+  of the tree), for a long only from DX on - compiles it again with it.
+  The output differs from the original's only where the original prints
+  such a register. Some of the saved registers hold nothing (the operand
+  of a conversion to a long: DX is free there) - two instructions too
+  many, not a wrong value; the form of 2026-11-30 is one of them (`push
+  dx` / the conversion in DX:AX / `pop dx` - the row rewritten to DX:AX
+  before had the same effect without the two). Measured: `c1fuzz.py`'s
+  generator, seeds 1 to 3, 6,000 programs - no register outside
+  `regname[]` left; `fuzz_c.py --longs --regs --mode corrected` (two
+  register variables, longs tested for zero), seeds 11 and 12, 4,000
+  programs - every one C's values, 15 of seed 11's refused without a
+  switch at `regname[-1]`.
+- **Fix idea** (the one taken). Not a row: where a template is given AX
+  and needs more, compile its tree with a higher register, saving the
+  registers between. Making the caller give a long a register above AX
+  (or the stack) at each of the places above would change the original's
+  code where it is right; trying the original's way first changes nothing
+  there.
+- **Hook** ([docs/RULES.md](RULES.md); 2026-11-30 a row's template in
+  `cexpr()`, since 2026-12-01 `rcexpr()` on entry): `rule_c1_09()`, given
+  the tree, its table and its register. In the corrected mode it compiles
+  the tree under an attempt and logs `applied` where it compiled it with
+  a higher register (`reg=`, `to=`); in the original mode nothing - the
+  port refuses there. Met in real code: never (step F4's measurement: no
+  program of the V7 sources or the kernel's is refused).
+- **Checked** (`tests/rules/check_corrected.py`): four triggers - the
   symptom's `d = (d * e) + u` (C 6); the conversion in an argument, a
-  comparison, a difference, a product and `d += u` (C 6802) - refused
-  without a switch, C's values with `-F`, linked and run under
-  `mutosemu.py` with and without `c2` too.
+  comparison, a difference, a product and `d += u` (C 6802); `(long)(l ?
+  r1 : r2) + m` with two register variables, a long `?:` of a product,
+  `l && m` in a `?:` arm (C 9814); the second arm of `?:` after a
+  floating quotient, an unsigned `?:` made a long, a long `?:` as an
+  argument (C 23003) - refused without a switch, C's values with `-F`,
+  linked and run under `mutosemu.py` with and without `c2` too; and
+  `fuzz_c.py --longs --regs --mode corrected` there (one seed).
 
 ### C1-10 The SIGFPE handler is not re-armed
 
@@ -791,6 +826,133 @@ Last updated: 2026-11-30.
   the original 1707) - give the original's values without a switch and
   C's with `-F`, under `x86sim.py` and, linked, under `mutosemu.py` with
   and without `c2`.
+
+### C1-17 Shift assignments through a pointer read a register they never set
+
+- **Symptom.** `*gp <<= gi + gj;` (`int *gp`) compiles to `mov di,_gp` /
+  `mov di,_gi` / `add di,_gj` / `mov cx,si` / `sal (di),cl`: the pointer
+  is overwritten by the count, and the count comes from SI, which nothing
+  set. No message; `*gp <<= gi + gj`, `gp[gi] <<= gj + 1` and `x =
+  (gp[2] >>= gi + 0)` return 1032 where C says 4122. `v = (*lp >>= 1);`
+  (`long *lp`) reads the long back through `(dx)` (`mov di,(dx)` / `mov
+  si,+2(dx)`), which the original `as` refuses ("Invalid index
+  register") - and `mutos_as` takes, as `(bx)` (it does not make the
+  original's check, one of the leniencies `STATUS.md` lists); with R
+  being DX the register is -1 (C1-09's refusal).
+- **Mechanism.** Five rows of the shift assignments through a pointer
+  use a register their own first lines did not compute into. The `%n*,e`
+  rows of `=<<` and `=>>` in `regtab` (3b1c, 3bae) and in `efftab` and
+  `cctab` (3e32, one list for both operators): `F*` (the address into
+  R*), `S` (the count into R), `mov cx,R1` - the count is read from R1,
+  and S has overwritten R, the base where that is SI or DI. The row before
+  (3b16, `%n*,e*`) has `S*1` and `#2(R*1)`: `S1` is meant. The `%nl*,1`
+  rows of `=<<` and `=>>` (3b40, 3bcc; a long by 1 through a pointer, as a
+  value): `F*`, the shift on `#1(R*)`, then the long read back through
+  `#1(R*1)` - R1 is not set either. The rows after them (3be4 on,
+  `%nl*,c`) compute the address with `F*1` and use R*1 throughout - meant
+  here too: with the address in R* the first load would overwrite it.
+- **Evidence.** Emulator: the original `c0` and `c1` on the triggers give
+  the `.s` of `mutos_c1`; the original `as` on the long form. Found
+  2026-12-01 analysing C1-09's refusals (5 of the 118 were this row).
+- **This project.** Reproduced; **corrected in the corrected mode**
+  (`-F`; step F4, 2026-12-01): the rows with `S1` for `S`, and with `F*1`
+  for `F*` and R*1 in the shift - the forms of their neighbours.
+- **Fix idea** (the one taken). `S1` in the `%n*,e` rows, `F*1` in the
+  `%nl*,1` rows.
+- **Hook** (2026-12-01, [docs/RULES.md](RULES.md)): `rule_c1_17()`, given
+  the tree and the template of a row once matched: every match of one of
+  the five rows, recognised by their text - "met" in the original mode,
+  "applied" in the corrected mode (`op=`, `row=`).
+- **Checked** (`tests/rules/check_corrected.py`): two triggers - the
+  symptom's word forms (C 4122, the original 1032); the long ones, `v =
+  (*lp >>= 1)` and `w = (lp[1] <<= 1)` (C 1100; the original's code
+  stops `x86sim.py` at `(dx)`) - under `x86sim.py` and, linked, under
+  `mutosemu.py` with and without `c2`.
+
+### C1-18 A long `*=`, `/=`, `%=` of an external array's element: no code table
+
+- **Symptom.** `long a[4]; int i; ... a[i] *= i;` (also `/=`, `%=`, any
+  computed index, in any function): "No code table for op: &" (exit
+  status 1), and the code for the statement calls `almul` with its first
+  argument missing. `*lp *= 3`, `a[1] *= 3` and `lp[i] *= 3` compile.
+- **Mechanism.** A long `*=`, `/=`, `%=` is a call of `almul`, `aldiv`,
+  `alrem` with the left operand's address: `hardlongs()` (text 5a68)
+  wraps the operand in `&` and optimizes it again, which turns `&*p` into
+  `p`. But `unoptim()` has made the element of an external array with a
+  computed index, `*(i * 4 + &a)`, into op 89 (`STARC`, the addition node
+  itself typed as the element: `#(R)` with the name as displacement), and
+  `&` of op 89 is neither folded nor in any code table.
+- **Evidence.** Emulator (the original `c1` gives the message and the
+  `.s` of `mutos_c1`). Found 2026-12-01 in `c1fuzz.py`'s programs (with
+  `regname[-1]` before it in the same program, C1-09).
+- **This project.** Reproduced. Not corrected.
+- **Fix idea.** `&` of op 89 is the addition with a pointer type: fold it
+  where `&*p` is folded, or compute the address with `lea`.
+
+### C1-19 A call's floating value pushed: its register is the arguments' byte count
+
+- **Symptom.** `d = add(c ? dh(i) : ++i, 1.0);` (`double dh(int)`, two
+  register variables in the function) compiles the second arm as `inc
+  _i` / `mov si,_i`: SI, the second register variable, is overwritten. No
+  message; with `r2` 200 the program returns 4103 where C says 4300. With
+  a double argument instead of the int (`c ? half(d) : ++i`) the second
+  arm gets register 8, which the original prints as `C=<A@?>EDCBJ`, the
+  bytes behind `regname[]` (C1-09's seen-once `regname[8]`).
+- **Mechanism.** `rcexpr()` counts the bytes of a call's arguments in
+  `r` (`comarg()`'s returns, for `popstk()`); a floating value wanted
+  through `regtab` returns 0, but through `sptab` it goes to `fixup` -
+  `sub sp,*8` / `mov ax,sp` / `call fstdp` - and returns `r`, still the
+  byte count, as the register the value was in. Nearly every caller
+  ignores what `sptab` returns; `?:` does not: its second arm is compiled
+  with the register the first returned. 2 bytes is SI, 8 is past
+  `regname[]`.
+- **Evidence.** Emulator: the original `c0` and `c1` on the triggers give
+  the `.s` of `mutos_c1` and, for register 8, the bytes of `regname[8]`.
+  Found 2026-12-01 analysing C1-09's refusals.
+- **This project.** Reproduced; register 8 refused (`rname()`, as
+  C1-09's); **corrected in the corrected mode** (`-F`; step F4,
+  2026-12-01): 0, as through `regtab`.
+- **Fix idea** (the one taken). Return 0 for a floating value pushed.
+- **Hook** (2026-12-01, [docs/RULES.md](RULES.md)): `rule_c1_19()`, given
+  the byte count before `fixup`: a call with arguments - "met" in the
+  original mode, "applied" in the corrected mode (`bytes=`). Most entries
+  change nothing: the value matters only where a `?:` takes it, which the
+  hook does not see.
+- **Checked** (`tests/rules/check_corrected.py`): two triggers - the
+  symptom's SI (C 4300, the original 4103) and register 8 (C 93, refused
+  without a switch) - under `x86sim.py` and, linked, under `mutosemu.py`
+  with and without `c2`.
+
+### C1-20 A relation compared with 0 from the left is folded by the operator before the swap
+
+- **Symptom.** `a = (0 <= (i > t));` stores `!(i > t)` - 0 with `i` 5
+  and `t` 1, where C says 1; `b = (0 > (i > t))` stores `i > t` (C: 0),
+  `c = (0 < (i > t))` 0 (C: `i > t`), `d = (0 >= (i > t))` 1 (C: `!(i >
+  t)`). No message. `x / (0 <= (i > t))` divides by 0.
+- **Mechanism.** `optim()` (text 3e3c) puts the operand of the higher
+  degree left - the constant 0 goes right - and mirrors the operator in
+  the tree (`maprel[]`: `0 <= r` is `r >= 0`), but keeps the operator it
+  read before in its local `op`. The fold of a relation compared with 0
+  (C1-14's lines) switches on `op`: `0 <= r` folds as `r <= 0`, the
+  relation reversed; `0 > r` as `r > 0`, the relation; `0 < r` as `r <
+  0`, to 0 (C1-14's fold), `0 >= r` as `r >= 0`, to 1. With the constant
+  right, and for `==` and `!=`, the fold is right.
+- **Evidence.** Emulator (the original `c1` gives the `.s` of
+  `mutos_c1`). Found 2026-12-01 by `fuzz_c.py --longs --regs`, whose
+  relations of a constant 0 and a relation (`(y & 0) <= ...`) the
+  generator writes now.
+- **This project.** Reproduced; **corrected in the corrected mode**
+  (`-F`; step F4, 2026-12-01): the fold by the operator in the tree.
+  C1-14's correction then keeps the side effects of `0 > r` and `0 <= r`
+  as of `r < 0` and `r >= 0`.
+- **Fix idea** (the one taken). Switch on `tree->op`, read before the
+  inner relation is taken.
+- **Hook** (2026-12-01, [docs/RULES.md](RULES.md)): `rule_c1_20()`, given
+  both operators: where they differ - "met" in the original mode,
+  "applied" in the corrected mode (`op=`, `folded=`).
+- **Checked** (`tests/rules/check_corrected.py`): one trigger - the four
+  relations and `0 <= ((u = 7) > t)` (C 10115, the original 1024) - under
+  `x86sim.py` and, linked, under `mutosemu.py` with and without `c2`.
 
 ## `libc.a`
 
