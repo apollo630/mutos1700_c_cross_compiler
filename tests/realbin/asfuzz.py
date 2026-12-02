@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
 """asfuzz.py - differential fuzzing of mutos_as against the original as.
 
-plan step 5 (docs/TOOLCHAIN_PLAN.md): mutos_as is not a port, so this is a
-measurement - how far does it agree with the original on input that is not
-in the corpus? Each case is a source file, assembled by the original (under
-the emulator) and by mutos_as with ascmp.py's comparison and classes
+mutos_as is the port of the original as (step AS, docs/TOOLCHAIN_PLAN.md;
+src/mutos_as/README.md): on input that is not in the corpus it must do what
+the original does. Each case is a source file, assembled by the original
+(under the emulator) and by mutos_as with ascmp.py's comparison and classes
 (OBJ-DIFF, PORT-ACCEPTS, PORT-REJECTS, both-reject, obj-same, same); the
 command line is the same normalized one for both ("as [-gC] -o x.o x.s",
-the original cc's own call being -gC), so that what is measured is the
-assembler and not the command line (ascmp.py cases measures that).
+the original cc's own call being -gC), so that what is compared is the
+assembler and not the command line (ascmp.py cases compares that). A case
+the original does not finish (AS-06's endless loop, a fault of its own)
+cannot be compared: it is counted, and the port's run is the port's own
+(docs/MUTOS_ORIGINAL_BUGS.md). With --port-args -1 the port takes the
+80186/V30 words and forms the original refuses: PORT-ACCEPTS is expected
+there.
 
 Every case that is a serious difference (OBJ-DIFF, PORT-ACCEPTS,
 PORT-REJECTS) is reduced to a minimal source - lines taken out while the
@@ -43,13 +48,14 @@ Usage:
 
     asfuzz.py --words [-j N]
         no fuzzing: every instruction word of the original (read from its
-        binary) and of mutos_as, each with up to 30 operand shapes, as a
-        table of classes - the exhaustive version of "insn"
+        binary) and of mutos_as's -1 (v30/v30.c), each with up to 30
+        operand shapes, as a table of classes - the exhaustive version of
+        "insn"
 
-A fixed seed gives the same cases every time. Exit status 0 (it measures);
-with --strict 1 if the port gets a source the original accepts wrong
-(OBJ-DIFF or PORT-REJECTS; not PORT-ACCEPTS, which is leniency); 1 if the
-harness itself failed.
+A fixed seed gives the same cases every time. Exit status 0; with --strict
+1 on any serious difference (OBJ-DIFF, PORT-REJECTS, and PORT-ACCEPTS
+where the original finished and without --port-args); 1 if the harness
+itself failed.
 
 Requires the Python module "unicorn" (pip install unicorn).
 """
@@ -753,11 +759,10 @@ def words_main(a, port):
     """Every instruction word of the original (and every one mutos_as has)
     with operand shapes: the class of each, as a table."""
     orig = original_words()
-    src = open(os.path.join(ROOT, 'src', 'mutos_as', 'encode.c')).read()
-    src = re.sub(r'/\*.*?\*/', '', src, flags=re.S)       # not the words in comments
-    pw = set(re.findall(r'"([a-z][a-z0-9]{1,8})"', src))
-    pw -= set(REG16 + REG8 + SEG + ['irregular', 'positive', 'value'])
-    pw.add('j')                 # one letter: the pattern above wants two
+    # the port's own words: the table of -1 (v30/v30.c's WORDS[]) - its
+    # other words are the original's table, in the image
+    src = open(os.path.join(ROOT, 'src', 'mutos_as', 'v30', 'v30.c')).read()
+    pw = set(re.findall(r'^\t\{ "([a-z][a-z0-9]*)",', src, re.M))
     port_only = sorted(pw - set(orig))
     unknown = ['foo', 'esc', 'movw', 'pushb', 'retf', 'MOV']
     known = orig + port_only
@@ -861,6 +866,8 @@ def one(job):
         args = ['-o', 'x.o', 'x.s']
     res = run_case(text, args, port, port_args, keep)
     kind, flags = ascmp.classify(res)
+    if kind == 'PORT-ACCEPTS' and res.ost is None:
+        kind = 'unfinished'     # the original did not finish: no comparison
     return idx, g, kind, ascmp.detail(res), text, args
 
 
@@ -879,9 +886,9 @@ def main():
                     help='serious cases to reduce (default 60)')
     ap.add_argument('--keep', help='directory to save serious cases in')
     ap.add_argument('--strict', action='store_true',
-                    help='exit status 1 if the port gets a source the '
-                    'original accepts wrong (OBJ-DIFF, PORT-REJECTS); for '
-                    'a generator whose input it must get right: cc')
+                    help='exit status 1 on a serious difference (OBJ-DIFF, '
+                    'PORT-REJECTS; PORT-ACCEPTS where the original finished, '
+                    'without --port-args)')
     ap.add_argument('--words', action='store_true',
                     help='instead of fuzzing: every instruction word with '
                     'operand shapes, as a table')
@@ -945,20 +952,25 @@ def main():
     print('asfuzz: %d cases (%s%s, -o %s), seed %d: %s' % (
         a.count, a.gen, ', mutated %.2f' % a.mutate if a.mutate else '',
         a.opts, a.seed,
-        ', '.join('%d %s' % (counts[k], k) for k in ascmp.KINDS + ['skipped']
+        ', '.join('%d %s' % (counts[k], k) for k in ascmp.KINDS + ['unfinished', 'skipped']
                   if k in counts)))
     print('  original accepted %d: %d the same object, %d other object, %d '
           'refused by the port' % (oacc, counts.get('same', 0) + counts.get('obj-same', 0),
                                    counts.get('OBJ-DIFF', 0), counts.get('PORT-REJECTS', 0)))
     print('  original refused %d: %d refused by the port too, %d accepted by '
           'the port' % (orej, counts.get('both-reject', 0), counts.get('PORT-ACCEPTS', 0)))
+    if counts.get('unfinished'):
+        print('  original did not finish %d, accepted by the port (no comparison)'
+              % counts['unfinished'])
     print('  %d serious in %d clusters%s' % (
         len(serious), len(clusters),
         ' (%d more not reduced)' % rest if rest > 0 else ''))
     wrong = counts.get('OBJ-DIFF', 0) + counts.get('PORT-REJECTS', 0)
+    if not a.port_args:
+        wrong += counts.get('PORT-ACCEPTS', 0)
     if a.strict and wrong:
-        print('asfuzz: --strict: %d sources the original accepts, the port '
-              'gets wrong' % wrong)
+        print('asfuzz: --strict: %d sources the port gets otherwise than the '
+              'original' % wrong)
     return 1 if a.strict and wrong else 0
 
 

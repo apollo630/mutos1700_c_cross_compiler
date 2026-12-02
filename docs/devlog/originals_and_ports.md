@@ -2046,3 +2046,109 @@ hardware (`STATUS.md`, open item 1); and the explanation of the `L` labels by `-
 
 A note on the working method: the guide said `cp -a ~/sys ~/sys_cross`; a `mv` instead
 would have left no original to compare with, so the guide now says why the copy.
+
+## The port of `as` (2026-12-02)
+
+Step AS of `docs/TOOLCHAIN_PLAN.md`, decided by the project owner on 2026-12-01
+(decision 9): the last re-implementation of the chain replaced by a port of its
+original, `mutos_as`'s extensions kept - `-1`, `-F`, `-H`, L-05.
+
+### Reading a binary without a v7 source
+
+`as` (0411, text 26,944 bytes) has no counterpart in v7, whose `as` is the
+PDP-11's. What could be recognized was recognized first: crt0; `yyparse()`, v7's
+yaccpar, by its shape - which also gave the tables' places in the data
+(`yyexca`, `yyact`, `yypact`, ...), and from the tables, by simulating the parser
+over every state, the grammar the binary was made from (`astables.py
+--grammar`: 152 rules, 22 nonterminals); at the end of the text an old
+`libc.a` - every function with `chkstk`, a stdio that `malloc()`s a buffer for
+every file but stdout and stderr, a `fprintf()` without `_stbuf()` -, matched
+against the tree's `libc.a` where it could be and read where it differed. In
+between, 44 functions of `as`'s own, named by what they do: `main()` and the
+code, the lexer and the symbols (`tests/realbin/asmap.txt`). The grammar's
+150 actions are inline in `yyparse()`; the port has them as `action()`.
+
+The representation is the one of `c2`, `make` and `ed`: the 64K data segment as
+an image with an attribute per byte, the original's globals at their addresses,
+its heap from its break, 16-bit words, signed chars. It earned its keep at once:
+the original runs past buffers - a statement of more than 100 bytes runs the
+listing buffer into the line pointer, a third indexed operand runs the operand
+pool into the line, a long name runs the name buffer into stdout's buffer -
+and all of that simply happens in the image as it happens in the original.
+
+### New forms in an old parser
+
+`-1` needs forms the original grammar does not have (`push #n`, `imul r,*n`,
+`enter`), and a yacc parser cannot learn a form without new tables. Rather than
+write the tables by hand, `tests/realbin/asgram.py` makes them as v7 yacc does -
+the LALR(1) lookaheads, the default reductions, the conflicts resolved as v7
+resolves them, the packing of `yyact` and the bases of `yypact` - and the first
+thing it is asked is the original grammar: its tables must be the binary's.
+They were not, at first, in two places (the accept state's default, a goto into
+a state numbered differently), and are now; `astables.py --check-v30` proves it
+on every run by a one-to-one map of the states. The grammar with the twelve
+rules of `-1` then gives `v30/v30tab.c`, and a simulation relation shows that
+it parses everything the original parses the original's way - it differs only
+where the original reports a syntax error. Without `-1` the binary's own tables
+are used.
+
+### What the comparison found
+
+- **A directory as input.** The host's `open()` takes a directory for reading;
+  the emulator's does not (for `as` it reads no directories, `read_dirs`), and the
+  original then says it cannot open its input. The port refuses the open as the
+  oracle does. (v7's kernel would open it, and `as` would read the entries as
+  text - not measured, as nothing of the hardware's is at hand for it.)
+- **The memory between the break and the stack.** The emulator maps the whole
+  segment, zeros; the original reads there when a long name's hash sum is
+  negative and the bucket is a word below the hash table (AS-15) - a word of its
+  data, sometimes one that points into that free memory. The port first trapped
+  there, then made the band zero memory - and, after measuring how deep the
+  original's stack ever goes (0x2b6 bytes below the argument words: the segment
+  below them filled with a pattern, every golden with and without `-gCl`, every
+  case, the fuzzers' cases; only crashing runs go further), the band down to the
+  port's own data below its frames.
+- **Byte 0351.** The class table is indexed by the low seven bits, so `0351`
+  starts a name; its hash is -23, its bucket `nsym`, two words below the table:
+  the new symbol's address becomes the symbol count, and appending to the list
+  through `symtail`, still 0, writes word 8 - crt0's far pointer, through which
+  every system call goes. That is AS-14's crash, and AS-15's mechanism.
+- **AS-06, read.** An operand `(bp)` gets its zero displacement written into the
+  last value made, and before the first value that pointer is 0: words 0 and 2
+  of the segment, crt0's far pointer for growing the stack. The first `atof()`
+  is the deepest frame, its `chkstk` calls through the pointer, and the program
+  starts again. The port refuses at that call.
+- **Pass 2's stale type** (AS-17): an illegal relocatable expression leaves
+  `pass2()`'s local for the type as the stack held it - `6752`, `chkstk`'s far
+  return address, before the first expression.
+- **The overflow message** (AS-03). First kept as a refusal; then SI traced at
+  `__ovfl` under the emulator: it points at the operand of the `fmuld` that
+  overflowed, in `atof()`'s frame, and the frame stands at a fixed depth below
+  the argument words. `fltconst.c` already re-enacted `atof()` step by step; it
+  now also says which product overflowed and what the three doubles held, and the
+  port prints the frame as the original does - refusing only where the text runs
+  past `atof()`'s argument into what earlier calls left.
+
+### The tests that had spelled the re-implementation
+
+Three tests had the re-implementation's words in them, and follow the
+original's now: `check_switches.sh` (the range error of `-1`, the original's
+"Short jump out of range"), `check_v30.py` (the same message), and
+`check_accounting.py`, which compares runs with and without `-H`: `as` names its
+input in its error count, and `cc`'s input is a temporary name with the process
+number - the accounting now takes those names as one, as `cccmp.py` does.
+`check_rules.py` flagged `-1`'s files in `asrules/` as rules without a row: `-1`
+is an extension of the language, not a correction, and moved to
+`src/mutos_as/v30/`. And the check on a fresh clone found what the working tree
+hid: the original `as` needs `/tmp` for its intermediate file - without it it
+writes through a null FILE and loops, the port refuses -, and the corrected
+`libc.a` is built before the build's MUTOS root exists; its tools now give `as`
+a root of their own.
+
+### A note on the working method
+
+The old assembler's `-1` objects had made the kernel that booted on the A7100,
+so the port's `-1` output was compared with them on every C source of the tree
+(488 compilations: the same objects, the same report). Against the original
+there is nothing to compare `-1` with; against the evidence of the hardware
+there is.

@@ -73,8 +73,12 @@ compiler (`$CC`, default `cc`) for `ccstub.c` (`cccmp.py`, `ccfuzz.py`).
 | `c2tables.py` | `--c`: the original `c2`'s initialized data segment as C - `src/mutos_cc/c2port/c2data.c` (generated, checked in; `--check-c` checks it is current); `--strings`: its strings; `--optab`: its opcode table. |
 | `c2cmp.py` | `mutos_c2` against the original: the same command line in two copies of one directory - `c2 in out`, `c2 - in out` (the statistics), `c2 <in >out`, the hand-written ones -, the output, the messages and the exit status compared byte for byte - `goldens` (every `.s` golden of `tests/mutos_cc` three ways; the nine `11_kernel` outputs also against `tests/mutos_as/kernel_opt/`), `cases` (hand-written: the command lines, the input's form, the line buffer's end, long tokens and operands over the fixed buffers, many chunks, a large function, the heap's end, label numbers, the original's bugs) or `files`. A refusal of the port must have written a prefix of the original's output, and where the original does not finish the port must have refused; where both run into the limits their outputs must agree as far as the shorter goes (`endless`). |
 | `c2fuzz.py` | Differential fuzzing of `mutos_c2` with `c2cmp.py`'s comparison. Generators: the real compiler's output for `c1fuzz.py`'s programs (`--gen c1fuzz`) and `fuzz_c.py`'s (`--gen fuzz_c`), through the ported chain; assembly in `c1`'s style made to reach every pass of `c2` (`--gen asm`: register moves and renames, `push`/`pop`, index patterns, constants, branches near and far, jumps to jumps, unreachable code, `.data`/`.bss`, several functions); `--gen mix` all three; `--mutate P` damages the cases (long operands and first tokens, odd bytes, lines deleted, doubled, swapped or cut, branches to undefined labels or to code, empty lines, a missing last linefeed, a line past the buffer). |
-| `ascmp.py` | `mutos_as` against the original `as` - not a port (`docs/TOOLCHAIN_PLAN.md`, decision 9), so a **measurement**: the same command line in two copies of one directory, every run put into a class (`same`, `obj-same`, `both-reject`, `PORT-REJECTS`, `PORT-ACCEPTS`, `OBJ-DIFF`; the flags say what else differs: status, stdout, stderr, files, bytes, mode) - `goldens` (every source with a real-hardware golden object, the seven `v30_speculative` sources and every compiler `.s` golden, with `cc`'s `-gC` and with `-o` only), `cases` (hand-written: the output name, stdin, several inputs, a missing input, the options, syntax errors, the original's limits, the 80186 forms), `options` (the original against itself: what `-g`, `-C`, `-l`, `-e` change) or `files`. `--write FILE` saves the classes of the runs that are not `same`, `--check FILE` compares with such a file (`ascmp_goldens.txt`, `ascmp_cases.txt`: `make check-realbin`; a new or a vanished difference fails). |
-| `asfuzz.py` | Differential fuzzing of `mutos_as` with `ascmp.py`'s classes; every serious case (`OBJ-DIFF`, `PORT-ACCEPTS`, `PORT-REJECTS`) is reduced to a minimal source and clustered by what each tool says. Generators: `insn` (one to six instructions of every form), `prog` (programs with segments, labels, `.globl`, `.comm`, data directives, expressions), `corpus` (lines of the real sources recombined), `cc` (the real compiler's output for `c1fuzz.py`'s and `fuzz_c.py`'s programs, a third of it after `mutos_c2`), `mix`; `--mutate P` damages the cases; `--strict` exits 1 on an `OBJ-DIFF` or a `PORT-REJECTS` (a source the original accepts and the port gets wrong), not on a `PORT-ACCEPTS` (leniency); `make check-realbin` runs 300 `cc` cases that way. `--words`: every instruction word of the original (read from its binary) and of `mutos_as` with up to 30 operand shapes, as a table. |
+| `asmap.txt` | A map of the stripped `as`: its functions (crt0, `yyparse()` with the grammar's actions inline, as's own functions in three groups, then an old `libc.a` from text 4288) with their text offsets, the file of `src/mutos_as/` each is ported in and what the binary does that is a bug, and the data offsets of its globals - the port's names (`as` has no v7 counterpart). |
+| `asdis.py` | `c1dis.py` switched to `as` (`c1dis.use('as')`): the annotated disassembly by function name from `asmap.txt`. |
+| `astables.py` | `--c`: the original `as`'s initialized data segment as C - `src/mutos_as/asdata.c` (generated, checked in; `--check-c` checks it is current); `--strings`: its strings; `--optab`: its instruction table; `--grammar`: the grammar its parser's tables give (read from the tables by simulation); `--v30`: the parser's tables of the grammar with `-1`'s forms - `src/mutos_as/v30/v30tab.c` (`--check-v30`), made by `asgram.py`, whose tables for the original grammar are first proved to be the binary's. |
+| `asgram.py` | An LALR(1) table generator that makes v7 yacc's tables (default reductions, packing): the grammar, the LR(0) automaton, the lookaheads, the actions with v7's conflict rules; the equivalence of two parsers in lockstep, a one-to-one map of states, and a simulation relation for a grammar that only adds to another. Used by `astables.py --v30`. |
+| `ascmp.py` | `mutos_as` against the original `as`: the same command line in two copies of one directory, each with a MUTOS root of its own, every run put into a class (`same`, `obj-same`, `both-reject`, `PORT-REJECTS`, `PORT-ACCEPTS`, `OBJ-DIFF`; the flags say what else differs: status, stdout, stderr, files, bytes, mode, and `tmp`, the files left in the root's `tmp/`) - `goldens` (every source with a real-hardware golden object, the seven `v30_speculative` sources and every compiler `.s` golden, with `cc`'s `-gC` and with `-o` only), `cases` (hand-written: the output name, stdin, several inputs, a missing input, the options, syntax errors, the original's limits and bugs, the 80186 forms), `options` (the original against itself: what `-g`, `-C`, `-l`, `-e` change) or `files`. `--write FILE` saves the classes of the runs that are not `same`, `--check FILE` compares with such a file (`ascmp_goldens.txt`, `ascmp_cases.txt`: `make check-realbin`; a new or a vanished difference fails). Since the port (step AS, 2026-12-02) only refusals and `-1`'s report are left. |
+| `asfuzz.py` | Differential fuzzing of `mutos_as` with `ascmp.py`'s classes; every serious case (`OBJ-DIFF`, `PORT-ACCEPTS`, `PORT-REJECTS`) is reduced to a minimal source and clustered by what each tool says; a case the original does not finish and the port takes is counted apart (`unfinished`). Generators: `insn` (one to six instructions of every form), `prog` (programs with segments, labels, data, assignments, expressions), `corpus` (lines of the corpus recombined), `cc` (the real compiler's output for random C programs, through the ported chain), `mix`; `--mutate P` damages the cases. `--words`: every instruction word of the original and of `-1` with up to 30 operand shapes, as a table. `--strict`: exit status 1 on a serious difference. |
 | `armap.txt` | A map of the stripped `ar`: its 33 functions (v7's `ar.c` in source order, then `libc.a` from text 0f32) with their text offsets, all `same` as v7's, and the data (the strings, `pmode()`'s tables, `sys_errlist`, the BSS variables). |
 | `ardis.py` | `c1dis.py` switched to `ar` (`c1dis.use('ar')`): the annotated disassembly by function name from `armap.txt`. |
 | `artables.py` | `--c`: libc.a's `sys_errlist[]` of the `ar` binary as C - `src/mutos_ar/ardata.c` (generated, checked in; `--check-c` checks it is current); `--table`: the 41 texts. |
@@ -327,43 +331,35 @@ operator and type, and the register returned, `d`: every `delay()` call;
 - The original's bugs the cases demonstrate: `docs/MUTOS_ORIGINAL_BUGS.md`,
   C2-01 .. C2-07.
 
-## `mutos_as` against it (2026-10-25)
+## The port of `as` against it (2026-12-02)
 
-`mutos_as` is not a port (`../../docs/TOOLCHAIN_PLAN.md`, decision 9), so `ascmp.py`
-and `asfuzz.py` measure instead of demanding "the same".
+Until step AS `mutos_as` was a re-implementation and `ascmp.py` and `asfuzz.py`
+measured it (2026-10-25: 404 of the 432 golden runs the same, 33 of 191
+cases, the differences pinned and explained in `STATUS.md`, Milestone 2).
+Since the port (`../../docs/TOOLCHAIN_PLAN.md`, step AS) they demand the
+same; what is left is pinned:
 
-- `ascmp.py goldens`: every source with a real-hardware golden object, the seven
-  `v30_speculative` sources and the 132 compiler outputs, with `cc`'s `-gC` and with
-  `-o` only - 432 runs: 404 `same`, 16 `obj-same` (the object is the same, the file
-  mode is not: `mutos_as` makes an object without undefined symbols executable), 12
-  `both-reject` (the five `v30_speculative` files that need `-1`, and `p19_open3`,
-  the compiler's own invalid output). Of the 76 golden objects the original gives 75
-  and `mutos_as` 75 (the 76th, `mch_insw_outsw`, has an 80186 instruction: 76/76
-  with `-1`).
-- `ascmp.py cases` (2026-11-30): 191 hand-written cases - 33 `same`, 50 `obj-same`,
-  55 `both-reject`, 37 `PORT-REJECTS`, 8 `PORT-ACCEPTS`, 8 `OBJ-DIFF`; every one that
-  is not `same` is in `ascmp_cases.txt` and explained in `STATUS.md` (Milestone 2,
-  "Step 5 of the plan"). The 8 `OBJ-DIFF` are the original's bugs AS-10, AS-07 and
-  AS-13 (two cases), `.globl L` twice under `-C`, several inputs (the original uses
-  the first), `scab`/`scaw` (words only the original has) and two `.comm` of one
-  name, the second smaller (the original keeps the last size). The cases ".comm:
-  ..." (2026-11-30) are a `.comm` and a label of one name, which the compiler writes
-  for a variable declared and then defined in one file: the original takes the
-  label, `mutos_as` refuses it.
-- `ascmp.py options`: the original against itself on 216 sources - `-g` changes no
-  object, `-C` leaves out the defined non-global `L` symbols, `-l` writes a listing,
-  `-e` keeps the external symbols.
-- `asfuzz.py` (the final binary, seed 20 unless it says otherwise): `insn` 1,200
-  cases, `prog` 800, `corpus` 800, `mix --mutate 0.5` 600 (seed 21), `cc` 1,500
-  (1,409 compiled: the original accepts 1,284 and **all 1,284 give the same
-  object**; the other 125 are the compiler's invalid output, 105 refused by both) and
-  `cc --mutate 0.5` 600 (seed 21). What is left over in `OBJ-DIFF` and `PORT-REJECTS`
-  is a list that is kept on purpose (`STATUS.md`): instruction words only one of the two
-  has, the original's bugs (AS-04, AS-05, AS-10, AS-11, AS-12, AS-13, AS-14), `pop cs`, `mov.b`,
-  `push bl`, `.globl L` twice under `-C`, sums longer than 64 tokens, bytes with the
-  high bit set. `make check-realbin` runs 300 `cc` cases (seed 1) with `--strict`.
+- `ascmp.py goldens`: 432 runs, all `same`; of the 76 golden objects the original
+  gives 75 and the port 75 (the 76th, `mch_insw_outsw`, has an 80186 instruction:
+  76/76 with `-1`, `make test`).
+- `ascmp.py cases`: 202 runs, 198 `same`; pinned: `option -1` (`obj-same`: the
+  report of `-1` on stderr), `byte 0351, the original crashes` (AS-14 through
+  AS-15; the port refuses at the system call through the far pointer written
+  over), `floating overflow: the text past the frame` (AS-03: the message's
+  text runs into `do_float()`'s frame, which holds what earlier calls left -
+  refused) and `character constant, empty` (AS-16, `PORT-REJECTS`: the value
+  is a byte of the stack - refused).
+- `asfuzz.py` (2026-12-02): `mix` 1,000 (seed 11, `--mutate 0.5`), `prog`
+  2,000 (seeds 6 and 12), `insn` 1,000 (seed 7), `corpus` 1,400 (seeds 8 and
+  13), `cc` 900 (seeds 1 and 14), `--words` (5,582 cells): every case the
+  original finishes is the same; the ones it does not (AS-06, AS-09, AS-14's
+  `0351`, crashes in the middle of a run) the port refuses. `make
+  check-realbin` runs 300 cases of `cc`, of `mix` and of `mix --mutate 0.5`
+  (seed 1) with `--strict`.
+- `astables.py --check-c` and `--check-v30`: the data segment and `-1`'s
+  parser tables are the generated ones.
 - The original's bugs the cases demonstrate: `docs/MUTOS_ORIGINAL_BUGS.md`,
-  AS-04 .. AS-14.
+  AS-01 .. AS-17.
 
 ## The ports of `ar` and `ranlib` against them (2026-10-26)
 

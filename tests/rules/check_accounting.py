@@ -189,6 +189,12 @@ def read(path):
         return None
 
 
+# cc's temporary names, /tmp/ctm<k> and mktemp's six characters of the
+# process number (tests/realbin/cccmp.py): as names its input in the
+# count of its errors ("<file>: 6 errors."), which differs from run to run
+TEMP = re.compile(r'ctm(\d)[0-9a-z]{6}')
+
+
 def run_stage(cc, tmp, unit, stage, opts, env):
     """One cc run: {'st', 'msgs', 'out' (bytes or None), 'log'}."""
     src = unit.src
@@ -205,7 +211,8 @@ def run_stage(cc, tmp, unit, stage, opts, env):
     e['MUTOS_RULELOG'] = log
     r = subprocess.run([cc] + opts + args + [os.path.basename(src)], cwd=d,
                        capture_output=True, env=e)
-    msgs = [ln for ln in (r.stdout + r.stderr).decode('latin-1').split('\n') if ln]
+    msgs = [TEMP.sub(r'ctm\1XXXXXX', ln)
+            for ln in (r.stdout + r.stderr).decode('latin-1').split('\n') if ln]
     out = read(os.path.join(d, outname))
     for n in (outname, base + '.o'):
         p = os.path.join(d, n)

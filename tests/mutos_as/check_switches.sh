@@ -29,7 +29,8 @@
 # source: 4 symbols without -C (48 bytes), 2 with it (24 bytes).
 #
 # Besides the switches (since 2026-11-15): a short jump that does not reach
-# its target is refused, as by the original.
+# its target is an error, as in the original. Since the port of as (step AS)
+# the messages and exit statuses are the original's (an error: status 2).
 #
 # Usage: MUTOS_AS=../../src/mutos_as/mutos_as ./check_switches.sh
 # Exit status 0 if everything holds.
@@ -69,11 +70,12 @@ while read -r sum name; do
 done < v30_with_1.md5
 
 # push of a byte constant: 6A ib is pushed sign-extended, so a "*n" outside
-# -128 to 127 is refused (with a message that says so), its ends are taken.
+# -128 to 127 is an error (exit status 2, with a message that says so), its
+# ends are taken.
 for v in '*200.' '*128.' '*-129.' '*/80'; do
     printf '.text\n\tpush\t%s\n' "$v" > "$tmp/p.s"
     if "$MUTOS_AS" -1 "$tmp/p.s" -o "$tmp/p.o" >"$tmp/log" 2>&1 || \
-       ! grep -q 'outside -128 to 127' "$tmp/log"; then
+       ! grep -q 'Value out of range for a byte constant \*n (-128 to 127)' "$tmp/log"; then
         echo "FAIL  push $v: not refused as a byte out of range: $(head -n 1 "$tmp/log")"
         bad=$((bad + 1))
     fi
@@ -90,7 +92,7 @@ done
 for o in 'cx,ax,*200.' 'ax,*128.' 'dx,*-129.' 'bx,(si),*/80'; do
     printf '.text\n\timul\t%s\n' "$o" > "$tmp/p.s"
     if "$MUTOS_AS" -1 "$tmp/p.s" -o "$tmp/p.o" >"$tmp/log" 2>&1 || \
-       ! grep -q 'imul by a byte constant .* outside -128 to 127' "$tmp/log"; then
+       ! grep -q 'Value out of range for a byte constant \*n (-128 to 127)' "$tmp/log"; then
         echo "FAIL  imul $o: not refused as a byte out of range: $(head -n 1 "$tmp/log")"
         bad=$((bad + 1))
     fi
@@ -113,12 +115,18 @@ if ! "$MUTOS_AS" -1 "$tmp/l.s" -o "$tmp/l.o" >"$tmp/log" 2>&1 || \
     echo "FAIL  labels after a shift by a constant: $(od -An -tx1 -j16 -N12 "$tmp/l.o" 2>/dev/null) $(head -n 1 "$tmp/log")"
     bad=$((bad + 1))
 fi
-# a count that is a symbol: 1 is taken, any other value refused (its length
-# is not known in pass 1)
+# a count that is a symbol defined before: its value (the port, like the
+# original, knows it in pass 1); one defined after takes C1 whatever it is
 printf 'N=3\n.text\n\tsal\tax,*N\n' > "$tmp/p.s"
-if "$MUTOS_AS" -1 "$tmp/p.s" -o "$tmp/p.o" >"$tmp/log" 2>&1 || \
-   ! grep -q 'not known in pass 1' "$tmp/log"; then
-    echo "FAIL  sal ax,*N with N=3: not refused: $(head -n 1 "$tmp/log")"
+if ! "$MUTOS_AS" -1 "$tmp/p.s" -o "$tmp/p.o" >"$tmp/log" 2>&1 || \
+   [ "$(od -An -tx1 -j16 -N3 "$tmp/p.o" | tr -d ' \n')" != "c1e003" ]; then
+    echo "FAIL  sal ax,*N with N=3: $(od -An -tx1 -j16 -N3 "$tmp/p.o" 2>/dev/null) $(head -n 1 "$tmp/log")"
+    bad=$((bad + 1))
+fi
+printf '.text\n\tsal\tax,*N\nN=1\n' > "$tmp/p.s"
+if ! "$MUTOS_AS" -1 "$tmp/p.s" -o "$tmp/p.o" >"$tmp/log" 2>&1 || \
+   [ "$(od -An -tx1 -j16 -N3 "$tmp/p.o" | tr -d ' \n')" != "c1e001" ]; then
+    echo "FAIL  sal ax,*N with N=1 after: $(od -An -tx1 -j16 -N3 "$tmp/p.o" 2>/dev/null) $(head -n 1 "$tmp/log")"
     bad=$((bad + 1))
 fi
 printf 'N=1\n.text\n\tsal\tax,*N\n' > "$tmp/p.s"
@@ -128,9 +136,9 @@ if ! "$MUTOS_AS" -1 "$tmp/p.s" -o "$tmp/p.o" >"$tmp/log" 2>&1; then
 fi
 
 # A short jump (the conditional jumps, j, the loops, jcxz) reaches 127 bytes
-# ahead and 128 back; one that does not reach is refused, as the original
-# as refuses it (measured, tests/realbin/ascmp.py cases, "short jump"), with
-# or without -1. Before 2026-11-15 the low byte of the distance was written.
+# ahead and 128 back; one that does not reach is an error, as in the
+# original as (the port's: "Short jump out of range" in pass 2 for a label
+# ahead, "Value out of range" in pass 1 for one behind), with or without -1.
 nops() { i=0; while [ "$i" -lt "$1" ]; do printf '\tnop\n'; i=$((i + 1)); done; }
 for op in je j loop jcxz; do
     for c in "ahead 127 ok" "ahead 128 refused" "back 126 ok" "back 127 refused"; do
@@ -145,7 +153,7 @@ for op in je j loop jcxz; do
         if [ "$3" = ok ] && [ "$st" -ne 0 ]; then
             echo "FAIL  $op over $2 bytes $1: refused: $(head -n 1 "$tmp/log")"
             bad=$((bad + 1))
-        elif [ "$3" = refused ] && { [ "$st" -eq 0 ] || ! grep -q 'short jump out of range' "$tmp/log"; }; then
+        elif [ "$3" = refused ] && { [ "$st" -eq 0 ] || ! grep -q 'out of range' "$tmp/log"; }; then
             echo "FAIL  $op over $2 bytes $1: not refused: $(head -n 1 "$tmp/log")"
             bad=$((bad + 1))
         fi
@@ -163,18 +171,18 @@ if [ "$(od -An -tx1 -j16 -N2 "$tmp/j.o" | tr -d ' \n')" != "747f" ] || \
 fi
 
 # A short jump to a symbol the file does not define - undefined, .comm, or
-# either plus a number - is refused too, as by the original ("Short jump to
-# external not allowed"); a label of the file and a local label are taken.
+# either plus a number - is an error too ("Short jump to external not
+# allowed"); a label of the file and a local label (n$) are taken.
 for c in 'je _ext' 'j _ext' 'loop _ext' 'jcxz _ext' 'je _ext+2' 'je c'; do
     set -- $c
     printf '.text\n\t%s\t%s\n\tnop\n.comm c,2\n' "$1" "$2" > "$tmp/j.s"
     if "$MUTOS_AS" "$tmp/j.s" -o "$tmp/j.o" >"$tmp/log" 2>&1 || \
-       ! grep -q 'short jump to an external symbol' "$tmp/log"; then
+       ! grep -q 'Short jump to external not allowed' "$tmp/log"; then
         echo "FAIL  $c: not refused: $(head -n 1 "$tmp/log")"
         bad=$((bad + 1))
     fi
 done
-printf '.text\nL1:\tnop\n\tje\tL1\n\tje\t1f\n1:\tje\t1b\n\tje\tL2+1\n\tnop\nL2:\tnop\n' > "$tmp/j.s"
+printf '.text\nL1:\tnop\n\tje\tL1\n\tje\t1$\n1$:\tje\t1$\n\tje\tL2+1\n\tnop\nL2:\tnop\n' > "$tmp/j.s"
 if ! "$MUTOS_AS" "$tmp/j.s" -o "$tmp/j.o" >"$tmp/log" 2>&1; then
     echo "FAIL  short jumps to labels of the file: refused: $(head -n 1 "$tmp/log")"
     bad=$((bad + 1))
@@ -192,7 +200,7 @@ if [ "$(syms "$tmp/c0.o")" != 48 ] || [ "$(syms "$tmp/c1.o")" != 24 ] || \
 fi
 
 if [ "$bad" -eq 0 ]; then
-    echo "switches: -1 gives the recorded object and report of $n/$n sources (not without it), and refuses push of and imul by a byte constant outside -128 to 127, and puts the labels after a shift by a constant where the code is; a short jump that does not reach is refused; -C leaves out the local L symbols"
+    echo "switches: -1 gives the recorded object and report of $n/$n sources (not without it), an error for push of and imul by a byte constant outside -128 to 127, and puts the labels after a shift by a constant where the code is; a short jump that does not reach is an error; -C leaves out the local L symbols"
     exit 0
 fi
 echo "switches: $bad failures"

@@ -579,7 +579,7 @@ def lengths(cc):
                                env=env())
             msgs = (r.stdout + r.stderr).decode('latin-1')
             if want == 'refused' and not (short and r.returncode != 0
-                                          and 'short jump out of range' in msgs):
+                                          and 'Short jump out of range' in msgs):
                 problems.append('lengths: c2 without -1 on c1\'s -1 code: the branch over '
                                 'the products is %s and mutos_as ends with status %d (%s) - '
                                 'expected a short one, refused'

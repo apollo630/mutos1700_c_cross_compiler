@@ -102,11 +102,12 @@
 #                   # the original passes and with the ported ones, and a
 #                   # fuzz run; mutos_c2 (the port of c2) against the
 #                   # original on every .s golden, hand-written cases and
-#                   # four fuzz runs; mutos_as (not a port: a measurement)
-#                   # against the original on every golden source and
-#                   # hand-written case, the classes of the runs pinned
-#                   # in tests/realbin/ascmp_*.txt, and a fuzz run over the
-#                   # real compiler's output; mutos_ar and mutos_ranlib (the
+#                   # four fuzz runs; mutos_as (the port of as; its
+#                   # parser's tables against the binary's, the -1 tables
+#                   # against the generator) against the original on every
+#                   # golden source and hand-written case, what still
+#                   # differs pinned in tests/realbin/ascmp_*.txt, and
+#                   # three fuzz runs; mutos_ar and mutos_ranlib (the
 #                   # ports of ar and ranlib) against the original on
 #                   # hand-written cases and fuzz runs, and libc.a rebuilt
 #                   # from its objects; mutos_make (the port of make) against
@@ -539,9 +540,13 @@ check-realbin: cc cpp as ld ar ranlib make nm size strip tsort lorder ed em libc
 	@python3 tests/realbin/c2fuzz.py $(REALBIN_C2FUZZ_ARGS) --gen fuzz_c
 	@python3 tests/realbin/c2fuzz.py $(REALBIN_C2FUZZ_ARGS) --gen asm
 	@python3 tests/realbin/c2fuzz.py $(REALBIN_C2FUZZ_ARGS) --gen mix --mutate 0.5
+	@python3 tests/realbin/astables.py --check-c src/mutos_as/asdata.c
+	@python3 tests/realbin/astables.py --check-v30 src/mutos_as/v30/v30tab.c
 	@python3 tests/realbin/ascmp.py goldens --check tests/realbin/ascmp_goldens.txt
 	@python3 tests/realbin/ascmp.py cases --check tests/realbin/ascmp_cases.txt
 	@python3 tests/realbin/asfuzz.py $(REALBIN_ASFUZZ_ARGS) --gen cc --strict
+	@python3 tests/realbin/asfuzz.py $(REALBIN_ASFUZZ_ARGS) --gen mix --strict
+	@python3 tests/realbin/asfuzz.py $(REALBIN_ASFUZZ_ARGS) --gen mix --mutate 0.5 --strict
 	@python3 tests/realbin/artables.py --check-c src/mutos_ar/ardata.c
 	@python3 tests/realbin/arcmp.py cases
 	@python3 tests/realbin/arfuzz.py $(REALBIN_ARFUZZ_ARGS)

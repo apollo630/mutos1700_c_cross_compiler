@@ -243,12 +243,41 @@ static void put_image(uint64_t m, unsigned xbyte, unsigned char out[8])
 
 /* v7 atof(): one run with dmul rounding mode_m, dadd rounding mode_a and
  * ddiv rounding mode_d. */
+/* The image fstdp stores of a positive nonzero double: put_image() with
+ * the exponent byte of its MUTOS exponent. */
+static void dbl_image(Dbl d, unsigned char out[8])
+{
+    put_image(d.m, (unsigned)(dbl_x(d) + 128), out);
+}
+
+/* A CV_RANGE of convert() at site, with atof()'s three doubles (the
+ * operands before the product): into *f if f is not NULL. */
+static ConvResult range_at(FltFault *f, FltSite site, Dbl exp5, Dbl flexp,
+                           const unsigned char fl_img[8])
+{
+    if (f != NULL) {
+        f->site = site;
+        dbl_image(exp5, f->exp5);
+        dbl_image(flexp, f->flexp);
+        memcpy(f->fl, fl_img, 8);
+    }
+    return CV_RANGE;
+}
+
 static ConvResult convert(const FltText *t, RoundMode mode_m, RoundMode mode_a,
-                          RoundMode mode_d, unsigned char out[8])
+                          RoundMode mode_d, unsigned char out[8], FltFault *fault)
 {
     Dbl fl = { 0, 0 };
+    /* fl as atof()'s frame holds it, for a CV_RANGE (FltFault): what the
+     * digit loop stored last - fl's image, or the loop's leftover while
+     * every digit was 0 -, or the 0.0 atof() starts with (flds of a float
+     * zero, never left there: a text has a digit) */
+    unsigned char fl_img[8] = { 0 };
+    Dbl one, five;
     bool fl_zero = true;
     bool frac = false;
+    (void)dbl_from_u64(1, RM_TRUNC, &one);
+    (void)dbl_from_u64(5, RM_TRUNC, &five);
     bool last_acc = true;       /* the last digit was accumulated into fl */
     long exp10 = 0, nd = 0;
 
@@ -268,14 +297,17 @@ static ConvResult convert(const FltText *t, RoundMode mode_m, RoundMode mode_a,
             if (!fl_zero) {
                 Dbl ten_fl;
                 if (!dbl_from_u64(dbl_int(fl) * 10, mode_m, &ten_fl))
-                    return CV_RANGE;
+                    return range_at(fault, FLT_AT_OTHER, five, one, fl_img);
                 v = dbl_int(ten_fl);
             }
             v += (uint64_t)(*p - '0');
             if (v) {
                 if (!dbl_from_u64(v, mode_a, &fl))
-                    return CV_RANGE;
+                    return range_at(fault, FLT_AT_OTHER, five, one, fl_img);
                 fl_zero = false;
+                dbl_image(fl, fl_img);
+            } else {
+                memcpy(fl_img, ZERO_LOOP_FAC, 8);
             }
             if (frac)
                 exp10--;
@@ -311,17 +343,19 @@ static ConvResult convert(const FltText *t, RoundMode mode_m, RoundMode mode_a,
      * in between - v7's loop, including its last squaring rule. For
      * k >= 1 the loop ends with a flexp *= exp5, so the runtime's
      * accumulator fac holds flexp afterwards (the zero rule below). */
-    Dbl flexp, exp5;
-    (void)dbl_from_u64(1, RM_TRUNC, &flexp);
-    (void)dbl_from_u64(5, RM_TRUNC, &exp5);
+    Dbl flexp = one, exp5 = five, r;
     for (long kk = k;;) {
-        if ((kk & 1) && !dbl_mul(flexp, exp5, mode_m, &flexp))
-            return CV_RANGE;
+        if (kk & 1) {
+            if (!dbl_mul(flexp, exp5, mode_m, &r))
+                return range_at(fault, FLT_AT_FLEXP, exp5, flexp, fl_img);
+            flexp = r;
+        }
         kk >>= 1;
         if (kk == 0)
             break;
-        if (!dbl_mul(exp5, exp5, mode_m, &exp5))
-            return CV_RANGE;
+        if (!dbl_mul(exp5, exp5, mode_m, &r))
+            return range_at(fault, FLT_AT_EXP5, exp5, flexp, fl_img);
+        exp5 = r;
     }
 
     /* Zero. The real arithmetic, given a zero operand, clears only the
@@ -347,11 +381,12 @@ static ConvResult convert(const FltText *t, RoundMode mode_m, RoundMode mode_a,
     }
 
     if (exp10 < 0) {
-        if (!dbl_div(fl, flexp, mode_d, &fl))
-            return CV_RANGE;
-    } else if (!dbl_mul(fl, flexp, mode_m, &fl)) {
-        return CV_RANGE;
+        if (!dbl_div(fl, flexp, mode_d, &r))
+            return range_at(fault, FLT_AT_OTHER, exp5, flexp, fl_img);
+    } else if (!dbl_mul(fl, flexp, mode_m, &r)) {
+        return range_at(fault, FLT_AT_FL, exp5, flexp, fl_img);
     }
+    fl = r;
     /* ldexp(fl, exp10). libc.a's ldexp.o adds the exponent to fac's
      * exponent byte as a 16-bit sum, checks only for a signed 16-bit
      * overflow and stores the low byte, so a result outside the range
@@ -503,7 +538,7 @@ FltStatus flt_encode_with(FpKind kind, const char *s, size_t len, unsigned char 
     for (int a = 0; a < nmul; a++) {
         for (int b = 0; b < NELEM(MODES_ADD); b++) {
             for (int c = 0; c < NELEM(MODES_DIV); c++) {
-                ConvResult r = convert(&t, modes_mul[a], MODES_ADD[b], MODES_DIV[c], cur);
+                ConvResult r = convert(&t, modes_mul[a], MODES_ADD[b], MODES_DIV[c], cur, NULL);
                 if (r == CV_RANGE)
                     return FLT_RANGE;
                 if (r == CV_UNKNOWN)
@@ -518,6 +553,77 @@ FltStatus flt_encode_with(FpKind kind, const char *s, size_t len, unsigned char 
         }
     }
     memcpy(out, first + from, size);
+    return FLT_OK;
+}
+
+/*
+ * flt_atof_with() - atof() of text[0..len), the prefix of a buffer atof()
+ * reads (src/mutos_as/aslib.c's c_atof() cuts it): an optional sign,
+ * digits with at most one '.', an optional exponent 'e' with a sign and
+ * digits (its value already wrapped to 16 bits as atof()'s int). out[] gets
+ * the double's eight bytes. A text without digits is FLT_UNKNOWN (what the
+ * runtime's zero leaves then is not measured). FLT_RANGE: *fault says
+ * where (fltconst.h, FltFault) - the first run of the modes that
+ * overflows; they differ only in the division, after every operation
+ * that can.
+ */
+FltStatus flt_atof_with(const char *s, size_t len, unsigned char *out, FltLibc libc,
+                        FltFault *fault)
+{
+    const RoundMode *modes_mul = libc == FLT_LIBC_FIXED ? MODES_MUL_FIXED : MODES_MUL;
+    int nmul = libc == FLT_LIBC_FIXED ? NELEM(MODES_MUL_FIXED) : NELEM(MODES_MUL);
+    FltText t;
+    size_t i = 0;
+    long ndigits = 0;
+    unsigned char first[8], cur[8];
+    bool have = false;
+
+    t.neg = false;
+    if (i < len && (s[i] == '+' || s[i] == '-')) {
+        t.neg = (s[i] == '-');
+        i++;
+    }
+    t.digits = s + i;
+    for (; i < len && (is_digit(s[i]) || s[i] == '.'); i++)
+        if (is_digit(s[i]) && ++ndigits > COUNT_LIMIT)
+            return FLT_UNKNOWN;
+    t.digits_end = s + i;
+    if (ndigits == 0)
+        return FLT_UNKNOWN;
+    t.eexp = 0;
+    if (i < len && s[i] == 'e') {
+        bool eneg = false;
+        i++;
+        if (i < len && (s[i] == '+' || s[i] == '-')) {
+            eneg = (s[i] == '-');
+            i++;
+        }
+        for (; i < len && is_digit(s[i]); i++)
+            t.eexp = t.eexp * 10 + (s[i] - '0');
+        if (eneg)
+            t.eexp = -t.eexp;
+    }
+    if (i != len)
+        return FLT_SYNTAX;
+    for (int a = 0; a < nmul; a++) {
+        for (int b = 0; b < NELEM(MODES_ADD); b++) {
+            for (int c = 0; c < NELEM(MODES_DIV); c++) {
+                ConvResult r = convert(&t, modes_mul[a], MODES_ADD[b], MODES_DIV[c], cur,
+                                       fault);
+                if (r == CV_RANGE)
+                    return FLT_RANGE;
+                if (r == CV_UNKNOWN)
+                    return FLT_UNKNOWN;
+                if (!have) {
+                    memcpy(first, cur, 8);
+                    have = true;
+                } else if (memcmp(first, cur, 8) != 0) {
+                    return FLT_ROUNDING;
+                }
+            }
+        }
+    }
+    memcpy(out, first, 8);
     return FLT_OK;
 }
 

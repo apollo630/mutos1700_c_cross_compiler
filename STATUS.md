@@ -21,13 +21,13 @@ the dates of each check.
 | Milestone or stage | State | Section |
 |---|---|---|
 | 1 - `mutos_ld` | a port of the original `ld` (2026-10-22), `-r`/`-d` an extension; in the corrected mode LD-06, LD-08, LD-09 corrected (F2) and the corrected `libc.a` linked (LIBC-F, F3b) | Milestone 1 |
-| 2 - `mutos_as` | a re-implementation, provisionally complete; measured against the original (step 5, 2026-10-25); whether to port it is still the owner's decision. Found 2026-11-30: it refuses a label after a `.comm` of the same name, which the compiler writes for `int x;` followed by `int x 1;` and the original takes (V7's `c00.c`) - the owner's to decide | Milestone 2 ("`.comm` and a definition") |
+| 2 - `mutos_as` | a port of the original `as` (step AS, 2026-12-02); `-1`, `-F`/`-H` and L-05 its extensions. Until then a re-implementation, measured against the original (step 5, 2026-10-25); the `.comm` difference found 2026-11-30 went with it | Milestone 2; "Step AS" |
 | 3 - `mutos_cpp` | a port of the original `cpp` (2026-10-22) | Milestone 3 |
 | 4 - `mutos_cc`, `mutos_c0`, `mutos_c1` | ports of the originals (2026-10-24, 2026-10-18, 2026-10-13) | Milestone 4 |
 | 5 - `mutos_c2` and 80186/V30 code | `c2` a port of the original (2026-10-25); the three rules of `-1` done (V1 to V3, 2026-11-14 and 2026-11-15); the kit's run on the owner's A7100 (NEC V30) and the timing kit's (V4, V4b, 2026-11-21): every value as predicted; the kit's timing programs set for the V30's 15 MHz (2026-11-28); the kernel built with `-1` booted and worked on the A7100, the kit of 2026-11-28 ran under it with every value as predicted (V4, 2026-11-28). **Done**; the optional boot with the corrected `arith.a` not run (the owner's decision) | Milestone 5; "Step V1" to "Step V4b"; "The kernel with `-1`" |
 | 6 - `make`, `ar`, `ranlib`, `nm`, `size`, `strip`, `tsort`, `lorder`, `ed`, `em` | ports of the originals (steps 6 to 9, 2026-10-26 and 2026-11-02; `lorder` the original script) | Milestone 6 |
 | The MUTOS kernel | built with its unchanged makefile through the cross toolchain: the original kernel byte for byte (2026-11-07); with `-1` for the NEC V30: its text 2.7% smaller, booted and run on the owner's A7100 (2026-11-28) | "The MUTOS kernel, built with the cross toolchain"; "The kernel with `-1`" |
-| The corrected mode (stage F) | F0 to F3b done (2026-11-08 to 2026-11-11; F3b's check on the hardware passed 2026-11-14). **F4 done 2026-12-02** (the owner's choice of 2026-11-30: the bugs of `c1` that make wrong code without a message, then valid C that `c1` refuses): C1-14, C1-16 (found with it), C1-15 and C1-05 done (2026-11-30) - group A complete; of group B, C1-09's documented form (an unsigned converted to floating) and C1-07 done (2026-11-30), C1-09's other forms - a shortage of registers - done 2026-12-01 (the tree compiled again with a higher register where the original would print one outside `regname[]`), and three bugs found with them corrected: C1-17, C1-19, C1-20 (wrong code without a message); C1-18 found, listed. With C1-11's triggers four more bugs found, all wrong code without a message: all four corrected (a field's `+=`, `-=`, `++`, `--` carrying into the bits above it; a field assignment's value popped into the address's register; a field's `&=` clearing the word; `y = (*p += 1)` never loading `p`); C1-11 done (a field's `*=` .. `>>=`, the address pinned in SI or DI where it has a side effect); C1-12 with C1-13 (relations of two constants folded), C1-04 (an assignment pushed as a floating argument keeps its value) and C1-08 (`xzero` restored after `longrel()`) done 2026-12-02 - group B complete. Next: the port of `as` (decided 2026-12-01: after F4, before F5; `mutos_as`'s 80186/V30 features, `-F`/`-H` and L-05 kept - it takes the `.comm` difference with it), then F5 (the corrected mode becomes the default) | "The corrected mode and `-1`"; "Step F4" |
+| The corrected mode (stage F) | F0 to F3b done (2026-11-08 to 2026-11-11; F3b's check on the hardware passed 2026-11-14). **F4 done 2026-12-02** (the owner's choice of 2026-11-30: the bugs of `c1` that make wrong code without a message, then valid C that `c1` refuses): C1-14, C1-16 (found with it), C1-15 and C1-05 done (2026-11-30) - group A complete; of group B, C1-09's documented form (an unsigned converted to floating) and C1-07 done (2026-11-30), C1-09's other forms - a shortage of registers - done 2026-12-01 (the tree compiled again with a higher register where the original would print one outside `regname[]`), and three bugs found with them corrected: C1-17, C1-19, C1-20 (wrong code without a message); C1-18 found, listed. With C1-11's triggers four more bugs found, all wrong code without a message: all four corrected (a field's `+=`, `-=`, `++`, `--` carrying into the bits above it; a field assignment's value popped into the address's register; a field's `&=` clearing the word; `y = (*p += 1)` never loading `p`); C1-11 done (a field's `*=` .. `>>=`, the address pinned in SI or DI where it has a side effect); C1-12 with C1-13 (relations of two constants folded), C1-04 (an assignment pushed as a floating argument keeps its value) and C1-08 (`xzero` restored after `longrel()`) done 2026-12-02 - group B complete. **AS done 2026-12-02**: `as` ported from its binary (decided 2026-12-01), `mutos_as`'s 80186/V30 features, `-F`/`-H` and L-05 kept; which of its bugs (AS-01 to AS-17) the corrected mode corrects is the owner's choice. Next: F5 (the corrected mode becomes the default) | "The corrected mode and `-1`"; "Step F4"; "Step AS" |
 | Afterwards | `make install` and the manual pages | `docs/TOOLCHAIN_PLAN.md`, sections 3 and 7.5 |
 
 ---
@@ -369,7 +369,12 @@ for them gone. Per function: `tests/realbin/ldmap.txt`.
 
 ## Milestone 2 — `mutos_as` (cross-assembler)
 
-**Status: PROVISIONALLY COMPLETE for the real corpus** - every golden object
+**Since 2026-12-02 `mutos_as` is the port of the original `as`** (step AS:
+"Step AS" below, `src/mutos_as/README.md`). What follows in this milestone, up
+to "`mutos_as` opcode coverage", is the re-implementation it replaced - how it
+was measured against the original and what differed -, kept as the record.
+
+**Status until 2026-12-02: PROVISIONALLY COMPLETE for the real corpus** - every golden object
 byte-identical (76/76 with `-1` for the one that has an 80186 instruction), and the
 compiler's output assembled to the same object as by the original in every case the
 original accepts. "Provisional" because, per this project's core rule, no milestone is
@@ -385,11 +390,12 @@ report of `-1` (step F0, 2026-11-08); the rule L-05 in the corrected mode (step 
 jump that does not reach, or that goes to an external symbol, refused as the original
 refuses it (2026-11-15, below).
 
-`mutos_as` (`src/mutos_as/`: `mutos_as.h`, `lexer.c`, `parser.c`, `pass2.c`,
-`symtab.c`, `encode.c`, `objwrite.c`, `fltconst.c`, `assemble.c`; secondary tools
-`main.c` (→ `parse_dump`) and `classify_test.c`) is a two-pass cross-assembler
-producing real MUTOS `a.out` relocatable object files for the 8086 (and the 80186
-instructions listed under "`mutos_as` opcode coverage").
+The re-implementation (`src/mutos_as/` until 2026-12-02: `mutos_as.h`, `lexer.c`,
+`parser.c`, `pass2.c`, `symtab.c`, `encode.c`, `objwrite.c`, `fltconst.c`,
+`assemble.c`; secondary tools `main.c` (→ `parse_dump`) and `classify_test.c`; in
+the git history) was a two-pass cross-assembler producing real MUTOS `a.out`
+relocatable object files for the 8086 (and the 80186 instructions listed under
+"`mutos_as` opcode coverage").
 
 ### Verified 2026-10-20
 
@@ -3500,7 +3506,99 @@ of `c0` (they stay in both modes, as listed in `docs/MUTOS_ORIGINAL_BUGS.md`).
   correction the owner chose on 2026-11-30 is active, and the bugs of the original
   `c1` found on the way are corrected, but C1-18 (listed).
 
+### Step AS: the port of `as` (done; verified 2026-12-02)
+
+Decided 2026-12-01 (`docs/TOOLCHAIN_PLAN.md`, decision 9, section 7.3): `as` is
+ported from its binary as every other tool, between F4 and F5, `mutos_as`'s
+extensions kept. **Done 2026-12-02** - `src/mutos_as/README.md` describes it; the
+re-implementation is in the git history.
+
+**The port.** The original (0411, text 26,944 bytes, data 27,564, stripped) is a C
+program around a yacc parser with no v7 counterpart. Its functions are mapped in
+`tests/realbin/asmap.txt` (`asdis.py` disassembles them): `yyparse()` with the
+grammar's 150 actions (`as1.c`; pass 1 writes the intermediate file), `main()`, the
+code, pass 2 and the symbol table (`as2.c`), the lexer and the lookups (`as3.c`),
+and an old `libc.a` - stdio with `malloc()`'d buffers, `_doprnt()`, `malloc()`,
+`mktemp()`, the string functions, `atof()` (`aslib.c`). They run on an image of the
+original's 64K data segment (`as.h`): its initialized data at 0 (`asdata.c`,
+`tests/realbin/astables.py --c`), every global at its address, the heap from the
+original's break, 16-bit pointers and ints, signed chars; what the image does not
+model - the original's stack frames, a value the stack left - is refused (exit
+status 2, "... refused"). The floating constants go through `fltconst.c`, which
+since this step also says where `atof()` overflowed and what its frame held (AS-03).
+
+**The extensions, kept** (`src/mutos_as/v30/`, `asrules/`): `-1` - the seventeen
+words, the forms (`push` and `imul` of a constant, a shift by a constant, `enter`),
+the error for a byte constant `*n` outside -128..127, the report on stderr
+(decision 16) -, `-F`, `-H`, `MUTOS_MODE` and L-05. The original's parser tables
+cannot take new forms, so `-1` brings its own: `tests/realbin/asgram.py`, an
+LALR(1) generator with v7 yacc's packing, gives for the original grammar (read
+from the binary's tables by `astables.py --grammar`) tables equal to the binary's
+(a one-to-one map of states, `astables.py --check-v30` proves it each time), then
+the grammar with rules 153 to 164 - which differs from the original only where the
+original reports a syntax error (a simulation relation) - gives
+`v30/v30tab.c`. Without `-1` the original's tables are used.
+
+**What changed for the chain** (each the original's behaviour now, where the
+re-implementation had its own): the options (`-e` and `-l` exist, `-W` and the
+other letters are "Unknown option ... ignored"), the messages and exit statuses (an
+error 2, the floating overflow 4 with AS-03's text), `1:`/`1f`/`1b` a syntax error
+(open item 8 closed), a label after a `.comm` of its name taken (the finding of
+2026-11-30, "`.comm` and a definition", closed), AS-04 to AS-14 reproduced or
+refused (`docs/MUTOS_ORIGINAL_BUGS.md`), and with `-1` only: the eight 8086
+spellings `inb`, `outb`, `movsw`, `scas`, `scasb`, `repe`, `repne`, `bloss`, the
+error text "Value out of range for a byte constant *n (-128 to 127)" (exit status
+2), a shift by a symbol's count: defined before, its value (`sal ax,*N` with `N=3`:
+`C1 E0 03`), defined after, `C1 /x ib` with the count from pass 2 even for 1 (the
+original without `-1`: "Value error" for a later symbol; the re-implementation took
+a symbol's 1 and refused any other count). The tests that spelled the
+re-implementation's messages follow the original's (`tests/mutos_as/check_switches.sh`,
+`tests/rules/check_v30.py`'s "Short jump out of range"); `check_accounting.py`
+takes `cc`'s temporary names as one, since `as` now names its input in the count of
+its errors. `as` writes a temporary file into the root's `tmp/`, which the
+re-implementation did not; without one the original writes through a null FILE and
+loops, the port refuses - so `src/libc_fixed/`'s `fix_archive.py`, `check_copy.py` and
+`objsrc.py` give it a root of their own (in a fresh clone `mutos_root/` is made after
+`libc_fixed`, found by the check on a fresh clone); the corrected `libc.a` it builds
+has the same 168 members, byte for byte.
+
+**Checked:**
+
+- `make test`: exit status 0 - the golden objects (75 of 76 as the original, 76 with
+  `-1`), the switches, the compiler's output, the kernel with `-1` through its
+  makefile (`check_v30report.py`), the rules with their accounting.
+- Against the emulated original (`tests/realbin/README.md`, "The port of `as` against
+  it"): `ascmp.py goldens` 432/432 `same`; `ascmp.py cases` 198 of 202 `same`, pinned:
+  `-1`'s report, the crash of byte `0351` and the text of an overflow past `atof()`'s
+  frame (both refused), an empty character constant (refused, AS-16);
+  `asfuzz.py` - `mix` 1,000 (`--mutate 0.5`), `prog` 2,000, `insn` 1,000, `corpus`
+  1,400, `cc` 900, `--words` 5,582 cells -: every case the original finishes the same,
+  the ones it does not (AS-06, AS-09, crashes) refused. `make check-realbin` runs
+  `astables.py --check-c` and `--check-v30`, both pins and three fuzz runs.
+- Against the re-implementation, whose `-1` objects made the kernel that booted on the
+  A7100 (2026-11-28): every C source of the tree compiled with `-1`, `-O -1`, and
+  without, 488 compilations - the same objects and the same report of `-1` (332
+  80186/V30 instructions). The owner's kernel tree is not in the repository: the
+  kernel built with `-1` there should be the one that booted, byte for byte
+  (`docs/KERNEL_BUILD_V30.md`).
+
+**Found** (`docs/MUTOS_ORIGINAL_BUGS.md`): AS-15 (a name with a negative hash sum is
+entered below the hash table - the cause of AS-14's crash too), AS-16 (an empty
+character constant takes a byte of the stack), AS-17 (after an illegal relocatable
+expression pass 2 relocates by a stale type); AS-03 and AS-06 explained, AS-10,
+AS-13 and AS-14 read in the code.
+
+**Open, the owner's**: which of AS-01 to AS-17 the corrected mode corrects; and
+whether the `-1` behaviour above (the eight spellings only with `-1`, the original's
+error text for the range, a symbol's count) stays.
+
 ## `mutos_as` opcode coverage
+
+(The re-implementation's, until 2026-12-02. The port has the original's
+instruction table - `tests/realbin/astables.py --optab` - and, with `-1`, the
+words and forms of `src/mutos_as/v30/v30.c`, which are this section's
+80186/V30 set; `tests/realbin/asfuzz.py --words` compares every word with the
+original.)
 
 This is the detailed breakdown requested for this document. "Confirmed real" means
 verified byte-exact against an actual hardware-linked object file; "unconfirmed" means
@@ -3687,7 +3785,8 @@ far.
    **closed 2026-10-25** by the measurement against the original (step 5): `ret N` and
    `int *3.` are done, `esc`/`escb` do not exist in the original. What differs
    from the original is listed under "Step 5 of the plan" and in "8086 opcodes still
-   missing" above; whether any of it should be closed is the port decision.
+   missing" above; whether any of it should be closed is the port decision -
+   **closed 2026-12-02 by the port** ("Step AS").
 4. ~~Finish Milestone 4~~ - **done 2026-10-24**: `mutos_c1`, `mutos_c0` and the
    driver `mutos_cc` are ports of the real `c1`, `c0` and `cc` (`docs/C1_PORT_PLAN.md`,
    `docs/C0_PORT_PLAN.md`, `docs/TOOLCHAIN_PLAN.md` step 3), every golden reproduced
@@ -3738,7 +3837,8 @@ far.
    makes the real assembler abort - `***ERROR*** floating point over/under
    flow- assembly aborted`, exit status 4, no object
    (`tests/mutos_as/float_open/fltsig.s`, kept there as the evidence) - and
-   `mutos_as` refuses it too (`FLT_RANGE`; exit status 1, not 4). Still
+   `mutos_as` refuses it too (`FLT_RANGE`; exit status 1, not 4 - since the port
+   of 2026-12-02 it aborts as the original does, its message included: AS-03). Still
    unobserved, and refused (`FLT_UNKNOWN`): LOGHUGE after a dropped digit
    (the value is below the format's range anyway; the compiler never writes
    such a text). Not understood but pinned by real bytes: where the digit
@@ -3747,9 +3847,9 @@ far.
    `.03` included), only the `L` labels (open item 6; `-C`, which `mutos_as`
    has since 2026-10-25) kept them from being `libc_recon/` goldens - what is missing
    now is a source for each, written from the disassembly.
-8. `mutos_as` and numeric labels (found 2026-11-09, step F3b): it accepts `1:` with
-   references `1f`/`1b`, as its manual page says, but resolves a forward reference
-   wrongly (`jns 1f` assembles to a jump onto itself) and writes the label into the
+8. ~~`mutos_as` and numeric labels~~ (found 2026-11-09, step F3b): it accepted `1:` with
+   references `1f`/`1b`, as its manual page says, but resolved a forward reference
+   wrongly (`jns 1f` assembled to a jump onto itself) and wrote the label into the
    symbol table as `1:`. The original assembler rejects such a source ("syntax
-   error"). Suggested: refuse numeric labels as the original does (and drop them
-   from the manual page when the manual pages are written).
+   error") - **and so does the port, since 2026-12-02**. Left: drop numeric labels
+   from the manual page when the manual pages are written.

@@ -133,7 +133,11 @@ def fix(data, log=print):
                 raise RuntimeError('%s: the member is not libc.a\'s original %s - the '
                                    'correction was made for that code' % (name, name))
             obj = os.path.join(work, name)
-            r = subprocess.run([MUTOS_AS, '-C', '-o', obj, src], capture_output=True, text=True)
+            # the root of the work directory: as writes its temporary file
+            # into the root's tmp/ (since the port of as, step AS), and the
+            # build's mutos_root/ is made after libc_fixed
+            r = subprocess.run([MUTOS_AS, '-C', '-o', obj, src], capture_output=True, text=True,
+                               env=env)
             if r.returncode:
                 raise RuntimeError('mutos_as %s: %s' % (src, r.stdout + r.stderr))
             date = have[name][1]

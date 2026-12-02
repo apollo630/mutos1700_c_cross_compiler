@@ -44,7 +44,8 @@ written, `mutos_as` refused both outright —
   whose real assembler-input spelling is unknown (see
   `../libc_recon/README.md`'s "Why only these"), so `mutos_as` refuses to
   guess.
-- `.double` at all — `src/mutos_as/assemble.c` errored out before even
+- `.double` at all — `src/mutos_as/assemble.c` (the re-implementation's,
+  until 2026-12-02) errored out before even
   parsing the operand, because the one known real 8-byte constant
   (`ecvt.o`'s `.03`) can't by itself pin down how a value needing more
   than a float's 24 bits is converted.
@@ -117,7 +118,8 @@ byte.
 
 ## Implemented (2026-09-28)
 
-`src/mutos_as/fltconst.c`/`assemble.c` now encode both, from these two
+`src/mutos_as/fltconst.c`/`assemble.c` (since the port of `as`, 2026-12-02:
+`fltconst.c` under `aslib.c`'s `atof()`) now encode both, from these two
 goldens; `../run_goldens.sh` here: 4/4 byte-identical, part of the
 top-level `make test`. What is accepted, and why no more:
 

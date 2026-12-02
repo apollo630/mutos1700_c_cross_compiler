@@ -89,7 +89,7 @@ A rule is in one of two states:
 | L-03 | c1 | `-F` | active | `src/mutos_cc/c1rules/l_03.c` | `src/mutos_cc/c1port/c1lib.c`, `c1_dtoi()`: a floating constant from 2\*\*15 to 2\*\*16 in magnitude converted (`doinit()`) | [L-03](MUTOS_ORIGINAL_BUGS.md) |
 | L-04 | c1 | `-F` | active | `src/mutos_cc/c1rules/l_04.c` | `src/mutos_cc/c1port/c12.c`, `lconst()`: a long constant expression folded (`/`, `%`) | [L-04](MUTOS_ORIGINAL_BUGS.md) |
 | L-05 | c1 | `-F` | active | `src/mutos_cc/c1rules/l_05.c` | `src/mutos_cc/c1port/c1lib.c`, `c1_atof()`: a floating constant's text converted (`getree()`) | [L-05](MUTOS_ORIGINAL_BUGS.md) |
-| L-05 | as | `-F` | active | `src/mutos_as/asrules/l_05.c` | `src/mutos_as/assemble.c`, `run_pass()`: the operand of a `.float` or `.double` converted | [L-05](MUTOS_ORIGINAL_BUGS.md) |
+| L-05 | as | `-F` | active | `src/mutos_as/asrules/l_05.c` | `src/mutos_as/aslib.c`, `c_atof()`: the text of a `.float` or `.double` converted (`do_float()`) | [L-05](MUTOS_ORIGINAL_BUGS.md) |
 | L-11 | c1 | `-F` | active | `src/mutos_cc/c1rules/l_11.c` | `src/mutos_cc/c1port/c1lib.c`, `c1_ftol()`: a floating constant from 2\*\*30 in magnitude converted (`doinit()`) | [L-11](MUTOS_ORIGINAL_BUGS.md) |
 | LD-06 | ld | `-F` | active | `src/mutos_ld/ldrules/ld_06.c` | `src/mutos_ld/ld.c`, `error()`: the error level set | [LD-06](MUTOS_ORIGINAL_BUGS.md) |
 | LD-08 | ld | `-F` | active | `src/mutos_ld/ldrules/ld_08.c` | `src/mutos_ld/ld.c`, `middle()`: the six bytes of `jmp $` added to the text | [LD-08](MUTOS_ORIGINAL_BUGS.md) |
@@ -103,7 +103,9 @@ A rule is in one of two states:
 The rules directories: `src/mutos_cc/c1rules/` (`c1rules.c`: the mode,
 `-1` and the rule log of `c1`), `src/mutos_ld/ldrules/` (`ldrules.c`: the
 mode of `ld`), `src/mutos_as/asrules/` (since step F3b; `asrules.c`: the
-mode of `as`, which `assemble.c` sets), `src/mutos_cc/c2rules/` (since
+mode of `as` and its switches `-1`, `-F`, `-H`, which `main()`'s option
+letters reach, `as2.c`; `-1` itself, an extension of the language and not
+a rule, is `src/mutos_as/v30/`), `src/mutos_cc/c2rules/` (since
 step V1; `c2rules.c`: the rule log of `c2`, which has `-1` - `c2_v30` -
 and no mode); `c0rules/` comes with its first rule. `c0` reads the mode
 already (`c0lib.c`'s `c0_mode`).

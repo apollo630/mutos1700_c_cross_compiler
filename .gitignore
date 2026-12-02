@@ -25,6 +25,8 @@
 /src/mutos_ed/mutos_ed
 /src/mutos_em/mutos_em
 /src/mutos_as/mutos_as
+# the re-implementation's helper programs (until 2026-12-02), still in clones
+# that built it
 /src/mutos_as/parse_dump
 /src/mutos_as/classify_test
 /src/mutos_as/fltconst_test

@@ -166,6 +166,36 @@ FltStatus flt_encode(FpKind kind, const char *text, size_t len, unsigned char *o
 FltStatus flt_encode_with(FpKind kind, const char *text, size_t len, unsigned char *out,
                           FltLibc libc);
 
+/* Where atof()'s arithmetic left the range (FLT_RANGE), for the original
+ * as's message (src/mutos_as/aslib.c): the runtime raises SIGFPE in the
+ * fmuld of atof() that overflowed, whose SI then points at the operand
+ * in atof()'s frame - exp5 (-0x1c(bp), in exp5 *= exp5), flexp (-0x14,
+ * in flexp *= exp5) or fl (-0x0c, in fl *= flexp), each below the next
+ * (libc.a's atof.o; as's text 468e) -, and the three doubles as they
+ * stand there: the operands before the product, positive, as fstdp
+ * stored them. FLT_AT_OTHER: another operation (none known to overflow:
+ * 10 * fl and the digit's addition stay below 2**60, fl / flexp is at
+ * least 1 / flexp). */
+typedef enum {
+    FLT_AT_OTHER = 0,
+    FLT_AT_EXP5,
+    FLT_AT_FLEXP,
+    FLT_AT_FL
+} FltSite;
+
+typedef struct {
+    FltSite       site;
+    unsigned char exp5[8], flexp[8], fl[8];
+} FltFault;
+
+/* atof() of text[0..len) - a sign, digits with at most one '.', an
+ * exponent "e[+-]digits" -, the double's 8 bytes, lowest address first,
+ * on the runtime libc names: the original as's .float and .double
+ * (src/mutos_as/aslib.c). FLT_UNKNOWN for a text without digits. With
+ * FLT_RANGE, *fault (if fault is not NULL) says where. */
+FltStatus flt_atof_with(const char *text, size_t len, unsigned char *out, FltLibc libc,
+                        FltFault *fault);
+
 /* A short English description of a non-OK status, for diagnostics. */
 const char *flt_status_text(FltStatus st, FpKind kind);
 

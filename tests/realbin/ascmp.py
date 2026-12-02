@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""ascmp.py - mutos_as against the original as (plan step 5: a measurement).
+"""ascmp.py - mutos_as against the original as.
 
 The original MUTOS 1700 as (mutos/mutos_bin/as.golden.base64.txt) runs under
-mutosemu.py; mutos_as (src/mutos_as/) runs on the host. Unlike mutos_cpp,
-mutos_ld, mutos_cc and mutos_c2, mutos_as is not a port of the original
-(docs/TOOLCHAIN_PLAN.md, decision 9: not ported now; a differential fuzzer
-measures the differences, a port is decided after that). So this tool does
-not demand "the same": it puts every run into a class and counts them.
+mutosemu.py; mutos_as (src/mutos_as/), its port (step AS,
+docs/TOOLCHAIN_PLAN.md), runs on the host. Until the port (2026-12-02)
+mutos_as was a re-implementation and this tool measured it; the classes
+stay, and what still differs is pinned in ascmp_goldens.txt and
+ascmp_cases.txt - where the original crashes or its output depends on
+state the port does not model (the port refuses), and the report of -1.
 
 Both get the same command line in two copies of the same directory. The
 classes, from the most to the least serious:
@@ -104,6 +105,7 @@ class Result:
         self.oerr = self.perr = b''      # stderr
         self.ofiles = self.pfiles = {}   # {name: (bytes, mode)}
         self.why = ''                    # why the original did not finish
+        self.otmp = self.ptmp = []       # left in the roots' tmp/
 
 
 class _Limit(Exception):
@@ -132,14 +134,14 @@ def snapshot(d):
     return out
 
 
-def run_orig(args, cwd, stdin=b'', max_insns=None):
+def run_orig(args, cwd, stdin=b'', max_insns=None, root=None):
     """(status or None, stdout, stderr, why it did not finish)."""
     if max_insns is None:
         max_insns = MAX_INSNS       # looked up now: asfuzz.py sets a lower one
     out, err = _Capped(), _Capped()
     emu = mutosemu.Emu(mutosemu.load_image('as'), ['as'] + list(args),
                        cwd=cwd, stdin=io.BytesIO(stdin), stdout=out,
-                       stderr=err, eof_limit=1000)
+                       stderr=err, eof_limit=1000, root=root)
     why = ''
     st = None
     if WALL:
@@ -164,11 +166,14 @@ def _limits():
     resource.setrlimit(resource.RLIMIT_FSIZE, (16 << 20, 16 << 20))
 
 
-def run_port(args, cwd, stdin=b'', port=PORT):
+def run_port(args, cwd, stdin=b'', port=PORT, root=None):
     """(status, stdout, stderr); status None for a run a limit stopped."""
+    env = dict(os.environ)
+    if root:
+        env['MUTOS_ROOT'] = root
     with tempfile.TemporaryFile() as fo, tempfile.TemporaryFile() as fe:
         r = subprocess.run([port] + list(args), cwd=cwd, input=stdin,
-                           stdout=fo, stderr=fe, preexec_fn=_limits)
+                           stdout=fo, stderr=fe, preexec_fn=_limits, env=env)
         fo.seek(0)
         fe.seek(0)
         out, err = fo.read()[:OUT_LIMIT + 1], fe.read()
@@ -193,10 +198,16 @@ def compare(args, srcdir, port=PORT, port_args=(), stdin=b'', keep=None):
         do, dp = os.path.join(tmp, 'orig'), os.path.join(tmp, 'port')
         shutil.copytree(srcdir, do, symlinks=True)
         shutil.copytree(srcdir, dp, symlinks=True)
-        res.ost, res.oout, res.oerr, res.why = run_orig(args, do, stdin)
+        # each in a MUTOS root of its own: the intermediate file /tmp/AS...
+        # is there, and what is left of it (after SIGFPE) is compared
+        ro, rp = os.path.join(tmp, 'oroot'), os.path.join(tmp, 'proot')
+        os.makedirs(os.path.join(ro, 'tmp'))
+        os.makedirs(os.path.join(rp, 'tmp'))
+        res.ost, res.oout, res.oerr, res.why = run_orig(args, do, stdin, root=ro)
         res.pst, res.pout, res.perr = run_port(list(port_args) + list(args),
-                                               dp, stdin, port)
+                                               dp, stdin, port, root=rp)
         res.ofiles, res.pfiles = snapshot(do), snapshot(dp)
+        res.otmp, res.ptmp = _leftovers(ro), _leftovers(rp)
         kind, _ = classify(res)
         if keep and kind in SERIOUS:
             os.makedirs(keep, exist_ok=True)
@@ -210,9 +221,18 @@ def compare(args, srcdir, port=PORT, port_args=(), stdin=b'', keep=None):
     return res
 
 
+def _leftovers(root):
+    """the bytes of what is left in a root's tmp/, in order (the names
+    have the process number in them)"""
+    d = os.path.join(root, 'tmp')
+    return sorted(open(os.path.join(d, n), 'rb').read() for n in os.listdir(d))
+
+
 def classify(r):
     """(kind, flags) of a Result; flags is a sorted list."""
     flags = set()
+    if getattr(r, 'otmp', []) != getattr(r, 'ptmp', []):
+        flags.add('tmp')
     if r.ost != r.pst:
         flags.add('status')
     if r.oout != r.pout:
@@ -271,6 +291,9 @@ def detail(r):
         parts.append('stderr "%s" vs "%s"' % (_first(r.oerr), _first(r.perr)))
     if 'stdout' in flags:
         parts.append('stdout "%s" vs "%s"' % (_first(r.oout), _first(r.pout)))
+    if 'tmp' in flags:
+        parts.append("left in the root's tmp/: %d vs %d files" % (len(r.otmp),
+                                                                  len(r.ptmp)))
     if r.why:
         parts.append('original: ' + r.why)
     return '; '.join(parts)
@@ -416,8 +439,7 @@ def cases():
              {'x.s': b'.text\n_f:\n' + line + b'\tret\n'})
     # a short jump that does not reach (2026-11-15): the original refuses it
     # with status 2 - forward "Short jump out of range", backward and for
-    # ".+n" "Value out of range" -, mutos_as refuses it since then (it wrote
-    # the low byte of the distance); the ends of the range are taken
+    # ".+n" "Value out of range"; the ends of the range are taken
     for op in (b'je', b'j', b'loop', b'jcxz'):
         for name, n, ahead in (('127 ahead', 127, True), ('128 ahead', 128, True),
                                ('128 back', 126, False), ('129 back', 127, False)):
@@ -428,8 +450,7 @@ def cases():
     case('short jump: j .+200', ['-o', 'y.o', 'x.s'], {'x.s': b'.text\n\tj\t.+200.\n\tnop\n'})
     # a short jump to a symbol the file does not define (2026-11-15): the
     # original refuses it, "Short jump to external not allowed" - undefined
-    # with -g or without, .globl'd, a .comm symbol, a symbol plus a number;
-    # mutos_as refuses it since then (it wrote a distance from address 0)
+    # with -g or without, .globl'd, a .comm symbol, a symbol plus a number
     for op in (b'je', b'j', b'loop', b'jcxz'):
         case('short jump: %s to an undefined symbol' % op.decode(), ['-o', 'y.o', 'x.s'],
              {'x.s': b'.text\n\t' + op + b'\t_ext\n\tnop\n'})
@@ -443,10 +464,9 @@ def cases():
     # .comm and a definition of the same name (found 2026-11-30): the
     # compiler writes ".comm _x,2" for a file-scope "int x;" and "_x:" when
     # the file then defines it ("int isn 1;" after c0.h's "int isn;", v7's
-    # c00.c) - the original takes the definition, mutos_as refuses it; a
-    # .comm after a definition the original refuses ("Illegal redeclaration
-    # of symbol"), mutos_as takes; of two .comm of one name the original
-    # keeps the last size, mutos_as the larger
+    # c00.c) - the original takes the definition; a .comm after a
+    # definition it refuses ("Illegal redeclaration of symbol"); of two
+    # .comm of one name it keeps the last size
     for name, opts, src in (
             ('then a data label', [], b'.comm\t_x,2\n.data\n.globl\t_x\n_x:\t1\n'),
             ('then a data label, -gC', ['-gC'], b'.comm\t_x,2\n.globl\t_x\n.data\n_x:\t1\n'),
@@ -457,7 +477,7 @@ def cases():
             ('4, then 2', [], b'.comm\t_x,4\n.comm\t_x,2\n'),
             ('2, then 4', [], b'.comm\t_x,2\n.comm\t_x,4\n')):
         case('.comm: %s' % name, opts + ['-o', 'y.o', 'x.s'], {'x.s': src})
-    # found by asfuzz.py (2026-10-25) and fixed in mutos_as: kept here
+    # found by asfuzz.py (2026-10-25) where the re-implementation differed: kept here
     for name, body in (
             ('shift of a global, cl', b'\tsarb 2.+_gs,cl\n\tshl _gs,cl\n\trorb _gs,*1\n'),
             ('test register, address', b'\ttest cx,_d\n\ttestb al,_d\n\ttest cx,#_d\n'),
@@ -480,7 +500,7 @@ def cases():
             ('.asciz comment after', b'.data\n.asciz *abc* | c\n'),
             # the directives (asfuzz.py --words, 2026-10-25): the original has
             # .blkw, .ascii, .end, .list, .nlist, .insrt, .dlptr, .targref and
-            # .textref besides the ones mutos_as had; any other .name is a symbol
+            # .textref besides the ones the re-implementation had; any other .name is a symbol
             ('.blkw in each segment', b'.text\n.blkw 5\n.data\n.blkw 3\n.bss\nb: .blkw 4\n.blkb 1\nc: .blkw 2\n'),
             ('.ascii', b'.data\n.ascii *abc*\n.ascii *d\\n*\n.byte 7\n'),
             ('.end stops the source', b'\tnop\n.end\n\tnop\n.garbage 5 5\n'),
@@ -504,13 +524,12 @@ def cases():
             ('call and jmp through memory', b'\tcall @(bx)\n\tjmp @(di)\n\tcall @(bp)\n\tcall @(bx)(si)\n\tcall @(bp)(di)\n\tcall @10(bp)(di)\n\tcall @_gs\n\tcall @_gs+2\n\tjmp @_gs(bx)\n\tcall @*4.(bx)\n'),
             ('calli and jmpi through memory', b'\tcalli @(bx)\n\tcalli @_gs\n\tjmpi @(si)\n\tjmpi @_gs\n\tjmpi @4.(bx)\n\tcalli @bx\n\tjmpi @ax\n'),
             ('call and jmp of a register', b'\tcall ax\n\tjmp bx\n\tcall al\n\tcall @cl\n\tjmpi ax\n\tcalli sp\n\tbr si\n\tbr @(si)\n'),
-            # kept: a conditional branch to an indirect address (the original puts EA
+            # a conditional branch to an indirect address (the original puts EA
             # where the jmp needs FF, AS-11) and jmpi / calli of a plain address (the
-            # original: the opcode, the word and four zero bytes, 7 bytes, AS-12);
-            # mutos_as refuses them
+            # original: the opcode, the word and four zero bytes, 7 bytes, AS-12)
             ('conditional branch to a register', b'\tble @cx\n\tnop\n'),
             ('conditional branch to memory', b'\tbeq @(bx)\n\tbgt @_gs\n\tblo @10(bx)\n\tnop\n'),
-            # kept: forms and words the original takes and mutos_as does not (STATUS.md)
+            # forms and words the original takes and the re-implementation did not
             ('pop cs', b'\tpop cs\n'),
             ('a name with a dot alone (mov.b)', b'\tmov.b\n\tnop\n'),
             ('push of a byte register', b'\tpush bl\n\tnop\n'),
@@ -533,11 +552,11 @@ def cases():
             ('symbols in operand order', b'\tsbb _tab,#_buf2\n\tmov _p,#_q\n\tadd _u+4.,#_v\n\tcmp _w,#_w\n'),
             ('a number alone in .bss', b'.bss\n/0\n5\nab: 7\n.text\nnop\n'),
             ('sums of many terms', b'.data\n' + b'+'.join([b'1'] * 9) + b'\n' + b'+'.join([b'2'] * 30) + b'\n.word ' + b'+'.join([b'3'] * 31) + b'\n'),
-            # kept: mutos_as refuses an operand of more than 64 tokens, the original takes 127 characters
+            # an operand of 40 terms (the re-implementation took 64 tokens; the original 127 characters)
             ('a sum of 40 terms', b'.data\n.word ' + b'+'.join([b'3'] * 40) + b'\n'),
             # a line of 128 characters or more is cut by the original after the 127th, and
-            # the rest is read as a line of its own - a comment's tail too (AS-13, kept:
-            # here the tail "T" is a symbol in the original's object)
+            # the rest is read as a line of its own - a comment's tail too (AS-13: here
+            # the tail "T" is a symbol in the original's object)
             ('comment line of 127 characters', b'\tnop\n|' + b'c' * 125 + b'T\n\tnop\n'),
             ('comment line of 128 characters', b'\tnop\n|' + b'c' * 126 + b'T\n\tnop\n'),
             ('statement and comment of 128 characters', b'\tnop\t|' + b'c' * 121 + b'T\n\tnop\n'),
@@ -546,16 +565,38 @@ def cases():
             ('character constant of three', b".data\n.word 'abc'\n"),
             ('character constant not closed', b".data\n.word 'a\n"),
             ('character constant, empty', b".data\n.word ''\n"),
+            # a name whose hash sum is negative (AS-15, 2026-12-02): its bucket
+            # is a word below the hash table - here one that points into the
+            # stack below the original's frames, zeros; the symbol is put there
+            ('a name hashed below the table', b'\tnop\ndi' + b'x' * 40 + b':\tnop\n\tjmp\tdi' + b'x' * 40 + b'\n\tmov\tax,di' + b'x' * 40 + b'\n'),
+            # an illegal relocatable expression in pass 2 (AS-17): the type of
+            # the expression before it, or the stack's 6752 before the first
+            ('illegal relocatable sum, first expression', b'_a:\tnop\n_b:\tnop\n\t.word _a+_b\n'),
+            ('illegal relocatable difference after a sum', b'_a:\tnop\n.data\nx:\t.word _a+2\n.text\ny:\tmov ax,#y-x\n'),
+            ('names hashed below the table', b''.join(b'n%d' % i + b'y' * (30 + i) + b':\tnop\n' for i in range(12)) + b'\tjmp\tn3' + b'y' * 33 + b'\n'),
             ('two numbers in one operand', b".data\n.word 5 6\n"),
             ('parentheses in an expression', b".data\n.word 1+(2)\n"),
-            # kept: the original puts out a broken object here (AS-10)
+            # the original puts out a broken object here (AS-10)
             ('(bp) after a displacement', b'\tmov ax,10(bx)\n\tsub (bp),#16.\n\tsub (bp),#17.\n'),
-            # kept: the original puts out a broken object here (AS-07)
+            # the original puts out a broken object here (AS-07)
             ('odd .data then .bss', b'.data\n.byte 1\n.bss\nb: .blkb 4.\n'),
             ('odd .data, .bss, then more .data', b'.data\n.byte 1\n.bss\nb: .blkb 4.\n.data\n.byte 5\n')):
         case(name, ['-o', 'y.o', 'x.s'],
              {'x.s': (b'.globl _gs\n.text\n' if body.startswith(b'\t') else b'.text\n') + body})
-    # kept: under -C the original writes an "L" name once more for each .globl / .comm of it
+    # an overflow in atof() (2026-12-02): the runtime raises SIGFPE, and
+    # onfpe()'s message prints, as a string, what the interrupted
+    # multiplication's SI points at - atof()'s frame from the operand on:
+    # exp5 (5**k squared), flexp (flexp *= exp5) or fl (fl *= flexp), then
+    # the saved registers, up to a 0 byte; past atof()'s argument the port
+    # refuses (do_float()'s frame holds what earlier calls left there)
+    for name, text in (('exp5 squared', b'1e300'), ('exp5 squared, .double', b'0.1e+255'),
+                       ('flexp times exp5', b'1e55'), ('fl times flexp', b'100000000000000000e33'),
+                       ('fl times flexp, 9.9e+54', b'9.9e+54'),
+                       ('all zero digits', b'0e300'),
+                       ('the text past the frame', b'12345678901234567e300')):
+        case('floating overflow: %s' % name, ['-o', 'y.o', 'x.s'],
+             {'x.s': b'.data\n.word 1\n.double ' + text + b'\n.word 2\n'})
+    # under -C the original writes an "L" name once more for each .globl / .comm of it
     case('.globl L twice, -C', ['-C', '-o', 'y.o', 'x.s'],
          {'x.s': b'.globl L1\n.globl L1\n.text\n\tnop\n'})
     # .insrt "file" (the original: ten files deep, the eleventh is an error)

@@ -334,7 +334,11 @@ class Draft:
 
 
 def assemble(src_path, out_path):
-    r = subprocess.run([MUTOS_AS, '-C', '-o', out_path, src_path], capture_output=True, text=True)
+    # a root of its own with tmp/, where as writes its temporary file
+    with tempfile.TemporaryDirectory() as d:
+        os.makedirs(os.path.join(d, 'tmp'))
+        r = subprocess.run([MUTOS_AS, '-C', '-o', out_path, src_path], capture_output=True,
+                           text=True, env=dict(os.environ, MUTOS_ROOT=d))
     return r.returncode == 0, r.stdout + r.stderr
 
 

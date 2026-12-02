@@ -13,7 +13,8 @@ Copyright (c) 2026 The MUTOS 1700 Cross-Compiler Toolchain authors and is licens
 under the MIT License, [`LICENSE`](LICENSE). The authors are those of the
 repository's history. That is in particular:
 
-- the assembler `src/mutos_as/` (a re-implementation, not a port), `src/h/`, and
+- what the port of the assembler adds to the original (`src/mutos_as/v30/`,
+  `src/mutos_as/asrules/`, `fltconst.c`), `src/h/`, and
   the rules of the corrected mode and of `-1` (`src/mutos_cc/c1rules/`,
   `src/mutos_cc/c2rules/`, `src/mutos_ld/ldrules/`, `src/mutos_as/asrules/`);
 - the build (`Makefile`s), `scripts/`, the test tools and test programs written
@@ -106,8 +107,11 @@ tested. That is:
   `ldexp.o`;
 - `docs/MUTOS1700_Assembler_as.pdf`, a Robotron manual;
 - in the ports of section 2 and in `src/mutos_em/` (a port of MUTOS's `em`, for
-  which there is no V7 source): what they reproduce of the MUTOS programs beyond
-  V7 - read from their binaries -, in which the project claims no rights.
+  which there is no V7 source) and `src/mutos_as/` (a port of MUTOS's `as`, for
+  which there is none either: its `as1.c`, `as2.c`, `as3.c`, `aslib.c`, `as.h`,
+  and `asdata.c`, the binary's data; but section 1's parts): what they reproduce
+  of the MUTOS programs beyond V7 - read from their binaries -, in which the
+  project claims no rights.
 
 MUTOS 1700 is itself derived from UNIX Version 7; the parts of it that are V7's
 are under section 2's license.

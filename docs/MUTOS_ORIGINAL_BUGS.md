@@ -84,20 +84,23 @@ Last updated: 2026-12-02.
 | L-12 | `libc.a` `stacks.o` | the floating-point stack's ends are compared signed: placed across address 0x8000, the stack overflows at the first push or underflows at the first pop | emulator | linked unchanged; corrected in the copy (`-F`) |
 | L-13 | `libc.a` `chkstk` | a frame larger than the stack pointer's offset wraps the check: no stack request, no SIGSEGV, the stack pointer high in the segment | emulator | linked unchanged; not corrected in the copy |
 | L-14 | `libc.a` `dmath.o` | `dadd`/`dsub` drop an operand 57 binary orders below the other: a power of two minus such a value stays the power of two (`2 - 1.5e-17` is 2) | emulator | linked unchanged; corrected in the copy (`-F`) |
-| AS-01 | `as` | `-L`, `-W`, `-D`, `-T` documented, not implemented ("Unknown option L ignored"); `-e`, `-g`, `-C`, `-l` undocumented | real hardware, emulator | not reproduced (`mutos_as`: no `-L`, `-W` as documented; `-g` as the original, `-C` implemented; `-e`, `-l` missing) |
-| AS-02 | `as` | an unknown mnemonic (`insw`, `pusha`, `enter`, ...) assembled silently as a word with an undefined external | emulator | reproduced for the 80186 words (`mutos_as` without `-1`); not for the 8086 spellings |
-| AS-03 | `as` | the floating-overflow abort message prints garbage where a file name belongs | real hardware | not reproduced |
-| AS-04 | `as` | `aam` assembles to `D6 0A`; the 8086's AAM is `D4 0A` | emulator | not reproduced (`mutos_as` writes `D4 0A`) |
-| AS-05 | `as` | `hlt` is in the keyword table but not found: it assembles as an undefined symbol (like AS-02) | emulator | not reproduced (`mutos_as` writes `F4`) |
-| AS-06 | `as` | an operand `(bp)` with no displacement, then the first `.float` or `.double` of the file: the assembler jumps into unmapped memory | emulator, fuzzing | not reproduced (`mutos_as` assembles it) |
-| AS-07 | `as` | an odd-sized `.data` followed by `.bss`: the object is shorter than its header says (the data's pad byte and part of the relocation table are not written), `ld` would read the symbol table too early | emulator, fuzzing | not reproduced (`mutos_as` writes the whole object) |
-| AS-08 | `as` | `name = sym` before `sym` is defined: `name` becomes an undefined external symbol with the value `0x7870` (`name = sym+0` is right) | emulator, fuzzing | not reproduced (`mutos_as` gives the value; refuses an undefined or external `sym`) |
-| AS-09 | `as` | a division or remainder by zero in an expression (`.word 7/0`, `5^0`), and `-32768/-1`, is a CPU divide error: the assembler dies, no message | emulator | not reproduced (`mutos_as`: `division by zero in an expression`, exit status 1) |
-| AS-10 | `as` | an operand `(bp)` with no displacement and an immediate second operand: after some statements the displacement byte is the immediate's low byte, not 0 (`mov ax,10(bx)` / `sub (bp),#16.` is `[bp+16]`) | emulator, fuzzing | not reproduced (`mutos_as` writes the 0) |
-| AS-11 | `as` | a conditional branch to an indirect address (`ble @cx`, `beq @(bx)`) writes `EA` where the `jmp` part needs `FF` (`7F 02 EA E1`, not `7F 02 FF E1`) | emulator, fuzzing | not reproduced (`mutos_as` refuses the form) |
-| AS-12 | `as` | `jmpi X` and `calli X` with a plain expression (`jmpi 5`, `calli _f`) are seven bytes - the opcode, the word, four zero bytes - where the 8086's direct far jump has five (`EA off seg`) | emulator, fuzzing | not reproduced (`mutos_as` refuses the form) |
-| AS-13 | `as` | a source line of 128 characters or more is cut after the 127th and the rest is read as a line of its own - also when the line is a comment, so that the tail of a long comment is assembled as a statement (a symbol, an instruction, a syntax error) | emulator, fuzzing | not reproduced (`mutos_as` reads the whole line) |
-| AS-14 | `as` | a byte of `0200` or more in code (outside a comment or a string) is read in a way that depends on its value: most are taken without a message and some make the assembler lose the code of the file, `0247`, `0356`, `0366` are a syntax error, `0351` jumps into unmapped memory | emulator | not reproduced (`mutos_as` refuses the byte) |
+| AS-01 | `as` | `-L`, `-W`, `-D`, `-T` documented, not implemented ("Unknown option L ignored"); `-e`, `-g`, `-C`, `-l` undocumented | real hardware, emulator | reproduced (the port of `as`, since step AS) |
+| AS-02 | `as` | an unknown mnemonic (`insw`, `pusha`, `enter`, ...) assembled silently as a word with an undefined external | emulator | reproduced; with `-1` the 80186 words and eight 8086 spellings are instructions (`mutos_as`'s extension) |
+| AS-03 | `as` | the floating-overflow abort message prints garbage where a file name belongs: `atof()`'s frame from the overflowing operand on | real hardware, emulator | reproduced; refused where the text runs past `atof()`'s argument |
+| AS-04 | `as` | `aam` assembles to `D6 0A`; the 8086's AAM is `D4 0A` | emulator | reproduced |
+| AS-05 | `as` | `hlt` is in the keyword table but not found: it assembles as an undefined symbol (like AS-02) | emulator | reproduced |
+| AS-06 | `as` | an operand `(bp)` with no displacement before any value of the file, then the first `.float` or `.double`: the assembler jumps to its own start (crt0's far pointer zeroed) | emulator, fuzzing | refused |
+| AS-07 | `as` | an odd-sized `.data` followed by `.bss`: the object is shorter than its header says (the data's pad byte and part of the relocation table are not written), `ld` would read the symbol table too early | emulator, fuzzing | reproduced |
+| AS-08 | `as` | `name = sym` before `sym` is defined: `name` becomes an undefined external symbol with the value `0x7870` (`name = sym+0` is right) | emulator, fuzzing | reproduced |
+| AS-09 | `as` | a division or remainder by zero in an expression (`.word 7/0`, `5^0`), and `-32768/-1`, is a CPU divide error: the assembler dies, no message | emulator | refused |
+| AS-10 | `as` | an operand `(bp)` with no displacement writes its 0 into the last value made: after a statement with a value, an immediate in the same statement takes that slot, and the displacement byte is the immediate's low byte (`mov ax,10(bx)` / `sub (bp),#16.` is `[bp+16]`) | emulator, fuzzing | reproduced |
+| AS-11 | `as` | a conditional branch to an indirect address (`ble @cx`, `beq @(bx)`) writes `EA` where the `jmp` part needs `FF` (`7F 02 EA E1`, not `7F 02 FF E1`) | emulator, fuzzing | reproduced |
+| AS-12 | `as` | `jmpi X` and `calli X` with a plain expression (`jmpi 5`, `calli _f`) are seven bytes - the opcode, the word, four zero bytes - where the 8086's direct far jump has five (`EA off seg`) | emulator, fuzzing | reproduced |
+| AS-13 | `as` | a source line of 128 characters or more is cut after the 127th and the rest is read as a line of its own - also when the line is a comment, so that the tail of a long comment is assembled as a statement (a symbol, an instruction, a syntax error) | emulator, fuzzing | reproduced |
+| AS-14 | `as` | a byte of `0200` or more in code (outside a comment or a string) is read in a way that depends on its value: most are taken without a message and some make the assembler lose the code of the file, `0247`, `0356`, `0366` are a syntax error, `0351` jumps into unmapped memory (AS-15 writes over crt0's far pointer) | emulator | reproduced; refused for `0351` |
+| AS-15 | `as` | a name whose hash sum is negative (a long name: the sum of signed characters times their places wraps) indexes a word below the hash table: a word of the data taken for a symbol chain, the new symbol's address written over it | emulator, fuzzing | reproduced |
+| AS-16 | `as` | an empty character constant (`''`) has the value of a byte of the stack that an earlier call left | code reading | refused |
+| AS-17 | `as` | after an "Illegal relocatable expression" in pass 2 the bytes written for the statement carry the type of an earlier expression (`6752`, a stale return address, before the first) into the object the original still writes | code reading | reproduced |
 | C0-01 | `c0` | folding `-32768 / -1`, `-32768 / 1` (or `%`) faults (8086 divide error) | emulator | refused |
 | C0-02 | `c0` | reads past the end of the file for ever: a name, a comment or a `#` line that runs into it | emulator, fuzzing | refused |
 | C0-03 | `c0` | an initialized array of zero-length elements divides by 0 | emulator, fuzzing | refused |
@@ -1694,12 +1697,13 @@ integers of every length). L-08 to L-14 were found with it.
 - **Evidence.** Real hardware for `-L` (`docs/DEVLOG.md`, the `-L`
   experiment); emulator for the others (2026-10-20 and 2026-10-25,
   `docs/devlog/originals_and_ports.md`).
-- **This project.** Nothing depends on `-L`. `mutos_as` implements `-W`
-  as the manual describes it; it accepts `-g` (as the original, no
-  effect) and **since 2026-10-25 implements `-C`** (`symtab_finalize()`),
-  so the original `cc`'s `as -gC` gives the original's symbol table.
-  `-e` and `-l` are not implemented (usage error): the chain does not
-  use them.
+- **This project.** Reproduced since step AS (2026-12-02): `mutos_as` is
+  the port of the original and reads the options as it does - `-e`, `-g`,
+  `-C`, `-l`, and "Unknown option ... ignored." for every other letter -,
+  but for its own three (`docs/TOOLCHAIN_PLAN.md`, section 7): `-1` (the
+  80186/V30 instructions), `-F` and `-H` (the mode). Until then `mutos_as`,
+  a re-implementation, had `-W` as the manual describes it and no `-e`
+  or `-l`.
 - **Fix idea.** Implement the manual's options, or correct the manual.
 
 ### AS-02 Unknown mnemonics become undefined symbols
@@ -1715,23 +1719,50 @@ integers of every length). L-08 to L-14 were found with it.
 - **Evidence.** Emulator (`tests/mutos_as/kernel_opt/mch_insw_outsw`,
   `check_real.py` lists it apart; the other mnemonics 2026-10-20 and
   2026-10-25, `tests/realbin/asfuzz.py --words`).
-- **This project.** `mutos_as` does what the original does since
-  2026-10-25: without `-1` the 80186 mnemonics (`pusha`, `popa`, `leave`,
-  `enter`, `bound`, `insb`, `insw`, `outsb`, `outsw`) are unknown words,
-  the 80186 forms of `push`, `imul` and the shifts are refused (a count
-  other than 1 or `cl`: "Value error" in the original); with `-1` they
-  assemble. The 8086 spellings above `mutos_as` still assembles as
-  instructions - a measured difference (`STATUS.md`, Milestone 2).
+- **This project.** Reproduced (since step AS, the port of `as`): without
+  `-1` every word above is an expression, the 80186 forms of `push`,
+  `imul` and the shifts are the original's errors ("Value error" for a
+  count other than 1 or `cl`). With `-1` - `mutos_as`'s extension,
+  `src/mutos_as/v30/` - the 80186/V30 words and the eight 8086 spellings
+  (`inb`, `outb`, `movsw`, `scas`, `scasb`, `repe`, `repne`, `bloss`) are
+  instructions and the forms assemble. Until step AS, `mutos_as` took the
+  8086 spellings without `-1` too.
 - **Fix idea.** Report an unknown mnemonic in operator position.
 
 ### AS-03 Garbage in the floating-overflow message
 
 - **Symptom.** The abort of L-07 prints two lines, `W` and `?h), line
-  41`, where a file name is expected.
+  41`, where a file name is expected; under the emulator `.float 1e300`
+  gives `\xb6p+\xa8\xad\xc5\x1d\xcb]\xea{\xce2~\x0f\xe7, line 2` - sixteen
+  bytes of two doubles.
+- **Why.** `onfpe()` (text 2056), the handler of SIGFPE, calls
+  `error()` with one argument; `error()` prints two strings ("%s%s, line
+  %d"), and the second is the word above the argument on the stack: the SI
+  of the code the signal interrupted. The runtime raises SIGFPE in
+  `__ovfl` (text 659a) from the multiplication of `atof()` (text 468e)
+  that overflowed, and `fmuld` keeps its operand's address in SI - one
+  of the doubles in `atof()`'s frame: `exp5` (-0x1c(bp), in `exp5 *=
+  exp5`), `flexp` (-0x14, in `flexp *= exp5`) or `fl` (-0x0c, in `fl *=
+  flexp`). So the text printed is the frame from that operand up to the
+  first 0 byte: the operands as they were before the product, then
+  `atof()`'s saved SI and DI (`do_float()`'s: its buffer and the place of
+  the buffer's 0), the saved BP, the return into `do_float()` and the
+  argument, and above them the part of `do_float()`'s frame below its
+  double.
 - **Evidence.** Real hardware (`fltsig.s`, transcript in
-  `docs/DEVLOG.md`).
-- **This project.** Not reproduced: `mutos_as` prints its own message
-  (and exits with 1, not 4).
+  `docs/DEVLOG.md`); emulator (2026-12-02): SI traced at `__ovfl`, the
+  frame read; `ascmp.py cases` ("floating overflow: ...").
+- **This project.** Reproduced since step AS: `fltconst.c`'s model of
+  `atof()` says which multiplication overflowed and what the three doubles
+  hold (`FltFault`), `src/mutos_as/aslib.c` (`atof_range()`) lays the
+  frame out where the original's stands (always at the same depth below
+  the argument words) and prints it. Refused where the text runs past
+  `atof()`'s argument into `do_float()`'s frame, which holds what earlier
+  calls left there (a constant whose doubles have no 0 byte: 17
+  significant digits and more), and for an overflow anywhere else (none
+  is known). Until step AS `mutos_as` printed its own message and exited
+  with 1, not 4.
+- **Fix idea.** Pass the message alone (`error(msg, "")`).
 
 ### AS-04 `aam` assembles to `D6 0A`
 
@@ -1741,7 +1772,8 @@ integers of every length). L-08 to L-14 were found with it.
 - **Evidence.** Emulator (`asfuzz.py --words`, 2026-10-25: the one word
   of the 8086 set whose object differs from `mutos_as`'s, which writes
   `D4 0A`).
-- **This project.** Not reproduced; nothing in the corpus uses `aam`.
+- **This project.** Reproduced since step AS (the table is the
+  original's); nothing in the corpus uses `aam`.
 - **Fix idea.** Correct the table entry's opcode byte.
 
 ### AS-05 `hlt` is not found in the keyword table
@@ -1750,37 +1782,46 @@ integers of every length). L-08 to L-14 were found with it.
   an undefined external `hlt` (like AS-02), although the word is in the
   table of instruction names. The 8087 word `fcomsp` is lost the same
   way.
-- **Why (a guess, not read in the code).** The table is in alphabetical
-  order but for three entries: `hlt` stands between `divb` and `f16add`,
-  `fcomsp` before `fcoms`, `fstsp` before `fstpt`; if it is searched by
-  bisection, a word that is out of place is not found. Of the three, `hlt`
-  and `fcomsp` are missed; `fstsp` and `fstpt` are found.
+- **Why.** `lookop()` (text 3eca) searches the table (data 455c, 0x112
+  entries) by bisection, and the table is in alphabetical order but for
+  three entries: `hlt` stands between `divb` and `f16add`, `fcomsp` before
+  `fcoms`, `fstsp` before `fstpt`. A word that is out of place is not
+  found where the bisection's path does not pass it: `hlt` and `fcomsp`
+  are missed, `fstsp` and `fstpt` are found.
 - **Evidence.** Emulator (`asfuzz.py --words`, 2026-10-25), the table read
   from the binary's data segment.
-- **This project.** Not reproduced: `mutos_as` writes `F4`.
+- **This project.** Reproduced since step AS (`lookop()` is the
+  original's on its table); until then `mutos_as` wrote `F4`.
 - **Fix idea.** Put the entries in their places.
 
 ### AS-06 `(bp)` followed by the first `.float` or `.double` crashes
 
 - **Symptom.** The assembler stops with a fetch from unmapped memory (under the
   emulator; the hardware's message was not seen) on
-  `.text` / `mov ax,(bp)` / `.data` / `.float 1.5`. Any instruction with the
-  operand `(bp)` - no displacement written, which the 8086 can only express as
-  `0(bp)`, mod 01 with a displacement byte of 0 -, at any distance before the
-  first `.float` or `.double` of the file; the constant does not matter (1.5, 2.0,
-  0.0). It does not happen with `*0.(bp)`, `(bp)(si)`, `(si)`, with a `.byte`,
-  `.word` or `.asciz` after it, or when a `.float` comes first and the `(bp)`
-  after it. A second, endless-looking run (more than 200 s for 200 million
-  instructions, a loop in the unmapped region) is the same bug with other
-  statements around it.
+  `.text` / `mov ax,(bp)` / `.data` / `.float 1.5`: an operand `(bp)` - no
+  displacement written, which the 8086 can only express as `0(bp)`, mod 01
+  with a displacement byte of 0 - before any value of the file (`mov ax,#1`
+  before it, and nothing happens), and then the first `.float` or `.double`;
+  the constant does not matter. Other statements around it make the run
+  endless (a loop) or crash elsewhere.
+- **Why.** `mkmodrm()` (text 2d44) writes the `(bp)`'s displacement 0 into
+  the last value made (AS-10) - before the first value that pointer is
+  still 0, so the zero goes over the data segment's words 0 and 2, crt0's
+  far pointer through which `chkstk` grows the stack. The first `atof()`
+  (`do_float()`, text 2abc) is the deepest frame `as` makes; its `chkstk`
+  calls through the pointer and lands at the start of the program, which
+  runs again on a stack in the middle of the old one.
 - **Evidence.** Emulator: found by `asfuzz.py --gen prog` (2026-10-25) in a
   generated program, reduced to `sub (bp),cx` / `.float 1.0` and then to the
-  two lines above.
-- **This project.** Not reproduced: `mutos_as` assembles every one of these.
-  Nothing in the corpus has `(bp)` without a displacement; the compiler writes
-  `*n.(bp)`.
-- **Fix idea.** The state `.float` relies on (a pointer or flag set up by the
-  first use) is spoiled by the `(bp)` case's zero displacement; find the store.
+  two lines above; the mechanism read in the port (step AS, 2026-12-02) and
+  checked with a value before the `(bp)`.
+- **This project.** Refused since step AS: `mutos_as` stops at the first
+  `atof()` when crt0's words 2 and 4 are not the pointer
+  (`src/mutos_as/aslib.c`, `c_atof()`). Until then it assembled the
+  source. Nothing in the corpus has `(bp)` without a displacement; the
+  compiler writes `*n.(bp)`.
+- **Fix idea.** Give an operand without a displacement a value of its
+  own instead of the last one made.
 
 ### AS-07 An odd `.data` followed by `.bss` gives a short object
 
@@ -1802,8 +1843,9 @@ integers of every length). L-08 to L-14 were found with it.
   `ascmp.py cases` ("odd .data then .bss"). The compiler's output does not
   trigger it: the 1,284 programs of `asfuzz.py --gen cc` the original
   assembles give the same objects.
-- **This project.** Not reproduced: `mutos_as` writes the padded data and the
-  complete relocation table (so `ascmp_cases.txt` pins the difference as `OBJ-DIFF`).
+- **This project.** Reproduced since step AS (`ascmp.py cases`, "odd .data
+  then .bss"); until then `mutos_as` wrote the padded data and the
+  complete relocation table.
 - **Fix idea.** Pad the data segment and its relocation table when the
   segments are closed whatever segment was opened last.
 
@@ -1819,11 +1861,8 @@ integers of every length). L-08 to L-14 were found with it.
   this order is right too. No message.
 - **Evidence.** Emulator: found while measuring the assignments for
   `asfuzz.py` (2026-10-25); the value is the same in every run.
-- **This project.** Not reproduced: `mutos_as` evaluates the assignment in both
-  passes, so a symbol that is defined further down gives its value, and an
-  expression of an undefined or external symbol is refused with
-  `cannot evaluate the assignment` (`_b = _a+1`, `_d = _y-_x`, `_e = .+2` and
-  the kinds of values the original gives - absolute, text, data, bss - work).
+- **This project.** Reproduced since step AS. Until then `mutos_as`
+  evaluated the assignment in both passes.
 - **Fix idea.** Evaluate a plain symbol on the right in the second pass like
   any other expression.
 
@@ -1837,8 +1876,10 @@ integers of every length). L-08 to L-14 were found with it.
   this would be a signal (a `SIGFPE`) and no output.
 - **Evidence.** Emulator: found by the expression probes of `asfuzz.py`
   (2026-10-25); the two addresses are in the routines of `/` and `^`.
-- **This project.** Not reproduced: `mutos_as` prints
-  `division by zero in an expression (the original crashes)` and exits with 1.
+- **This project.** Refused since step AS: `mutos_as` stops in `eval()`
+  (`src/mutos_as/as2.c`) where the original's `idiv` faults, with exit
+  status 2; until then it printed `division by zero in an expression (the
+  original crashes)` and exited with 1.
 - **Fix idea.** Test the divisor before the `idiv`.
 
 ### AS-10 `(bp)` with an immediate gets a stale displacement byte
@@ -1857,15 +1898,20 @@ integers of every length). L-08 to L-14 were found with it.
   - right again after a `nop`, after `sub 10(bx),#3` (a displacement and an
     immediate in one instruction), after `mov ax,(bp)`; and `mov (bp),ax`,
     `sub (bp),ax`, `inc (bp)`, `(bp)(si)` are right wherever they stand.
-  No message. Which statements arm it was not worked out; it is some state that an
-  instruction with a displacement in its second operand, or a `(bp)` with an
-  immediate, leaves and the next `(bp)` with an immediate takes for its own displacement.
+  No message.
+- **Why.** `mkmodrm()` (text 2d44) gives `(bp)` the displacement 0 by
+  writing 0 into the last value made, not into a value of its own. The
+  pool of values starts again with every statement, so in `sub (bp),#16.`
+  the last value made is the first slot of the statement before - if it
+  made one -, and the immediate `#16.`, the first value of this statement,
+  is made in that slot: the displacement is the immediate. Before any
+  value of the file the pointer is 0 (AS-06).
 - **Evidence.** Emulator: found by `asfuzz.py --gen insn` (2026-10-25: `lds`,
   `xorb (bp),*189.`, `sub (bp),#16.` after a `call @*/a(bx)`), reduced by hand
   to the lines above.
-- **This project.** Not reproduced: `mutos_as` writes the 0. The compiler never
-  writes `(bp)` without a displacement (`*n.(bp)`), and the 1,284 compiled
-  programs of `asfuzz.py --gen cc` the original assembles give the same objects.
+- **This project.** Reproduced since step AS (`ascmp.py cases`, "(bp) after a
+  displacement"); until then `mutos_as` wrote the 0. The compiler never
+  writes `(bp)` without a displacement (`*n.(bp)`).
 - **Fix idea.** Clear the displacement when an operand has none.
 
 ### AS-11 A conditional branch to an indirect address writes `EA` for `FF`
@@ -1881,10 +1927,8 @@ integers of every length). L-08 to L-14 were found with it.
   ModRM byte and the bytes after it for an offset and a segment.
 - **Evidence.** Emulator: `asfuzz.py --gen insn` (2026-10-25: `ble @cx`,
   `bgt @*1000.(bx)`, `blo @cx`, `bhis @bx`), then by hand over the branch words.
-- **This project.** Not reproduced, and not offered: `mutos_as` refuses a
-  conditional branch to an indirect operand (`ascmp_cases.txt` and the output of
-  `asfuzz.py` list them as `PORT-REJECTS`). Nothing in the corpus or in the
-  compiler's output has one.
+- **This project.** Reproduced since step AS; until then `mutos_as` refused
+  the form. Nothing in the corpus or in the compiler's output has one.
 - **Fix idea.** Use the `jmp` encoder's `FF /4` for the indirect forms.
 
 ### AS-12 `jmpi X` and `calli X` are seven bytes
@@ -1901,10 +1945,8 @@ integers of every length). L-08 to L-14 were found with it.
 - **Evidence.** Emulator: `asfuzz.py --gen prog` (2026-10-25, `jmpi L2`), then by hand
   with a `nop` after the instruction to see where the next one starts;
   `ascmp_cases.txt` pins `jmpi of an address` and `calli of an address`.
-- **This project.** Not reproduced, and not offered: `mutos_as` refuses `jmpi`/`calli`
-  of a plain address (the `@` forms, which are `FF /5` and `FF /3`, and the register
-  forms are done and the same as the original's). Nothing in the corpus or in the
-  compiler's output has the form.
+- **This project.** Reproduced since step AS; until then `mutos_as` refused
+  the form. Nothing in the corpus or in the compiler's output has it.
 - **Fix idea.** If the form is ever wanted: emit `EA`/`9A`, the offset and a
   segment word of 0 (five bytes), and keep the relocation on the offset.
 
@@ -1926,14 +1968,15 @@ integers of every length). L-08 to L-14 were found with it.
   `ascmp_cases.txt` pins `comment line of 128 characters` and `statement and comment of
   128 characters`. (An earlier note in this project's records said that a comment
   could be of any length; that was tried with tails that read as nothing.)
-- **This project.** Not reproduced: `mutos_as` reads the whole line and a comment is a
-  comment. Nothing in the corpus (no line of the kernel sources, `libc_recon` or the
-  compiler's output has more than 127 characters) has the problem, so the objects
-  agree; a hand-written source with a long comment line is assembled differently by the
-  two tools - or refused by the original.
-- **Fix idea.** Cut the lines at 127 characters in the reader, before the lexer, and
-  warn about the cut; the 64-token limit of an operand in `mutos_as` is then no longer
-  the lower of the two limits.
+- **Why.** `getch()` (text 3fa0) reads the source with `fgets()` into a
+  buffer of 128 characters (data 6e48): a longer line comes in pieces, and
+  each piece is a line to the lexer.
+- **This project.** Reproduced since step AS; until then `mutos_as` read the
+  whole line. Nothing in the corpus (no line of the kernel sources,
+  `libc_recon` or the compiler's output has more than 127 characters) has
+  the problem.
+- **Fix idea.** Read the rest of a long line and report it (or skip a
+  comment's rest).
 
 ### AS-14 Bytes of 0200 and up in code
 
@@ -1951,11 +1994,78 @@ integers of every length). L-08 to L-14 were found with it.
   accepted), then by hand over the 128 values. `ascmp_cases.txt` pins `byte 0200`,
   `byte 0247` and `byte 0351`. The mechanism was not analysed; a character
   table indexed with a signed `char` would explain a value-dependent result.
-- **This project.** Not reproduced: `mutos_as` refuses the byte in code with a message
-  (`unexpected token at start of statement`). Nothing in the corpus has one.
-- **Fix idea.** If the original's behaviour were wanted, the cause would have to be
-  found in the disassembly first (`tests/realbin/` has the `as` image; no `asdis.py`
-  exists yet).
+- **Why.** `yylex()` (text 3a1c) classes a character by its low seven
+  bits (`cclass[c & 0177]`, data 4e8a), so a byte of 0200 or more is
+  taken for the character 0200 below it, while the reading of a name or a
+  number goes on with the signed `char` - in `ctype[]` (data 6ad7), below
+  the table, and in the name's hash, which a negative character makes
+  negative (AS-15). `0351` alone is the name of one character whose hash
+  is -23: its bucket is `nsym` (data 604e), the count of symbols, two
+  words below the table; the new symbol's address becomes the count, and
+  appending the symbol to the list writes through `symtail`, still 0,
+  into word 8 - crt0's far pointer, through which the system calls go.
+- **This project.** Reproduced since step AS but for `0351`, which is
+  refused at the first system call through the far pointer written over
+  (`src/mutos_as/aslib.c`); until then `mutos_as` refused every such byte
+  in code. Nothing in the corpus has one.
+- **Fix idea.** Class the upper half as an error (and AS-15's fix).
+
+### AS-15 A name with a negative hash sum is hashed below the table
+
+- **Symptom.** A long name - `di` and forty `x`, `n0` and thirty `y` -
+  is looked up and entered in a chain that is not the hash table's:
+  the bucket is a word below it, part of the data. What that word holds is
+  taken for the first symbol of the chain (a symbol whose name is compared,
+  whose next pointer is followed), and the new symbol's address is
+  written over the word. No message; the objects come out right where the
+  word is 0 or leads to memory that does not compare equal.
+- **Why.** `lookup()` (text 4138) sums each signed character times its
+  place in an `int`, which wraps for a long name, and takes the sum `%
+  419` - negative for a negative sum, so `hashtab[h]` (data 607c) with `h`
+  from -418 to -1 is one of the 418 words before the table. Some of them
+  point below the original's deepest frame, where the segment holds
+  zeros: an empty name, a next pointer of 0.
+- **Evidence.** Emulator: `asfuzz.py --mutate` (2026-12-02, the port of
+  `as`: names of 42 characters made by the mutator); `ascmp.py cases`
+  ("a name hashed below the table", "names hashed below the table").
+- **This project.** Reproduced: the port hashes as the original does and
+  writes the word; the segment between the break and the port's own data
+  below its frames is zero, as the original's (its stack goes 0x2b6 bytes
+  below the argument words at most, `src/mutos_as/aslib.c`). Nothing in
+  the corpus has a name that long.
+- **Fix idea.** Hash with an `unsigned` sum.
+
+### AS-16 An empty character constant takes a byte of the stack
+
+- **Symptom.** `.word ''` assembles without a message; the value is a
+  byte the stack holds.
+- **Why.** `yylex()` (text 3a1c) reads a character constant into a
+  buffer of two bytes on its stack and makes its value from the first one
+  - for `''`, a byte no character was written to, which the calls before
+  left there.
+- **Evidence.** Code reading (the port, step AS, 2026-12-02); `ascmp.py
+  cases` ("character constant, empty") pins the refusal.
+- **This project.** Refused: `mutos_as` does not model the stack's
+  leftovers.
+- **Fix idea.** Report an empty character constant.
+
+### AS-17 After an error in an expression pass 2 writes a stale type
+
+- **Symptom.** A sum or difference that is "Illegal relocatable
+  expression" in pass 2 (two relocatable operands of a sum, a difference
+  of two segments) still gets its bytes written into the object the
+  original leaves behind (with exit status 2), relocated by the type of
+  the expression evaluated before it - or, before the first, by `6752`,
+  a return address of `chkstk`'s far call that the stack held where
+  `pass2()`'s locals are (with `1000`, the code segment, for the value).
+- **Why.** `eval()` (text 3640) writes the value and jumps to the error
+  without writing the type: `pass2()`'s local keeps what it held.
+- **Evidence.** Code reading (the port, step AS, 2026-12-02); the objects
+  of such cases compared with the original's under the emulator.
+- **This project.** Reproduced (`src/mutos_as/as2.c`, `pass2()`: the two
+  words set as the stack held them).
+- **Fix idea.** Set the type to absolute with the error (or write no
+  object after an error).
 
 ## `c0`
 

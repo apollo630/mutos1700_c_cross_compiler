@@ -36,7 +36,7 @@ sandboxes without SSH keys configured, e.g. `git clone https://github.com/apollo
   `/src/mutos_ld/ldrules/`, (since 2026-11-11) `/src/mutos_as/asrules/` and (since
   2026-11-14, step V1) `/src/mutos_cc/c2rules/` - one file
   per rule of the corrected mode or of `-1`, each reached through one hook line in the
-  ported code (`c1port/`, `ld.c`, `assemble.c`, `c2port/`), and a file of what the rules share
+  ported code (`c1port/`, `ld.c`, `aslib.c`, `c2port/`), and a file of what the rules share
   (`c1rules.c`: the mode, `-1`, the rule log with its output ranges; `ldrules.c`,
   `asrules.c`: the mode; `c2rules.c`: the rule log of `c2`, by node and by
   function). Taking a rule out is deleting its file, its hook and
@@ -427,15 +427,12 @@ You act as an expert systems programmer, compiler architect, and operating syste
 1. **K&R Compatibility**: The C compiler frontend/backend must be 100% K&R compatible.
 2. **Binary Format**: The object file and executable format must use the original MUTOS 1700 `a.out` layout.
 3. **CLI Interface**: `mutos_cc`, `mutos_as`, `mutos_cpp`, and `mutos_ld` - and every port of Milestone 6 - must support identical command-line arguments and switches as their Unix V7 counterparts - in practice as the original MUTOS 1700 binaries, which the ports reproduce (decided 2026-10-20). Where the originals look for files by absolute path, the tools look under `$MUTOS_ROOT` instead (`docs/TOOLCHAIN_PLAN.md`, decision 2); that adds no option. The decided extensions: `ld`'s `-r`/`-d`, `as`'s and `cc`'s `-1` (80186/V30), and since 2026-11-08 `-F`/`-H` in `cc`, `as` and `ld` (the corrected mode, `docs/RULES.md`); without them every tool does what the original does.
-   * **Known, deliberate exception**: `mutos_as` does **not** implement `as.1`'s `-L`
-     switch (control over whether compiler-internal `L`-prefixed labels appear in the
-     written symbol table). Every real hardware-linked golden `.o` this project
-     validates against includes those labels unconditionally, with no flag involved in
-     how they were produced — implementing `-L`'s documented default (excluded) broke
-     byte-for-byte golden parity. Matching the golden files takes priority over literal
-     switch-for-switch parity with `as.1` here; `-o`/`-W` and everything else are
-     unaffected. Do not "fix" this without re-breaking golden parity — see
-     `src/mutos_as/assemble.c`'s `-L` comment and `STATUS.md`.
+   * **Ended 2026-12-02 - `mutos_as`'s `-L` exception**: `mutos_as` is the port of the
+     original `as` since step AS (`docs/TOOLCHAIN_PLAN.md`), and takes the options as
+     the original does: `-e`, `-g`, `-C`, `-l`, and "Unknown option L ignored" for
+     `as.1`'s `-L` (and for `-W`, `-D`, `-T`), besides the extensions `-1`, `-F`, `-H`.
+     The record of the exception, which the re-implementation had (it did not
+     implement `-L`, since every real golden `.o` holds the `L` labels):
      **Real-hardware finding (2026-09-28), settles one part of the open question**:
      the real MUTOS 1700 `as` binary does not implement `-L` at all —
      `as -L -o v30ide.oL v30ide.s` prints `Unknown option L ignored` and proceeds —
@@ -458,10 +455,10 @@ You act as an expert systems programmer, compiler architect, and operating syste
      defined, non-global symbol that starts with a capital `L` out of the symbol table
      (the compiler's `L<number>` labels), and `mutos_as -C` does the same now - which
      is what `mutos_cc` has been passing all along; `-g` has no effect in the original
-     either. `-e` (externals only) and `-l` (a listing `x.L`) are **not**
-     implemented in `mutos_as` - measured differences, see `STATUS.md`. The 80186/V30
-     opcodes - an extension the original lacks - are behind the switch `-1` now
-     (without it `mutos_as` refuses them, as the original does).
+     either. `-e` (externals only) and `-l` (a listing `x.L`) were **not**
+     implemented in the re-implementation; the port has them (2026-12-02). The
+     80186/V30 instructions - an extension the original lacks - are behind the switch
+     `-1` (without it `mutos_as` does what the original does with them).
    * **Ended 2026-10-22 - `mutos_cpp`'s `# N "file"` lines**: until then `mutos_cpp`
      (a re-implementation) never wrote them, regardless of `-P`, since every real
      `.i` golden was made with `-P`. The original `cc` runs `cpp` *without* `-P` for

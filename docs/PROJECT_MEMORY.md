@@ -71,10 +71,14 @@ Guideline 11).
 | 2026-12-01 | `as` is ported from its binary (Claude's recommendation, option B of three: not `mutos_as` made like the original for `.comm` alone, nor that first and the port later), in a step of its own after F4 and before F5; every 80186/V30 feature of `mutos_as` is kept - `-1` with its words and refusals, the report of `-1` - and so are `-F`/`-H` and L-05. The `.comm` difference goes with the port; `mutos_as` is not changed for it before. | `docs/TOOLCHAIN_PLAN.md`, decision 9 and step AS |
 
 Still the owner's to decide (`docs/TOOLCHAIN_PLAN.md`, sections 3, 6 and 7,
-and `STATUS.md`, "Next up"): which of the original `as`'s bugs the corrected
-mode corrects once it is ported (as F4 for `c1`); `make install`; the manual
-pages. (The port of `as` and the `.comm` difference were decided on
-2026-12-01, the table above.)
+and `STATUS.md`, "Next up" and "Step AS"): which of the original `as`'s bugs
+(AS-01 to AS-17) the corrected mode corrects (as F4 for `c1`); whether the
+port's `-1` behaviour stays as delivered - the eight 8086 spellings (`inb`,
+`outb`, `movsw`, `scas`, `scasb`, `repe`, `repne`, `bloss`) only with `-1`, the
+original's error text and exit status 2 for a byte constant out of range, a
+shift's count from a symbol (before: its value; after: `C1` with the count of
+pass 2); `make install`; the manual pages. (The port of `as` and the `.comm`
+difference were decided on 2026-12-01, the table above.)
 
 ## The owner's setup
 
@@ -123,7 +127,7 @@ pages. (The port of `as` and the `.comm` difference were decided on
 ## Milestones of note
 
 - 2026-11-02: steps 0 to 9 of `docs/TOOLCHAIN_PLAN.md` done - every tool but `as`
-  is a port of its original.
+  is a port of its original (`as` too since 2026-12-02, step AS).
 - 2026-11-07: the MUTOS kernel, built on the owner's machine with its original,
   unchanged makefile through the cross toolchain, is the original kernel byte for
   byte (`docs/KERNEL_BUILD.md`; `STATUS.md`, "The MUTOS kernel, built with the
@@ -313,3 +317,14 @@ pages. (The port of `as` and the `.comm` difference were decided on
   the call, the rule making `cbranch()`'s call so that the port stays the
   original's. Real code in the tree meets none of the four. Group B done, F4
   done; next the port of `as` (step AS), then F5.
+- 2026-12-02, step AS (patch 20, against `95362c2`): `as` ported from its binary
+  (`src/mutos_as/README.md`; `STATUS.md`, "Step AS") - `as1.c`, `as2.c`, `as3.c`,
+  `aslib.c` on an image of its data segment, the parser's tables the binary's,
+  `-1`'s tables from `tests/realbin/asgram.py` (proved to give the binary's for
+  the original grammar); `-1` moved to `src/mutos_as/v30/` (a language extension,
+  not a rule). Against the original: goldens 432/432, cases 198 of 202 (4
+  pinned: `-1`'s report and three refusals), the fuzzers without a difference
+  where the original finishes; against the re-implementation's `-1` output
+  (which booted): 488 compilations the same. Found AS-15 to AS-17; AS-03 (the
+  overflow message is `atof()`'s frame) reproduced. Next: the owner's choices
+  above, then F5.

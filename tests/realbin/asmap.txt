@@ -1,0 +1,194 @@
+# asmap.txt - a map of the real MUTOS 1700 as (mutos/mutos_bin/as.golden.base64.txt)
+#
+# The binary (0411, text 26944, data 27564 bytes with its BSS) is
+# stripped; it has no v7 counterpart - v7's as is the PDP-11's - so the
+# names are the port's (src/mutos_as/), found by the strings each function
+# passes, the calls it makes and its position: crt0, yyparse() (yacc's
+# skeleton, the grammar's actions inline), then as's own functions in
+# three groups - main() and the code (src/mutos_as/as2.c), the lexer and
+# the symbols (as3.c) -, then an old libc.a, compiled with chkstk in every
+# function (aslib.c re-enacts what as calls of it; the floating-point
+# runtime is fltconst.c's model). The libc.a functions that match
+# tests/mutos1700_libc's objects asdis.py names itself; the ones listed
+# below are those of the old libc.a that do not match (their code is
+# another version) and the ones the port re-enacts.
+# asdis.py reads this file; astables.py --strings prints the strings,
+# --optab the instruction table, --grammar the grammar the parser's tables
+# give.
+#
+# Format: "T <text offset> <name> <status> <port> [<note>]" for code,
+#         "D <data offset> <name> [<note>]" for data.
+# Status: new  - as's own (no v7 counterpart), compared instruction by
+#                instruction with the port
+#         libc - the old libc.a's, as far as the port re-enacts it
+# Port: the file of src/mutos_as/ the function is ported in, "-" for one
+#       the port does not need (the floating-point runtime: fltconst.c)
+#
+T 00b6 yyparse      new   as1.c    yacc's skeleton on tables in the data (astables.py --c); the grammar's actions inline (the port: action() in as1.c)
+T 2030 onintr       new   as2.c
+T 2056 onfpe        new   as2.c    error() with one argument: the second string is the interrupted SI's (AS-03)
+T 2072 main         new   as2.c    the options, pass 1 into the temporary file, pass 2, the error count
+T 239e emit_rr      new   as2.c
+T 241e emit_seg     new   as2.c
+T 2476 chkreg       new   as2.c
+T 24ce chkst        new   as2.c
+T 24f2 emit_modrm   new   as2.c
+T 2546 emit_byte    new   as2.c
+T 25b4 emit_vbyte   new   as2.c
+T 2664 emit_vword   new   as2.c
+T 2708 emit_rel     new   as2.c
+T 2812 emit_rel8    new   as2.c
+T 2910 do_string    new   as2.c
+T 298c do_escape    new   as2.c
+T 2abc do_float     new   as2.c    a buffer of 64; atof(); the double fstdp-ed, its last size bytes written (AS-06: chkstk)
+T 2b6a endstmt      new   as2.c
+T 2d44 mkmodrm      new   as2.c    an operand (bp): mod 01, the displacement byte from the value pool (AS-10; AS-06 zeroes crt0 word 2)
+T 2dd0 declare      new   as2.c
+T 2e30 setseg       new   as2.c
+T 2eb6 expr         new   as2.c
+T 2f54 deflabel     new   as2.c
+T 2f88 pass2        new   as2.c    the temporary file's records resolved; eval()'s results stale after an error (AS-17)
+T 356e symval       new   as2.c
+T 3640 eval         new   as2.c    idiv for / and ^ (AS-09)
+T 38b6 operand      new   as2.c
+T 3932 symout       new   as2.c
+T 3a1c yylex        new   as3.c    the classes of ctype[] at 6ad7 (a signed char indexes it, AS-14); an empty character constant (AS-16)
+T 3d3a decnum       new   as3.c
+T 3d82 hexnum       new   as3.c
+T 3de0 octnum       new   as3.c
+T 3e1e getname      new   as3.c
+T 3e80 lookdir      new   as3.c
+T 3eca lookop       new   as3.c    bisection over optab[] at 455c, 0x112 entries, three out of order (AS-05)
+T 3f28 lookreg      new   as3.c
+T 3f72 skipblank    new   as3.c
+T 3fa0 getch        new   as3.c    fgets() into line[128]: a longer line read in pieces (AS-13)
+T 4020 ungetch      new   as3.c
+T 403a yyerror      new   as3.c
+T 4078 error        new   as3.c
+T 40bc warning      new   as3.c
+T 4100 fatal        new   as3.c
+T 4138 lookup       new   as3.c    hash: the signed sum of char times place, % 419 - a negative sum indexes below the table (AS-15)
+T 4232 local        new   as3.c
+T 4288 fgets        libc  aslib.c
+T 42f0 fputs        libc  aslib.c
+T 4368 fseek        libc  aslib.c
+T 44b4 rewind       libc  aslib.c
+T 454e fwrite       libc  aslib.c
+T 45b2 fopen        libc  aslib.c
+T 468e atof         libc  aslib.c
+T 4b2c fprintf      libc  aslib.c
+T 4b5a getw         libc  aslib.c
+T 4bae putw         libc  aslib.c
+T 4bf8 _filbuf      libc  aslib.c
+T 4cb6 _doprnt      libc  aslib.c
+T 53b4 _flsbuf      libc  aslib.c
+T 54ce fflush       libc  aslib.c
+T 5568 fclose       libc  aslib.c
+T 55e8 _stbuf       libc  aslib.c
+T 5638 _ftbuf       libc  aslib.c
+T 566a _endopen     libc  aslib.c
+T 57ae exit         libc  aslib.c
+T 57b8 malloc       libc  aslib.c
+T 5d06 mktemp       libc  aslib.c
+T 5e60 strcmp       libc  aslib.c
+T 5e82 strcpy       libc  aslib.c
+T 5e9a strncpy      libc  aslib.c
+T 5ebe strlen       libc  aslib.c
+T 662e _sbrk        libc  aslib.c
+D 0938 yyexca     int yyexca[6]
+D 0944 yyact      int yyact[YYLAST]
+D 1190 yypact     int yypact[254]
+D 138c yypgo      int yypgo[22]
+D 13b8 yyr1       int yyr1[153]
+D 14ea yyr2       int yyr2[153]
+D 161c yychk      int yychk[254]
+D 1818 yydef      int yydef[254]
+D 1a14 yychar     int yychar
+D 1a16 yynerrs    int yynerrs
+D 1a18 yyerrflag  int yyerrflag
+D 089a g_shift    int[]: the shift group's ModRM bits
+D 08ac g_shifti   int[]: the same, for a count in CL
+D 0912 g_regno    char[]: a register's number
+D 0928 g_regsz    char[]: its size, 16 or 8
+D 2af4 c_regname  char *[]: the names
+D 2b48 c_regno    char[]: the numbers
+D 2b5e c_regsz    char[]: the sizes
+D 455c optab      struct { char *name; int tok, op, x; }
+D 4e10 regnames   char *regnames[21]: ax .. st, 0
+D 4e3a regtoks    int regtoks[21]
+D 4e8a cclass     char cclass[128]: a character's kind
+D 4f0a dirnames   char *dirnames[]: .text .., 0
+D 4f36 dirtoks    int dirtoks[]
+D 5614 s_end      ".end\n"
+D 6026 ixrm       char[8]: an index register's bits
+D 602e ixcomb     char[16]: their combination's r/m
+D 603e valptr     the value pool's next entry
+D 6040 mrmptr     the operand pool's next entry
+D 6042 tsize      the size of .text (pass 1)
+D 6044 dsize      .data
+D 6046 bsize      .bss
+D 6048 entry      the start address (.end)
+D 604a loc        the location counter
+D 604c lineno     the line number
+D 604e nsym       the number of symbols written
+D 6050 nlist      the listing's bytes of the statement
+D 6052 nins       the depth of .insrt
+D 6054 tmpname    char *: the temporary file's name
+D 6056 bol        char: at the start of a line
+D 6058 needline   char: the line is used up
+D 605a opnd       char: an operand is expected
+D 605c atend      char: .end or the end of the input
+D 605e strmode    char: .insrt's name is read
+D 6060 listing    char: -l (1), -nl (-1)
+D 6062 eflag      char: -e
+D 6064 cflag      char: -C
+D 6066 gflag      char: -g
+D 6068 nerr       int: the errors
+D 606a input      int: input is left
+D 606c dot        struct symbol ".": its type is the
+D 6070 dotval     its value: the location of the
+D 607c hashtab    struct symbol *hash[419]
+D 63c2 locals     the local labels' list
+D 6993 s_tmp      "/tmp/ASXXXXXX"
+D 69fa stdin      _iob[0]
+D 6a02 stdout     _iob[1]
+D 6a0a stderr     _iob[2]
+D 6a9a lastbuf    _lastbuf = &_iob[20]
+D 6a9c alloct     malloc()'s arena start
+D 6a9e allocp     its search pointer
+D 6ad4 s_slash    mktemp()'s failure, "/"
+D 6ad7 ctype      _ctype[] + 1
+D 6b84 curbrk     sbrk()'s break
+D 69f2 s_null     "(null)"
+D 6bac environ    crt0's environ
+D 6bae yylval     int yylval
+D 6bb0 yyval      int yyval
+D 6bb2 yyv        int yyv[YYMAXDEPTH]
+D 6cde tmpf       FILE *: the intermediate file
+D 6ce0 insptr     char *: into insname
+D 6ce2 insname    char insname[128]
+D 6d62 delim      char: .insrt's delimiter
+D 6d64 inf        FILE *: the input
+D 6d66 insstk     FILE *insstk[10]
+D 6d7a immed      struct value *: the immediate
+D 6d7c wbit       int: the w bit (and more)
+D 6d7e immkind    char: 8 '*', 0x10 '#', 0
+D 6d80 bmod       a branch's operand's mod
+D 6d82 bskip      the bytes the branch skips
+D 6d84 valpool    struct value valpool[20]
+D 6dd4 lastval    the last value made
+D 6dd6 listf      FILE *: the listing (stdout)
+D 6dd8 pass       char: 1, 2
+D 6dda lbytes     char lbytes[100]: the listing's
+D 6e3e lp         char *: into line
+D 6e40 mrmpool    struct modrm mrmpool[2]
+D 6e48 line       char line[128]
+D 6ec8 symhead    the symbols written, a list
+D 6eca symtail
+D 6ecc name       char name[128]
+D 6f4c sobuf      char _sobuf[512]
+D 714c errno      int errno
+D 7358 smallbuf   char smallbuf[20] (unbuffered reads)
+D 7402 allocs     malloc()'s first word
+D 7404 allocx     the word realloc() would need
+D 7406 mtemp      malloc()'s static temp
