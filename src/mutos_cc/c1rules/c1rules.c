@@ -1,7 +1,8 @@
 /*
  * c1rules.c - what mutos_c1's rules share (c1rules.h): the mode, -1, the
  * rule log's entries, which wait for the end of the operation they were
- * met in, and the attempts of C1-09.
+ * met in, the attempts of C1-09 and the pinned addresses of C1-11 and
+ * C1-21.
  */
 #define _POSIX_C_SOURCE 200809L	/* fileno(), ftruncate() */
 
@@ -194,6 +195,29 @@ c1_seqnc(struct tnode *e, struct tnode *rest)
 	return t;
 }
 
+/*
+ * A copy of the tree, every node its own (C1-11: a bit-field's word read
+ * and written by two trees, which optim() and the code generator each
+ * rewrite in place).
+ */
+struct tnode *
+c1_copy(struct tnode *t)
+{
+	struct tnode *c;
+
+	if (t == 0)
+		return 0;
+	c = getblk(sizeof(*c));
+	*c = *t;
+	if (t->op >= 0 && t->op <= FSTAR && (opdope[t->op] & LEAF) == 0) {
+		/* a unary node's tr2 is 0 but FSEL's: its (width, shift) */
+		c->tr1 = c1_copy(t->tr1);
+		c->tr2 = c1_copy(t->tr2);
+	} else
+		c->tr1 = c->tr2 = 0;
+	return c;
+}
+
 /* ---- attempts (C1-09) ------------------------------------------------ */
 
 static	struct c1_attempt *attempt;	/* the innermost one */
@@ -258,6 +282,7 @@ c1_attempt_begin(struct c1_attempt *a, struct tnode *tree)
 	a->xop = xop;
 	a->xzero = xzero;
 	a->totspace = totspace;
+	a->nreg = nreg;
 	a->node = 0;
 	a->was = 0;
 	a->nnodes = 0;
@@ -290,6 +315,7 @@ c1_attempt_undo(struct c1_attempt *a)
 	xop = a->xop;
 	xzero = a->xzero;
 	totspace = a->totspace;
+	nreg = a->nreg;
 	for (i = 0; i < a->nnodes; i++)
 		*a->node[i] = a->was[i];
 	attempt = a;
@@ -356,4 +382,128 @@ c1_release(void)
 	if (nheld)
 		fwrite(held, 1, nheld, stderr);
 	nheld = 0;
+}
+
+/* ---- pinned addresses (C1-11, C1-21) --------------------------------- */
+
+/* the register of a pin's names until c1_pin() gives them one: none */
+#define	PINREG	8
+
+/* whether the tree names register r: a register variable, a base */
+static int
+refers(struct tnode *t, int r)
+{
+	if (t == 0 || t->op < 0 || t->op > FSTAR)
+		return 0;
+	if (t->op == NAME)
+		return (t->class == REG && t->nloc == r)
+		    || ((t->class == OFFS || t->class == XOFFS
+		      || t->class == SOFFS) && t->regno == r);
+	if ((opdope[t->op] & LEAF) != 0)
+		return 0;
+	if ((opdope[t->op] & BINARY) != 0 && refers(t->tr2, r))
+		return 1;
+	return refers(t->tr1, r);
+}
+
+/* whether t is a pin: SEQNC(ASSIGN(P, a), body), P a pin's name */
+static int
+ispin(struct tnode *t)
+{
+	return t != 0 && t->op == SEQNC && t->tr1 != 0 && t->tr1->op == ASSIGN
+	    && t->tr1->tr1 != 0 && t->tr1->tr1->op == NAME
+	    && t->tr1->tr1->class == REG && t->tr1->tr1->nloc == PINREG;
+}
+
+/* the names of the pin: register r (a pin inside keeps its own) */
+static void
+setpin(struct tnode *t, int r, struct tnode *self)
+{
+	if (t == 0 || t->op < 0 || t->op > FSTAR || (t != self && ispin(t)))
+		return;
+	if (t->op == NAME) {
+		if (t->class == REG && t->nloc == PINREG)
+			t->nloc = (int16_t)r;
+		return;
+	}
+	if ((opdope[t->op] & LEAF) != 0)
+		return;
+	if ((opdope[t->op] & BINARY) != 0)
+		setpin(t->tr2, r, self);
+	setpin(t->tr1, r, self);
+}
+
+struct tnode *
+c1_pinname(int type)
+{
+	struct tnode *p = getblk(sizeof(*p));
+
+	p->op = NAME;
+	p->type = (int16_t)type;
+	p->class = REG;
+	p->nloc = PINREG;
+	return p;
+}
+
+int
+c1_pinnable(struct tnode *t)
+{
+	return !refers(t, DI) || !refers(t, SI);
+}
+
+struct tnode *
+c1_pinned(struct tnode *p, struct tnode *a, struct tnode *body)
+{
+	return c1_seqnc(optim(tnode(ASSIGN, p->type, p, a)), body);
+}
+
+int
+c1_pin(struct tnode *tree, struct table *table, int reg, int *rp)
+{
+	struct tnode *set;
+	struct table *t;
+	int r, ireg, push, res, ns;
+	int16_t onreg, fd;
+
+	if (!ispin(tree))
+		return 0;
+	if (refers(tree, DI)) {
+		if (refers(tree, SI) || reg > SI)
+			c1trap("no register to keep a bit-field's address in "
+			    "(C1-11, C1-21: the rule makes sure there is one)");
+		r = SI;
+	} else
+		r = DI;
+	if (tree->type == LONG || isfloat(tree))
+		c1trap("a pin's value is not a word (C1-11, C1-21)");
+	push = r != reg;
+	ireg = push ? reg : reg - 1;
+	set = tree->tr1;
+	setpin(tree, r, tree);
+	tree->tr2 = optim(tree->tr2);
+	onreg = nreg;
+	if (nreg > r - 1)
+		nreg = (int16_t)(r - 1);
+	if (push) {
+		printf("push\t%s\n", regname[r]);
+		nstack++;
+	}
+	ns = nstack;
+	fd = fpdepth;
+	rcexpr(set, efftab, ireg);
+	nstack = (int16_t)ns;
+	fpdepth = fd;
+	t = table == sptab ? regtab : table;
+	res = rcexpr(tree->tr2, t, ireg);
+	nreg = onreg;
+	if (push) {
+		printf("pop\t%s\n", regname[r]);
+		nstack--;
+	}
+	if (table == sptab) {
+		printf("push\t%s\n", rname(res));
+		nstack++;
+	}
+	*rp = res;
+	return 1;
 }

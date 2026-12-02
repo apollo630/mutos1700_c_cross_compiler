@@ -89,6 +89,7 @@ struct c1_attempt {
 	int16_t		isn, nstack, nfloat, fpdepth, fpkeep, nerror;
 	int16_t		xlab1, xlab2, xop, xzero;
 	int32_t		totspace;
+	int16_t		nreg;		/* lowered while a pin is on (C1-11) */
 	struct tnode	**node;		/* the nodes at the start */
 	struct tnode	*was;		/* and what they held */
 	int		nnodes;
@@ -113,6 +114,41 @@ int	c1_hold(const char *kind, const char *s, va_list ap);
 /* writes the held messages to stderr (c1trap() before it stops c1) */
 void	c1_release(void);
 
+/* ---- pinned addresses (C1-11, C1-21) --------------------------------- */
+
+/*
+ * A pin: an address computed once and kept in a register while a tree
+ * uses it more than once - C1-11 and C1-21 read and write a bit-field's
+ * word whose address has a side effect (p++->f *= 2, p++->f += 2), and c1
+ * has no other place for a value than a register. A rule builds, in optim(),
+ * SEQNC(ASSIGN(P, a), body), P a pin's name: a register name (class REG)
+ * whose register, 8, is none; the body uses the address as other names
+ * of the pin (c1_pinname() each). The register is chosen when the tree
+ * is compiled - rcexpr()'s SEQNC case calls c1_pin(): SI or DI, one the
+ * tree does not name (DI if it can), saved by a push and restored by a
+ * pop unless it is rcexpr()'s own free register; the pin's names become
+ * that register (STAR of it then an OFFS name, as of a register
+ * variable), "r = a" is compiled, then the body, with the registers
+ * below r and nreg lowered below r meanwhile - C1-09's attempts, which
+ * go up to nreg, leave r alone; an attempt's undo puts nreg back. A
+ * name of the pin that reached the output unchanged would be register 8,
+ * which rname() refuses.
+ */
+/* a name of a pin: a register name of the type, its register none yet */
+struct	tnode *c1_pinname(int type);
+/*
+ * whether the tree leaves a register for a pin - SI or DI, not named in
+ * it (a register variable); a rule builds a pin only then
+ */
+int	c1_pinnable(struct tnode *t);
+/* the pin: SEQNC(ASSIGN(p, a), body), its operands optimized */
+struct	tnode *c1_pinned(struct tnode *p, struct tnode *a, struct tnode *body);
+/*
+ * rcexpr()'s SEQNC tree, table and register (decoded): 1 when the tree
+ * is a pin and has been compiled, the register of its value in *rp
+ */
+int	c1_pin(struct tnode *tree, struct table *table, int reg, int *rp);
+
 /* ---- the rules (docs/RULES.md) --------------------------------------- */
 
 /* what more than one rule uses (c1rules.c) */
@@ -120,6 +156,8 @@ void	c1_release(void);
 int	c1_sideeffect(struct tnode *t);
 /* (e, rest): a comma (SEQNC) node with optim()'s degree */
 struct	tnode *c1_seqnc(struct tnode *e, struct tnode *rest);
+/* a copy of the tree, every node its own */
+struct	tnode *c1_copy(struct tnode *t);
 
 /* C1-01: cexpr()'s template, once matched (c10.c) - returns the template */
 char	*rule_c1_01(struct tnode *tree, struct table *table, char *tabstring);
@@ -127,6 +165,11 @@ char	*rule_c1_01(struct tnode *tree, struct table *table, char *tabstring);
 struct	tnode *rule_c1_02(struct tnode *zero, int op, struct tnode **ops, int n);
 /* C1-03: delay() before the tree without its postfix ++/-- (c10.c) */
 void	rule_c1_03(struct tnode *incdec);
+/*
+ * C1-11: optim()'s tree whose left operand is a bit-field, before
+ * lvfield() (c12.c) - the tree to return instead, or 0
+ */
+struct	tnode *rule_c1_11(struct tnode *t);
 /*
  * C1-05: sreorder()'s hoist (c10.c) - compiles the hoisted assignment
  * operator for its effect, as rcexpr(p, efftab, reg) does
@@ -165,6 +208,26 @@ struct	tnode *rule_c1_16(struct tnode *t, int op);
  * template
  */
 char	*rule_c1_17(struct tnode *tree, char *tabstring);
+/*
+ * C1-21: lvfield()'s operator on a field's word, t, and the field's
+ * (width, shift), ws (c12.c) - the tree to return instead, or 0
+ */
+struct	tnode *rule_c1_21(struct tnode *t, struct tnode *ws);
+/*
+ * C1-22: cexpr()'s tree and template, once matched (c10.c) - returns the
+ * template
+ */
+char	*rule_c1_22(struct tnode *tree, char *tabstring);
+/*
+ * C1-23: lvfield()'s operator on a field's word, t, and the field's
+ * (width, shift), ws (c12.c)
+ */
+void	rule_c1_23(struct tnode *t, struct tnode *ws);
+/*
+ * C1-24: cexpr()'s tree and template, once matched (c10.c) - returns the
+ * template
+ */
+char	*rule_c1_24(struct tnode *tree, char *tabstring);
 /*
  * C1-19: rcexpr()'s byte count of a call's arguments, its floating value
  * pushed (c10.c) - returns the register rcexpr() returns

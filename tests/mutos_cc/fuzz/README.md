@@ -44,7 +44,8 @@ directly, on random programs:
   arithmetic result, where `c1_gen.c` always compared first). Anything
   outside its subset - a libc or indirect call, a branch on a flag the
   8086 leaves undefined (OF after a shift by more than 1, anything after
-  `imul`, `idiv` or a call), an `adc`/`sbb` not right after the
+  `imul`, `idiv`, `div` - the unsigned division, since 2026-12-01 for the
+  bit-fields of C1-11 - or a call), an `adc`/`sbb` not right after the
   `add`/`sub` whose carry it takes - stops it with an error, never a
   guess.
 

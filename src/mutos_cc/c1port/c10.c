@@ -338,6 +338,9 @@ again:
 	 * sequential execution
 	 */
 	case SEQNC:
+		/* EXTENSION: a pinned address (C1-11, c1rules.h) */
+		if (c1_pin(tree, table, reg, &r))
+			return r;
 		r = nstack;
 		fd = fpdepth;
 		rcexpr(tree->tr1, efftab, reg);
@@ -646,6 +649,8 @@ cexpr(struct tnode *atree, struct table *table, int areg)
 	string = rule_c1_06(string);	/* EXTENSION: C1-06, docs/RULES.md */
 	string = rule_c1_01(tree, table, string);	/* EXTENSION: C1-01, docs/RULES.md */
 	string = rule_c1_17(tree, string);	/* EXTENSION: C1-17, docs/RULES.md */
+	string = rule_c1_22(tree, string);	/* EXTENSION: C1-22, docs/RULES.md */
+	string = rule_c1_24(tree, string);	/* EXTENSION: C1-24, docs/RULES.md */
 	string = rule_v30_shift(tree, string);	/* EXTENSION: V30-SHIFT, docs/RULES.md */
 	string = rule_v30_imul(tree, string);	/* EXTENSION: V30-IMUL, docs/RULES.md */
 	p1 = tree->tr1;

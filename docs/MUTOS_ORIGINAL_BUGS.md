@@ -40,7 +40,7 @@ output depends on state that is not modelled; "linked unchanged" (a
 routine of `libc.a` that no tool of the project re-enacts) that every
 program linked with `libc.a` gets the original routine, bug and all.
 
-Last updated: 2026-12-01.
+Last updated: 2026-12-02.
 
 ## Overview
 
@@ -56,7 +56,7 @@ Last updated: 2026-12-01.
 | C1-08 | `c1` | `longrel()` stores a label in the saved `xzero`; `xlongrel()` then reads past `lrtab[]` | code reading, fuzzing | refused |
 | C1-09 | `c1` | register "after" AX: `regname[-1]` prints 118 bytes of `_ctype_` as a register name | golden, emulator | refused; corrected in the corrected mode (`-F`) |
 | C1-10 | `c1` | the SIGFPE handler is not re-armed: a second floating overflow kills `c1` | emulator | reproduced |
-| C1-11 | `c1` | bit-field `*=`, `/=`, `%=`, `<<=`, `>>=` rejected | emulator | reproduced |
+| C1-11 | `c1` | bit-field `*=`, `/=`, `%=`, `<<=`, `>>=` rejected | emulator | reproduced; corrected in the corrected mode (`-F`) |
 | C1-12 | `c1` | a relation of two constants, one a long constant cast to int (or a product or AND with 0): "C error: const", the relation replaced by its left constant | emulator, fuzzing | reproduced |
 | C1-13 | `c1` | a relation of two long constants: `cmp` of two immediates, which `as` rejects | emulator, fuzzing | reproduced |
 | C1-14 | `c1` | a relation compared with 0 by `<` or `>=` folds to 0 or 1 and drops the relation's side effects | emulator, fuzzing | reproduced; corrected in the corrected mode (`-F`) |
@@ -66,6 +66,10 @@ Last updated: 2026-12-01.
 | C1-18 | `c1` | a long `*=`, `/=`, `%=` on an element of an external array with a computed index (`a[i] *= x`): "No code table for op: &", a call without its first argument | emulator, fuzzing | reproduced |
 | C1-19 | `c1` | a call's floating value pushed: `rcexpr()` returns the arguments' byte count as its register - `c ? f(x) : e` as an argument compiles `e` with SI, a register variable's, or with register 8 | emulator, fuzzing | reproduced (register 8: refused); corrected in the corrected mode (`-F`) |
 | C1-20 | `c1` | `0 <= (a > b)`, `0 > r`, `0 < r`, `0 >= r`: a relation compared with 0 from the left is folded by the operator before the operands were swapped | emulator, fuzzing | reproduced; corrected in the corrected mode (`-F`) |
+| C1-21 | `c1` | a bit-field's `+=`, `-=`, `++`, `--` work on the whole word: where the field wraps, the carry or borrow goes on into the bits above it (`s.b = 31; s.b += 1` adds 1 to the next field) | emulator | reproduced; corrected in the corrected mode (`-F`) |
+| C1-22 | `c1` | a value assigned to a bit-field through a computed address, the value used (`x = (t[i].f = y)`): the row pops the value into BX, the address's register, and or-s it into the word at the value's own address | emulator | reproduced; corrected in the corrected mode (`-F`) |
+| C1-23 | `c1` | a bit-field's `&=` ands the whole word with the value shifted into place: every other field of the word is cleared (`s.a &= 6` is `and _s,*6.`) | emulator | reproduced; corrected in the corrected mode (`-F`) |
+| C1-24 | `c1` | `+=`, `&=`, `\|=`, `^=` by a constant and `-=` by a constant or a name through a computed address, the value used (`y = (*p += 1)`, `y = (a[i] -= x)`): the row never computes the address - the operation goes through whatever its register holds | emulator | reproduced; corrected in the corrected mode (`-F`) |
 | L-01 | `libc.a` `itod`, `itof` | int to double writes the low mantissa byte into bytes 1 and 3: `1001` becomes `1001.0000152...` - at run time too, `itof` being the same routine | emulator | modelled (`c1`); corrected in the copy (`-F`) |
 | L-02 | `libc.a` `ltof` | `ltof(0)` leaves six bytes of the slot's last value (no value changes) | code reading, emulator | refused (`c1`); not corrected in the copy |
 | L-03 | `libc.a` `dtoi`, `ftoi` | from 2\*\*15 compares with the word at address 8000 (an immediate was meant): `(int)-32768.0` raises SIGFPE | emulator | refused (`c1`); corrected in the copy (`-F`) |
@@ -621,13 +625,42 @@ Last updated: 2026-12-01.
 - **Symptom.** For a bit-field `s.f` (signed or unsigned), `s.f *= x`
   and `s.f <<= x` give "Unimplemented field operator" (twice) and "No
   code table for op: =*" / "=<<"; `s.f /= x` "No code table for op 118",
-  `s.f %= x` "... op 120", `s.f >>= x` "No code table for op: >>" - exit
-  status 1. `+=`, `-=`, `&=`, `|=`, `^=`, `++`, `--` work.
-- **Mechanism.** v7's `lvfield()` (`c12.c`) handles only some operators
-  on a field; the code tables have no rows for the others.
-- **Evidence.** Emulator.
-- **This project.** Reproduced (messages, status, `.s`).
-- **Fix idea.** Rewrite them as `s.f = s.f op x` in `lvfield()`.
+  `s.f %= x` "... op 120", `s.f >>= x` "No code table for op: >>" (by a
+  power of 2, `/=` and `%=` give ">>" and "=&") - exit status 1. `+=`,
+  `-=`, `&=`, `|=`, `^=`, `++`, `--` compile (wrongly where C1-21 and
+  C1-23 meet them).
+- **Mechanism.** v7's `lvfield()` (`c12.c`; text 4dd6) handles only some
+  operators on a field - `=`, `+=`, `-=`, `&=`, `|=`, `^=`, `++`, `--` -,
+  each as an operation on the field's word; for `*=` and `<<=` it
+  reports the message, and `optim()` (text 3e3c) meets the tree a second
+  time when it is compiled. `/=`, `%=` and `>>=` never reach it: `c0`
+  types a field unsigned, `optim()` makes them `ASUDIV`, `ASUMOD`,
+  `ASULSH`, and their `opdope[]` has no `LVALUE` flag - so they go to the
+  code tables, which have no row for an operator on a field.
+- **Evidence.** Emulator (the original `c1` gives the messages and the
+  `.s` of `mutos_c1`).
+- **This project.** Reproduced (messages, status, `.s`); **corrected in
+  the corrected mode** (`-F`; step F4, 2026-12-01): `s.f op= x` is
+  compiled as `s.f = s.f op x`, the field read as `c0` writes a field's
+  value; the value is the field's new value. Where the word's address has
+  a side effect (`p++->f *= 2`), it is computed once into SI or DI, a
+  pin ([docs/RULES.md](RULES.md), "Pins"). In a function whose two
+  register variables are both named in the statement there is no
+  register for a pin, and the original's messages stay.
+- **Fix idea** (the one taken). Rewrite them as `s.f = s.f op x` - before
+  `lvfield()`, where all five are still the field's operator.
+- **Hook** (2026-12-01, [docs/RULES.md](RULES.md)): `rule_c1_11()`, given
+  `optim()`'s tree whose left operand is a field, before `lvfield()`:
+  each of the five operators - "met" in the original mode (`op=`, `pin=1`
+  where the address has a side effect), "applied" in the corrected mode;
+  "met" with `pin=none` where no register is left for a pin.
+- **Checked** (`tests/rules/check_corrected.py`): two triggers - the five
+  operators on a field by name, by element `t[i]`, through a pointer in
+  memory and a register pointer, as statements and as values (C 18221,
+  refused without a switch); through `p++->`, `(++p)->`, a function's
+  result, as an argument and a condition, and `q++->` with `q` a register
+  variable - the pin in SI (C -31214, refused without a switch) - under
+  `x86sim.py` and, linked, under `mutosemu.py` with and without `c2`.
 
 ### C1-12 A relation of a long constant cast to int: "C error: const"
 
@@ -953,6 +986,168 @@ Last updated: 2026-12-01.
 - **Checked** (`tests/rules/check_corrected.py`): one trigger - the four
   relations and `0 <= ((u = 7) > t)` (C 10115, the original 1024) - under
   `x86sim.py` and, linked, under `mutosemu.py` with and without `c2`.
+
+### C1-21 A bit-field's `+=`, `-=`, `++` and `--` carry into the bits above it
+
+- **Symptom.** `struct { unsigned a:3; unsigned b:5; unsigned c:4; } s;`
+  with `s.b` 31: `s.b += 1;` leaves `b` 0 and adds 1 to `c` - "add
+  _s,*8." on the whole word. The same for `++`, and for `-=`, `--` from 0
+  (a borrow from the bits above). No message. A field that ends at bit 15
+  has nothing above it in its word: there the carry leaves the word and
+  the code is right.
+- **Mechanism.** `lvfield()` (text 4dd6) compiles `+=`, `-=`, `++`, `--`
+  on a field into the operator on the field's word, with the value
+  shifted into place (`FSELR`: `(x & m) << shift`, `m` the field's width
+  in ones). That is right for the field's bits as long as the field does
+  not wrap; when it does - an unsigned field wraps, and `c0` types every
+  field unsigned - the carry (the borrow) of the word's addition goes on
+  into the bit above the field. v7's `lvfield()` is the same; on the
+  PDP-11 as here.
+- **Evidence.** Emulator: the original `c0` and `c1` give the `.s` of
+  `mutos_c1` (`s.b = 31; s.b += 1` with `s.a` 1: 101 where C says 100).
+  Found 2026-12-01 with C1-11's triggers.
+- **This project.** Reproduced; **corrected in the corrected mode**
+  (`-F`; step F4, 2026-12-01) for a field below bit 15: the word changes
+  only in the field's bits. Where the word's address has a side effect
+  (`p++->f += 2`) it is computed once into SI or DI, a pin
+  ([docs/RULES.md](RULES.md), "Pins"); in a function whose two register
+  variables are both named in the statement there is no register for a
+  pin, and the original's code stays.
+- **Fix idea** (the one taken). Change only the field's bits: `w ^= ((w +
+  D) ^ w) & mask` (`w - D` for `-=` and `--`), `D` the value shifted into
+  place - no bit below the field changes, `D` having none there -, the
+  value of `x++` and `x--` the field of the result less (more) `D`. Five
+  instructions where the original has one ("add _s,*8."); `s.f++` as a
+  statement computes its value too (two more), `lvfield()` not knowing
+  that nothing uses it.
+- **Hook** (2026-12-01, [docs/RULES.md](RULES.md)): `rule_c1_21()`, given
+  `lvfield()`'s operator on the word and the field's width and shift:
+  `+=`, `-=`, `++`, `--` on a field below bit 15 - "met" in the original
+  mode (`op=`, `pin=1` where the address has a side effect), "applied" in
+  the corrected mode; "met" with `pin=none` where no register is left for
+  a pin.
+- **Checked** (`tests/rules/check_corrected.py`): two triggers - `s.b +=
+  1` from 31, `s.d++` at the top of the word, `y = (t[i].a -= 1)` from 0,
+  `t[2].c++` from 15 and `--t[i].b` as values (C 7851, the original
+  2851); through `p++->` as a statement, an argument `f(p++->b--)` and
+  `++p->a` from 7 - the address pinned (C 7000, the original 0) - under
+  `x86sim.py` and, linked, under `mutosemu.py` with and without `c2`.
+
+### C1-22 A field assignment's value: the row pops the value into the address's register
+
+- **Symptom.** `x = ident(t[i].a = y + 1);` in a function with register
+  variables compiles the assignment to `push dx` (the value, shifted into
+  place) / `mov dx,_i` / `sal dx,*1` / `mov bx,dx` / `and _t(bx),*/fff8`
+  / `pop bx` / `or _t(bx),bx`: the value replaces the address in BX, and
+  is or-ed into the word at the value's own address. No message; the
+  field stays cleared, a word elsewhere changes. The trigger returns
+  10309 where C says 16369.
+- **Mechanism.** A value assigned to a field whose word is reached
+  through a computed address (an element `t[i].f`, `p->f` with `p` in
+  memory), the assignment's value used (`regtab`), matches row 35f4 of
+  the field assignment (`FSELA`, list 35e8): `SS` (the value pushed),
+  `F*` (the word's address into R*), `andB1 #1(R*),Z`, `pop bx`, `orB1
+  #1(R*),bx`, `mov R,bx`. R* is BX unless R is SI or DI (`cexpr()` moves
+  a base register there): then the pop overwrites the address. R is
+  below SI in a function with register variables, and in any expression
+  that needs registers before the assignment's value. The efftab row
+  (3e40's `%n*,n`) pops into AX and is right.
+- **Evidence.** Emulator: the original `c0` and `c1` on the trigger give
+  the `.s` of `mutos_c1`, and the linked program its value. Found
+  2026-12-01 with C1-11's triggers (`y = (t[i].a %= x + 1)` in a function
+  with two register variables).
+- **This project.** Reproduced; **corrected in the corrected mode**
+  (`-F`; step F4, 2026-12-01): the row pops into AX, as the efftab row
+  does - `pop ax` / `or #1(R*),ax` / `mov R,ax`.
+- **Fix idea** (the one taken). Pop into AX: below R, or R itself when R*
+  is BX.
+- **Hook** (2026-12-01, [docs/RULES.md](RULES.md)): `rule_c1_22()`, given
+  the tree and the template of a row once matched: every match of the
+  row, recognised by its text - "met" in the original mode, "applied" in
+  the corrected mode (`row=n*,n`; also where R* is SI or DI and the
+  original's code was right).
+- **Checked** (`tests/rules/check_corrected.py`): one trigger - the
+  symptom's statement and `x = x * 10 + (p->b = y + r1)`, both in a
+  function with two register variables (C 16369, the original 10309) -
+  under `x86sim.py` and, linked, under `mutosemu.py` with and without
+  `c2`.
+
+### C1-23 A bit-field's `&=` clears the word's other fields
+
+- **Symptom.** `s.a &= 6;` (`s.a` a field of 3 bits at bit 0) compiles
+  to `and _s,*6.`: `a` is right, every other field of the word is 0. No
+  message.
+- **Mechanism.** `lvfield()` (text 4dd6) compiles an assignment operator
+  on a field into the operator on the field's word, the value shifted
+  into place (`FSELR`: `(x & m) << shift`) - the bits outside the field
+  0. That is right for `|=` and `^=`, and it was right for v7's `&=`,
+  which `c0` wrote as `=&~` (`ASANDN`, the PDP-11's `bic`) of the
+  complement: `bic` clears the field's bits where `x` has a 0 and leaves
+  the others. MUTOS's `c0` and `c1` have `=&` (`ASAND`) for it
+  (`lvfield()`'s delta from v7) and keep the value as it is.
+- **Evidence.** Emulator: the original `c0` and `c1` give the `.s` of
+  `mutos_c1` (`s.a = 7; s.b = 9; s.a &= 6;` leaves `s.b` 0). Found
+  2026-12-01 by a fuzzer of fields written for C1-11 (not kept).
+- **This project.** Reproduced; **corrected in the corrected mode**
+  (`-F`; step F4, 2026-12-01): the value with the bits outside the field
+  set.
+- **Fix idea** (the one taken). Set the bits outside the field in the
+  value: `w &= ((x & m) << shift) | ~mask`, folded with a constant `x`
+  (`s.a &= 6` is `and _s,*-2.`).
+- **Hook** (2026-12-01, [docs/RULES.md](RULES.md)): `rule_c1_23()`, given
+  `lvfield()`'s operator on the word and the field's width and shift:
+  every `&=` on a field - "met" in the original mode, "applied" in the
+  corrected mode (`mask=`).
+- **Checked** (`tests/rules/check_corrected.py`): one trigger - `s.a &=
+  6` beside three other fields, `y = (t[i].b &= x + 3)` and `(p++->c &=
+  7)` as values (C 15169, the original 9100) - under `x86sim.py` and,
+  linked, under `mutosemu.py` with and without `c2`. Its last value goes
+  through `regtab`'s row of C1-24 (`=&` of a constant through a pointer):
+  the correction needs C1-24's.
+
+### C1-24 `y = (*p += 1)`: the row never computes the address
+
+- **Symptom.** `y = (*p += 1);` (`int *p` in memory) compiles to `add
+  (di),*1.` / `mov di,(di)`: `p` is never loaded, the addition goes
+  through whatever DI holds. The same for `+=`, `&=`, `|=`, `^=` by a
+  constant and `-=` by a constant or a name (`y = (a[i] -= x)`), on any
+  lvalue reached through a computed address - `*p`, `p->m`, `a[i]`,
+  `t[i].f` - whose value is used: an assignment's right side, an operand,
+  an argument. No message. As a statement and as a condition the
+  operators are right.
+- **Mechanism.** The value of an assignment operator is compiled through
+  `regtab`. There, `=+` (whose list, 3878, `=&`, `=|` and `=^` share) has
+  for an indirect left operand and a constant the rows 38cc (`%nw*,c`)
+  and 38d2 (`%nb*,c`), and `=-` (list 394c, no row for a constant) for an
+  addressable right operand the rows 39a0, 39a6, 39ac, 39b2 (`%nw*,aw` and
+  the byte forms). All six are one template: `IBE #1(R*),A2` / `movBE
+  R,#1(R*)` - without the `F*` with which every other row of an indirect
+  operand begins, the one that computes the address into R*. The next
+  rows of `=+` (38d8 on) have it: `F*` / `movBE ax,A2` / `IBE
+  #1(R*),ax` / `movBE R,#1(R*)`.
+- **Evidence.** Emulator: the original `c0` and `c1` on the triggers
+  give the `.s` of `mutos_c1` and the linked programs their values. Found
+  2026-12-01 by the fuzzer of fields (`y = y * 3 + (t[i].a &= 6)`: `and
+  _t(si),*6.` with SI never set); a scan of `c1`'s tables for a row of an
+  indirect operand without `F*` finds these six and no other.
+- **This project.** Reproduced; **corrected in the corrected mode**
+  (`-F`; step F4, 2026-12-01): for `+=`, `&=`, `|=`, `^=` the template
+  with `F*` before it; for `=-` the neighbouring row's form, the operand
+  through AX - `F*` / `mov ax,A2` / `IBE #1(R*),ax` / `mov R,#1(R*)`.
+- **Fix idea** (the one taken). `F*` in front of the template, and for
+  `=-` the neighbour's form through AX (a name in memory has no
+  memory-to-memory form).
+- **Hook** (2026-12-01, [docs/RULES.md](RULES.md)): `rule_c1_24()`, given
+  the tree and the template of a row once matched: every match of the
+  template, recognised by its text - "met" in the original mode,
+  "applied" in the corrected mode (`op=`, `row=n*,c` or `n*,a`).
+- **Checked** (`tests/rules/check_corrected.py`): two triggers - `y = (*p
+  += 1)`, `(sp->m |= 1)`, `(a[i] ^= 3)` and `f(*q &= 6)` (C 13566, the
+  original 6250); `y = (*p -= 1)`, `(a[i] -= x)` and `f(p[1] -= 2)` (C
+  10853, the original -132) - under `x86sim.py` and, linked, under
+  `mutosemu.py` with and without `c2`. The byte forms (`y = (*cp += 1)`:
+  `addb`) are not run - `x86sim.py` has no `addb`; their code is the
+  words' with `b`.
 
 ## `libc.a`
 

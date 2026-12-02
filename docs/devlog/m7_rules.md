@@ -1543,3 +1543,101 @@ overwrites under two register variables. C1-18 came up beside them in `c1fuzz.py
 programs: `a[i] *= x` for a long array is "No code table for op: &" - listed, not
 chosen. Real code meets none of the four (the V7 sources and the kernel's, both
 modes, with and without `-1`).
+
+### C1-11's triggers, and four bugs of the original (2026-12-01)
+
+C1-11 (a bit-field's `*=`, `/=`, `%=`, `<<=`, `>>=`) is compiled as `s.f = s.f
+op x`, so its values go through the field assignment's rows, and checking them
+meant running many. A fuzzer of fields was written for it (not kept; its cases
+became the triggers): a structure of four unsigned fields filling a word, six
+elements, the fields reached by name, by element `t[k]` and `t[i]`, through a
+pointer `p->`, `p++->`, `(++p)->`, a function returning a pointer, and a register
+pointer; the operators first C1-11's, then every assignment operator and `++`,
+`--`; each as a statement, an operand, an argument, a condition and an arm of `?:`;
+C's result computed beside it in Python, the program run by `x86sim.py` (which
+learnt the unsigned `div` for it). Its first 300 programs had 43 wrong. All of
+them were the original's.
+
+C1-22 was the first: `y + ident(t[i].a %= x + 1) * 2` in a function with two
+register variables stored 0 into the field. The rewrite was right; the field
+assignment's `regtab` row 35f4 pops the value into BX after `F*` has put the
+word's address there - BX being R* whenever R is not SI or DI, which is always
+in a function with register variables. Plain `x = ident(t[i].a = y + 1)` does it
+without C1-11. The efftab row of the same shape pops into AX; that is the
+correction.
+
+With every assignment operator in the fuzzer, three more came up. C1-21: `s.b +=
+1` with `s.b` 31 adds 8 to the word, and the carry lands in the next field -
+`lvfield()` puts a field's `+=` on the whole word, and a field wraps. C1-23: `s.a
+&= 6` is `and _s,*6.` - the other fields cleared; v7 wrote `&=` as `bic` of the
+complement, MUTOS turned it into `and` of the value without complementing. And
+C1-24, the one that is not about fields at all: `y * 3 + (t[i].a &= 6)` compiled
+to `and _t(si),*6.` with SI never set. The same with a plain `int *p`: `y = (*p
++= 1)` is `add (di),*1.` / `mov di,(di)`, `p` never loaded. Six rows of `regtab`
+- `=+`'s (and so `=&`, `=|`, `=^`) for a constant through an indirection, `=-`'s
+for an addressable operand - share a template that lacks the `F*` every other
+indirect row begins with; a scan of all of `c1`'s rows of an indirect left
+operand for a missing `F*` finds those six and nothing else. Statements and
+conditions have rows of their own, which is why none of this shows in ordinary
+code: none of the four - and none of C1-11's operators - is met by the C sources
+of `v7/` or the kernel's in the tree.
+
+C1-24's correction is the template with `F*` before it - for `=-` the next row's
+form, which loads the operand into AX first, since `=-`'s rows are matched by a
+name in memory as well (`sub (bx),_x` has no encoding). The template is shared
+by the six rows and by nothing else, so the rule recognises it by its text and
+the tree's operator decides the form.
+
+C1-11 itself. The bug entry's fix idea was right - `s.f = s.f op x` - but not
+its place: `lvfield()` sees only `*=` and `<<=`. `c0` types every field
+unsigned, `optim()` turns `/=`, `%=`, `>>=` into their unsigned forms first, and
+those have no `LVALUE` in `opdope[]`, so they bypass `lvfield()` and die at the
+code tables ("No code table for op 118"). The hook went one line up, where
+`optim()` hands an operator on a field to `lvfield()`, and takes all five there.
+
+The rewrite reads the word that it writes. Where the word's address is a name
+or a pointer expression without side effects, the read is a copy of the tree
+(`c1_copy()`; `FSEL`'s `tr2`, the width and shift, is set on a unary node and
+must be copied too - the first build crashed in `unoptim()` on a shared one).
+Where the address has a side effect, `p++->f *= x` would step `p` twice. A
+temporary in the frame is out of reach (`c1` learns the frame's size only at
+the function's end), the stack cannot be addressed through SP, and BX is the
+templates' scratch base and a call's victim; SI and DI are kept by every
+function's prologue (`push di` / `push si`) and are base registers. So the
+address goes into one of them for the length of the statement's part: a pin.
+The tree is a comma, `SEQNC(ASSIGN(P, a), body)`, with the pin's names given a
+register number no register has, and the register is chosen in `rcexpr()`'s
+`SEQNC` case, where the register the tree may use is known: the free one if it
+is SI or DI, otherwise DI (or SI where DI is a register variable the statement
+names) saved by `push`/`pop`. The body is then compiled below it, and `nreg` is
+lowered for the time, because C1-09's attempts climb up to `nreg` and would
+otherwise take the pin's register for a value - an attempt's undo now restores
+`nreg` too. Where both SI and DI are register variables named in the statement
+(`q++->f *= r2`) there is nothing left, and the rule leaves the original's
+message. The fuzzer of fields found 12 such programs in 800 and nothing else
+refused; the delayed `++` of `sdelay()` would cover some of them, but only where
+the template computes the value before the address, which `FSELA`'s `%n*,e` row
+does not - so it stays a documented gap.
+
+C1-23's correction sets the bits outside the field in the value - `| ~mask`
+on `FSELR`'s shifted value, which `optim()` folds for a constant. Its hook sits
+in `lvfield()` after the operator has become one on the word, where the width
+and the shift are at hand; the operator is `ASAND` there and nothing else of
+`lvfield()`'s changes. With a constant through a pointer, as a value, the `&=`
+then meets C1-24's row: the patches go in that order.
+
+C1-21's correction keeps the word's other bits by construction: `w ^= ((w + D)
+^ w) & mask` takes the sum's bits where the field is and the word's elsewhere,
+and the sum has no carry into the field from below, since `D` - the value
+shifted into place - has no bits there. For `x++` and `x--`, whose value is the
+old field, the value is the new word's field less (more) `D`; `lvfield()` cannot
+tell whether anything uses the value, so `s.f++;` pays two instructions for it.
+The regtab rows of `++` and `--` take only a constant, which ruled out keeping
+`x++` as the operator with a corrected amount. A field that ends at bit 15 is
+left alone: the carry leaves the word. The word is read twice, so a side effect
+in its address takes C1-11's pin. With every operator in the fuzzer of fields,
+`++` and `--` included - the five rules applied -, 600 programs each of seeds
+5000, 7000 and 9000 (every third in a function with a register pointer and a
+register variable): 1,789 C's values, 11 refused - each a statement with `q++->`
+that names both register variables, the case without a register for a pin, which
+the original's messages refuse.

@@ -11,7 +11,7 @@ the project applies to any unverified claim. The plan for the work ahead is
 held until 2026-10-20 are in [`docs/history/`](docs/history/), the narrative behind
 them in [`docs/DEVLOG.md`](docs/DEVLOG.md).
 
-Last updated: 2026-12-01.
+Last updated: 2026-12-02.
 
 ## At a glance (2026-11-30)
 
@@ -27,7 +27,7 @@ the dates of each check.
 | 5 - `mutos_c2` and 80186/V30 code | `c2` a port of the original (2026-10-25); the three rules of `-1` done (V1 to V3, 2026-11-14 and 2026-11-15); the kit's run on the owner's A7100 (NEC V30) and the timing kit's (V4, V4b, 2026-11-21): every value as predicted; the kit's timing programs set for the V30's 15 MHz (2026-11-28); the kernel built with `-1` booted and worked on the A7100, the kit of 2026-11-28 ran under it with every value as predicted (V4, 2026-11-28). **Done**; the optional boot with the corrected `arith.a` not run (the owner's decision) | Milestone 5; "Step V1" to "Step V4b"; "The kernel with `-1`" |
 | 6 - `make`, `ar`, `ranlib`, `nm`, `size`, `strip`, `tsort`, `lorder`, `ed`, `em` | ports of the originals (steps 6 to 9, 2026-10-26 and 2026-11-02; `lorder` the original script) | Milestone 6 |
 | The MUTOS kernel | built with its unchanged makefile through the cross toolchain: the original kernel byte for byte (2026-11-07); with `-1` for the NEC V30: its text 2.7% smaller, booted and run on the owner's A7100 (2026-11-28) | "The MUTOS kernel, built with the cross toolchain"; "The kernel with `-1`" |
-| The corrected mode (stage F) | F0 to F3b done (2026-11-08 to 2026-11-11; F3b's check on the hardware passed 2026-11-14). **F4 in progress** (the owner's choice of 2026-11-30: the bugs of `c1` that make wrong code without a message, then valid C that `c1` refuses): C1-14, C1-16 (found with it), C1-15 and C1-05 done (2026-11-30) - group A complete; of group B, C1-09's documented form (an unsigned converted to floating) and C1-07 done (2026-11-30), C1-09's other forms - a shortage of registers - done 2026-12-01 (the tree compiled again with a higher register where the original would print one outside `regname[]`), and three bugs found with them corrected: C1-17, C1-19, C1-20 (wrong code without a message); C1-18 found, listed. Next: C1-11, C1-12 with C1-13, C1-04, C1-08. Then the port of `as` (decided 2026-12-01: after F4, before F5; `mutos_as`'s 80186/V30 features, `-F`/`-H` and L-05 kept - it takes the `.comm` difference with it), then F5 (the corrected mode becomes the default) | "The corrected mode and `-1`"; "Step F4" |
+| The corrected mode (stage F) | F0 to F3b done (2026-11-08 to 2026-11-11; F3b's check on the hardware passed 2026-11-14). **F4 in progress** (the owner's choice of 2026-11-30: the bugs of `c1` that make wrong code without a message, then valid C that `c1` refuses): C1-14, C1-16 (found with it), C1-15 and C1-05 done (2026-11-30) - group A complete; of group B, C1-09's documented form (an unsigned converted to floating) and C1-07 done (2026-11-30), C1-09's other forms - a shortage of registers - done 2026-12-01 (the tree compiled again with a higher register where the original would print one outside `regname[]`), and three bugs found with them corrected: C1-17, C1-19, C1-20 (wrong code without a message); C1-18 found, listed. With C1-11's triggers four more bugs found, all wrong code without a message: all four corrected (a field's `+=`, `-=`, `++`, `--` carrying into the bits above it; a field assignment's value popped into the address's register; a field's `&=` clearing the word; `y = (*p += 1)` never loading `p`); C1-11 done (a field's `*=` .. `>>=`, the address pinned in SI or DI where it has a side effect). Next: C1-12 with C1-13, C1-04, C1-08. Then the port of `as` (decided 2026-12-01: after F4, before F5; `mutos_as`'s 80186/V30 features, `-F`/`-H` and L-05 kept - it takes the `.comm` difference with it), then F5 (the corrected mode becomes the default) | "The corrected mode and `-1`"; "Step F4" |
 | Afterwards | `make install` and the manual pages | `docs/TOOLCHAIN_PLAN.md`, sections 3 and 7.5 |
 
 ---
@@ -3323,6 +3323,90 @@ of `c0` (they stay in both modes, as listed in `docs/MUTOS_ORIGINAL_BUGS.md`).
   purpose), `c1fuzz.py` 300 of seed 1 (259 the same, 0 different; one the
   original does not finish, C1-07's loop) and 300 of seed 5 (261 the same, 0
   different).
+- **C1-11** (a bit-field's `*=`, `/=`, `%=`, `<<=`, `>>=`), group B's next,
+  active since 2026-12-01: `s.f op= x` is compiled as `s.f = s.f op x` - the
+  field assignment (`FSELA`) of the field read as `c0` writes a field's value,
+  the operator without the assignment (the unsigned one where `optim()` made it
+  so). The hook is in `optim()` before the tree goes to `lvfield()`: `/=`, `%=`
+  and `>>=` never reach `lvfield()` (`optim()` has made them the unsigned
+  `ASUDIV`, `ASUMOD`, `ASULSH`, which `opdope[]` does not mark as lvalue
+  operators) - in the original they fail later, at the code tables. The word is
+  read and written: a copy of its tree where its address has no side effect;
+  where it has one (`p++->f *= 2`, `f()->f /= 3`), a **pin** - the address
+  computed once into SI or DI (the one the statement does not name), pushed and
+  popped unless it is the free register given, the pin's names given the
+  register when the tree is compiled (`c1rules.c`; `docs/RULES.md`, "Pins"; one
+  line in `rcexpr()`'s `SEQNC` case), `nreg` lowered below it meanwhile so that
+  C1-09's attempts leave it alone (an attempt's undo restores `nreg` now). In a
+  function whose two register variables are both named in the statement there is
+  no register for a pin: the original's messages stay, logged `met` with
+  `pin=none`. Triggers: the five operators by name, by element, through a
+  pointer and a register pointer, as statements and values (C 18221); through
+  `p++->`, `(++p)->`, a function's result, as an argument and a condition, and
+  `q++->` of a register pointer, the pin in SI (C -31214) - refused without a
+  switch. The fuzzer of fields (below), 800 programs of the five operators on the
+  patches up to this one: 788 C's values, 12 refused - every one the case
+  without a register for a pin.
+- **Found with C1-11's triggers: C1-21 to C1-24** (2026-12-01; each checked
+  on the emulated original - `docs/MUTOS_ORIGINAL_BUGS.md`). A fuzzer of
+  bit-fields written for C1-11 (random `*=` .. `>>=`, then every assignment
+  operator, on fields of a structure reached by name, by element, through a
+  pointer and a register pointer, with and without a side effect, as statements
+  and as values; C's result computed beside it; not kept - its cases are the
+  triggers) turned up four bugs of the original `c1`, all wrong code without a
+  message, each - as C1-17, C1-19, C1-20 - a rule and a patch of its own, to
+  take or drop:
+  - **C1-21**: a field's `+=`, `-=`, `++`, `--` work on the whole word - where
+    the field wraps, the carry or borrow goes on into the bits above it. Active,
+    for a field below bit 15 (above it the carry leaves the word): `w ^= ((w +
+    D) ^ w) & mask` (`w - D` for `-=` and `--`), `D` the value shifted into place
+    - only the field's bits change; the value of `x++` and `x--` the field of the
+    result less (more) `D`. Five instructions where the original has one; `s.f++`
+    as a statement computes its value too (two more: `lvfield()` cannot tell). The
+    word is read twice and written: copies of its tree, or a pin where its address
+    has a side effect, as for C1-11; without a register for a pin the original's
+    code stays (`met`, `pin=none`). The hook in `lvfield()`, before C1-23's.
+    Triggers: `s.b += 1` from 31, `s.d++` at the top of the word, `y = (t[i].a -=
+    1)` from 0, `t[2].c++` from 15, `--t[i].b` (C 7851, the original 2851);
+    `p++->c += x`, `f(p++->b--)`, `++p->a` from 7 - pinned (C 7000, the original
+    0).
+  - **C1-22**, active: a value assigned to a field through a computed address,
+    the value used (`x = (t[i].f = y)`), matches regtab's row 35f4 - `pop bx` /
+    `or #1(R*),bx`, where R* is BX unless R is SI or DI: the value replaces the
+    address. Corrected: the row pops into AX, as the efftab row does. Trigger:
+    `x = ident(t[i].a = y + 1)` and `x * 10 + (p->b = y + r1)` with two register
+    variables (C 16369, the original 10309).
+  - **C1-23**: a field's `&=` ands the whole word with the value shifted into
+    place - the word's other fields cleared (v7's `&=` was `=&~` of the
+    complement; MUTOS's is `=&` of the value). Active: the value with the bits
+    outside the field set, `((x & m) << shift) | ~mask` (`s.a &= 6` is `and
+    _s,*-2.`); the hook in `lvfield()`, where it has made the operator one on the
+    word. Trigger: `s.a &= 6` beside three other fields, `y = (t[i].b &= x + 3)`
+    and `(p++->c &= 7)` (C 15169, the original 9100) - the last through C1-24's
+    row, so the patch needs C1-24's.
+  - **C1-24**: `+=`, `&=`, `|=`, `^=` by a constant and `-=` by a constant or a
+    name through a computed address, the value used - `y = (*p += 1)`: six rows
+    of `regtab` (38cc, 38d2, 39a0 to 39b2), one template without the `F*` that
+    computes the address; the operation goes through whatever the register
+    holds. Not a matter of fields: any `*p`, `p->m`, `a[i]`. Active: for `+=`,
+    `&=`, `|=`, `^=` the template with `F*` before it, for `-=` the
+    neighbouring row's form through AX. Triggers: `y = (*p += 1)`, `(sp->m |=
+    1)`, `(a[i] ^= 3)`, `f(*q &= 6)` (C 13566, the original 6250); `y = (*p -=
+    1)`, `(a[i] -= x)`, `f(p[1] -= 2)` (C 10853, the original -132).
+  Real code - the C sources of `v7/`, `11_kernel/`, `tests/mutos_cpp/c/`, with
+  and without `-1` - meets none of the four (and none of C1-11's operators): no
+  hook of theirs is passed.
+- **Verified** (2026-12-02), the five patches 12 to 16 (C1-22, C1-24, C1-11,
+  C1-23, C1-21), each on its predecessor on a fresh clone of `e7f46c6`: `make`
+  without a warning, `make test` exit 0, `check_corrected.py --realbin --fuzz 0`
+  (the triggers also linked and run under `mutosemu.py`, with and without `c2`),
+  `make check-docs`; `git apply --check` one after another. Against the emulated
+  original, all five applied: `c1trees.py --depth 4` 131/132, `c1fuzz.py` seed 1
+  and seed 5 (175 same each), 0 different - the original mode is unchanged. The
+  fuzzer of fields on all five: 800 programs of C1-11's operators and 1,800 of
+  every assignment operator, `++` and `--` - all C's values but 23, each a
+  statement without a register for a pin (both register variables named, `q++->`),
+  which keeps the original's message.
 
 ## `mutos_as` opcode coverage
 

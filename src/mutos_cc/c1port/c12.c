@@ -145,6 +145,9 @@ optim(struct tnode *atree)
 	}
 	op = tree->op;
 	dope = opdope[op];
+	/* EXTENSION: C1-11, docs/RULES.md - a field's *=, /=, %=, <<=, >>= */
+	if (tree->tr1->op == FSEL && (t = rule_c1_11(tree)) != 0)
+		return t;
 	if (dope & LVALUE && tree->tr1->op == FSEL)
 		return lvfield(tree);
 	if ((dope & COMMUTE) != 0) {
@@ -627,6 +630,10 @@ lvfield(struct tnode *t)
 		t1 = t1->tr2;
 		t2 = tconst(t1->tr2->value, INT);
 		t1 = tnode(COMMA, INT, tconst(t1->tr1->value, INT), t2);
+		/* EXTENSION: C1-21, docs/RULES.md - +=, -=, ++, -- */
+		if ((t2 = rule_c1_21(t, t1)) != 0)
+			return t2;
+		rule_c1_23(t, t1);	/* EXTENSION: C1-23, docs/RULES.md */
 		return optim(tnode(FSELT, UNSIGN, t, t1));
 
 	}

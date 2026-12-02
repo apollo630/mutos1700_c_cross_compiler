@@ -75,7 +75,9 @@ highest count where the manual gives a range "according to data"): the
 NEC manual's figures for the uPD70116 (V30) at even addresses, per
 instruction and operand form - see v30_clocks(). A call into the floating
 or long runtime counts as the call alone (Result.runtime_calls says how
-many such bodies were not counted).
+many such bodies were not counted); an unsigned "div" (since 2026-12-01,
+for the bit-fields of C1-11, which c0 types unsigned) counts nothing - no
+program of the V30 kits divides unsigned.
 
 Usage:
     x86sim.py [--v30] [--clocks] file.s
@@ -104,11 +106,11 @@ STEP_LIMIT = 200000   # generated programs have no loops; goldens do
 # register), the byte forms "cmpb" and "orb dx,dx" (a char loaded into
 # DL and tested), and the shifts (OF only for a count of 1). A flag the
 # 8086 leaves undefined (OF after a longer shift, all of them after
-# "imul", "idiv", "rcl", "rcr" or a call) is unknown, and a branch that
+# "imul", "idiv", "div", "rcl", "rcr" or a call) is unknown, and a branch that
 # reads an unknown flag stops the checker.
 FLAG_WRITERS = {"add", "sub", "adc", "sbb", "and", "or", "xor", "inc",
-                "dec", "sal", "shl", "sar", "shr", "imul", "idiv", "neg", "orb",
-                "rcl", "rcr", "test"}
+                "dec", "sal", "shl", "sar", "shr", "imul", "idiv", "div", "neg",
+                "orb", "rcl", "rcr", "test"}
 BRANCHES = {"blt", "ble", "bgt", "bge", "beq", "bne", "blos", "bhi", "blo",
             "bhis"}
 # c2's output ("cc -O"): what shortbr() makes of c1's branches
@@ -992,6 +994,19 @@ class Sim:
                     raise SimError("division overflow")
                 self.regs["ax"] = q & M16
                 self.regs["dx"] = (n - q * d) & M16
+            elif mnem == "div":
+                # unsigned: DX:AX by the word, the quotient into AX and
+                # the remainder into DX (c1's unsigned / and %, "sub
+                # dx,dx" before it); not timed - no program of the V30
+                # kits divides unsigned
+                d = self.get(ops[0]) & M16
+                n = (self.regs["dx"] << 16) | self.regs["ax"]
+                if d == 0:
+                    raise SimError("division by zero")
+                if n // d > 0xFFFF:
+                    raise SimError("division overflow")
+                self.regs["ax"] = n // d
+                self.regs["dx"] = n % d
             elif mnem == "call" and ops[0] in FP_RUNTIME:
                 self.tick(16)
                 self.runtime_calls += 1

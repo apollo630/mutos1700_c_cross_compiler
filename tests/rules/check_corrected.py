@@ -484,6 +484,73 @@ main()
 	return (int)(s % 30000L);
 }
 ''', 23003, 'cc: a register number outside regname[], -1', None),
+    ('C1-11', 's.b *= x, t[i].b /= 4, y = (p->d %= 4), q->c <<= 1, (s.c >>= 2), s.d <<= x: '
+     'a field\'s *=, /=, %=, <<=, >>=',
+     '''struct s { unsigned a:3; unsigned b:5; unsigned c:4; unsigned d:4; } s, t[3], *p;
+int x, i, y;
+main()
+{
+	register struct s *q;
+
+	s.a = 5;
+	s.b = 7;
+	s.c = 9;
+	s.d = 3;
+	t[1].b = 30;
+	t[1].c = 13;
+	t[2].d = 11;
+	p = &t[2];
+	q = &t[1];
+	x = 3;
+	i = 1;
+	s.b *= x;
+	t[i].b /= 4;
+	y = (p->d %= 4);
+	q->c <<= 1;
+	y = y * 10 + (s.c >>= 2);
+	s.d <<= x;
+	return y * 100 + s.b + (s.a == 5) * 1000 + (s.d == 8) * 2000
+	    + (t[1].b == 7) * 4000 + (t[1].c == 10) * 8000;
+}
+''', 18221, 'cc: Unimplemented field operator', None),
+    ('C1-11', 'p++->b *= x, ((++p)->d >>= 1), f(elt(1)->c %= 4), if (elt(3)->a /= 2), '
+     'q++->b <<= 1 with q in DI: the address pinned',
+     '''struct s { unsigned a:3; unsigned b:5; unsigned c:4; unsigned d:4; } t[4], *p;
+int x, y;
+struct s *elt(k)
+{
+	return &t[k];
+}
+f(v)
+{
+	return v;
+}
+g()
+{
+	register struct s *q;
+
+	q = &t[3];
+	q++->b <<= 1;
+	return (q - 1)->b;
+}
+main()
+{
+	t[0].b = 7;
+	t[1].c = 11;
+	t[2].d = 9;
+	t[3].a = 5;
+	t[3].b = 6;
+	p = t;
+	x = 3;
+	p++->b *= x;
+	y = ((++p)->d >>= 1);
+	y = y * 10 + f(elt(1)->c %= 4);
+	if (elt(3)->a /= 2)
+		y = y * 10 + 1;
+	y = y * 10 + g();
+	return y + (t[0].b == 21) * 10000 + (t[3].b == 12) * 20000;
+}
+''', -31214, 'cc: Unimplemented field operator', None),
     ('C1-14', 't = ((u = 6) != 7) < 0 and t = (n-- == 3) >= 0: a relation folded to 0 or 1',
      '''int u, n, t;
 main()
@@ -690,6 +757,148 @@ main()
 	return a * 10000 + b * 1000 + c * 100 + d * 10 + e + u * 2;
 }
 ''', 10115, 1024, None),
+    ('C1-21', 's.b += 1 from 31, s.d++ at bit 15, y = (t[i].a -= 1) from 0, t[2].c++ from 15, '
+     '--t[i].b: a field\'s carry into the bits above it',
+     '''struct s { unsigned a:3; unsigned b:5; unsigned c:4; unsigned d:4; } s, t[3];
+int x, i, y;
+main()
+{
+	s.a = 1;
+	s.b = 31;
+	s.c = 0;
+	s.d = 15;
+	t[1].a = 0;
+	t[1].b = 2;
+	t[2].c = 15;
+	t[2].d = 3;
+	i = 1;
+	x = 3;
+	s.b += 1;
+	s.d++;
+	y = (t[i].a -= 1);
+	y = y * 10 + t[2].c++;
+	y = y * 10 + --t[i].b;
+	return y + (s.a == 1 && s.b == 0 && s.c == 0) * 1000 + (s.d == 0) * 2000
+	    + (t[1].b == 1 && t[2].c == 0 && t[2].d == 3) * 4000;
+}
+''', 7851, 2851, None),
+    ('C1-21', 'p++->c += x, f(p++->b--), ++p->a from 7: the address pinned',
+     '''struct s { unsigned a:3; unsigned b:5; unsigned c:4; unsigned d:4; } t[4], *p;
+int x, y;
+f(v)
+{
+	return v;
+}
+main()
+{
+	t[0].c = 15;
+	t[0].d = 2;
+	t[1].b = 0;
+	t[1].c = 6;
+	t[2].a = 7;
+	t[2].b = 1;
+	p = t;
+	x = 3;
+	p++->c += x;
+	y = f(p++->b--);
+	y = y * 10 + ++p->a;
+	return y + (t[0].c == 2 && t[0].d == 2) * 1000 + (t[1].b == 31 && t[1].c == 6) * 2000
+	    + (t[2].a == 0 && t[2].b == 1) * 4000;
+}
+''', 7000, 0, None),
+    ('C1-22', 'x = ident(t[i].a = y + 1) and x * 10 + (p->b = y + r1) with two register '
+     'variables: the value popped into the address\'s BX',
+     '''struct s { unsigned a:3; unsigned b:5; unsigned c:4; } t[3], *p;
+int x, y, i;
+ident(v)
+{
+	return v;
+}
+main()
+{
+	register int r1, r2;
+
+	r1 = 1;
+	r2 = 2;
+	i = 1;
+	y = 5;
+	p = &t[2];
+	t[1].b = 3;
+	t[2].c = 9;
+	x = ident(t[i].a = y + 1);
+	x = x * 10 + (p->b = y + r1);
+	return t[1].a * 1000 + t[1].b * 100 + t[2].b * 10 + t[2].c
+	    + (x == 66) * 10000 + r1 + r2 - 3;
+}
+''', 16369, 10309, None),
+    ('C1-23', 's.a &= 6 beside three fields, y = (t[i].b &= x + 3), (p++->c &= 7): '
+     'a field\'s &= clears the word',
+     '''struct s { unsigned a:3; unsigned b:5; unsigned c:4; unsigned d:4; } s, t[3], *p;
+int x, i, y;
+main()
+{
+	s.a = 7;
+	s.b = 9;
+	s.c = 5;
+	s.d = 12;
+	t[1].a = 3;
+	t[1].b = 17;
+	t[2].c = 14;
+	t[2].d = 1;
+	i = 1;
+	x = 6;
+	p = &t[2];
+	s.a &= 6;
+	y = (t[i].b &= x + 3);
+	y = y * 10 + (p++->c &= 7);
+	return y * 10 + s.b + (s.a == 6) * 1000 + (s.c == 5 && s.d == 12) * 2000
+	    + (t[1].a == 3) * 4000 + (t[2].d == 1) * 8000;
+}
+''', 15169, 9100, None),
+    ('C1-24', 'y = (*p += 1), (sp->m |= 1), (a[i] ^= 3), f(*q &= 6): the address never '
+     'computed',
+     '''struct st { int k, m; } s, *sp;
+int a[4], i, y, *p, *q;
+f(v)
+{
+	return v;
+}
+main()
+{
+	a[1] = 2;
+	a[2] = 5;
+	a[3] = 7;
+	i = 2;
+	p = &a[1];
+	q = &a[3];
+	s.m = 4;
+	sp = &s;
+	y = (*p += 1);
+	y = y * 10 + (sp->m |= 1);
+	y = y * 10 + (a[i] ^= 3);
+	y = y * 10 + f(*q &= 6);
+	return y + (a[1] + s.m + a[2] + a[3] == 20) * 10000;
+}
+''', 13566, 6250, None),
+    ('C1-24', 'y = (*p -= 1), (a[i] -= x), f(p[1] -= 2): the address never computed',
+     '''int a[4], i, x, y, *p;
+f(v)
+{
+	return v;
+}
+main()
+{
+	a[1] = 9;
+	a[2] = 8;
+	i = 2;
+	x = 3;
+	p = &a[1];
+	y = (*p -= 1);
+	y = y * 10 + (a[i] -= x);
+	y = y * 10 + f(p[1] -= 2);
+	return y + (a[1] * 10 + a[2] == 83) * 10000;
+}
+''', 10853, -132, None),
     ('L-01', 'd = 1001, double g = 777, f = 4097 (a float): ints c1 folds to doubles',
      '''double d, g = 777;
 float f;

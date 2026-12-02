@@ -282,3 +282,18 @@ pages. (The port of `as` and the `.comm` difference were decided on
   swap) - wrong code without a message, corrected -, and C1-18 (`a[i] *= x` of
   a long array refused), listed only. `fuzz_c.py --regs` checks the values with
   register variables.
+- 2026-12-01, step F4 (after the plan for `as`): C1-11, the owner's next item -
+  a bit-field's `*=`, `/=`, `%=`, `<<=`, `>>=` compiled as `s.f = s.f op x`;
+  where the word's address has a side effect it is kept in SI or DI for the
+  statement's part, a *pin* (`docs/RULES.md`, "Pins"; one line in `rcexpr()`),
+  and in a function whose two register variables are both named there is none
+  (the original's message stays). Its triggers and a fuzzer of fields found four
+  bugs of the original `c1`, all wrong code without a message, each delivered as
+  a patch of its own to take or drop: C1-21 (a field's `+=`, `-=`, `++`, `--`
+  carry into the bits above it), C1-22 (a field assignment's value popped into
+  the address's register), C1-23 (a field's `&=` clears the word's other
+  fields) and C1-24 (`y = (*p += 1)`, `y = (a[i] -= x)`: six rows of `regtab`
+  never compute the address - not about fields). Real code in the tree meets
+  none of them. Patches 12 to 16, in the order C1-22, C1-24, C1-11, C1-23,
+  C1-21 (C1-11's and C1-23's values need the two before). Next: C1-12 with
+  C1-13, C1-04, C1-08, then the port of `as`.

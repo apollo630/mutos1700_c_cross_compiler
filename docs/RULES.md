@@ -70,12 +70,17 @@ A rule is in one of two states:
 | C1-06 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_06.c` | `src/mutos_cc/c1port/c10.c`, `cexpr()`: the template of a row once matched | [C1-06](MUTOS_ORIGINAL_BUGS.md) |
 | C1-07 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_07.c` | `src/mutos_cc/c1port/c12.c`, `lconst()`: a long constant shifted by a constant, the count | [C1-07](MUTOS_ORIGINAL_BUGS.md) |
 | C1-09 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_09.c` | `src/mutos_cc/c1port/c10.c`, `rcexpr()`: on entry, the tree, its table and its register - compiled under an attempt ("Attempts" below) | [C1-09](MUTOS_ORIGINAL_BUGS.md) |
+| C1-11 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_11.c` | `src/mutos_cc/c1port/c12.c`, `optim()`: a tree whose left operand is a bit-field, before it goes to `lvfield()` - the word's address pinned where it has a side effect ("Pins" below) | [C1-11](MUTOS_ORIGINAL_BUGS.md) |
 | C1-14 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_14.c` | `src/mutos_cc/c1port/c12.c`, `optim()`: a relation compared with 0 by `<` or `>=`, folded to 0 or 1 | [C1-14](MUTOS_ORIGINAL_BUGS.md) |
 | C1-15 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_15.c` | `src/mutos_cc/c1port/c11.c`, `cbranch()`: a relation before it is compiled through `cctab` | [C1-15](MUTOS_ORIGINAL_BUGS.md) |
 | C1-16 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_16.c` | `src/mutos_cc/c1port/c12.c`, `optim()`: the same fold, C1-14's result | [C1-16](MUTOS_ORIGINAL_BUGS.md) |
 | C1-17 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_17.c` | `src/mutos_cc/c1port/c10.c`, `cexpr()`: the template of a row once matched | [C1-17](MUTOS_ORIGINAL_BUGS.md) |
 | C1-19 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_19.c` | `src/mutos_cc/c1port/c10.c`, `rcexpr()`: a call's floating value pushed, the register returned | [C1-19](MUTOS_ORIGINAL_BUGS.md) |
 | C1-20 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_20.c` | `src/mutos_cc/c1port/c12.c`, `optim()`: the operator a relation compared with 0 is folded by | [C1-20](MUTOS_ORIGINAL_BUGS.md) |
+| C1-21 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_21.c` | `src/mutos_cc/c1port/c12.c`, `lvfield()`: an assignment operator on a field made one on the field's word, before it is optimized - the word's address pinned where it has a side effect ("Pins" below) | [C1-21](MUTOS_ORIGINAL_BUGS.md) |
+| C1-22 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_22.c` | `src/mutos_cc/c1port/c10.c`, `cexpr()`: the template of a row once matched | [C1-22](MUTOS_ORIGINAL_BUGS.md) |
+| C1-23 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_23.c` | `src/mutos_cc/c1port/c12.c`, `lvfield()`: an assignment operator on a field made one on the field's word, before it is optimized | [C1-23](MUTOS_ORIGINAL_BUGS.md) |
+| C1-24 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_24.c` | `src/mutos_cc/c1port/c10.c`, `cexpr()`: the template of a row once matched | [C1-24](MUTOS_ORIGINAL_BUGS.md) |
 | L-01 | c1 | `-F` | active | `src/mutos_cc/c1rules/l_01.c` | `src/mutos_cc/c1port/c1lib.c`, `c1_itod()`: the double of an int constant made (`unoptim()`'s ITOF, `doinit()`) | [L-01](MUTOS_ORIGINAL_BUGS.md) |
 | L-03 | c1 | `-F` | active | `src/mutos_cc/c1rules/l_03.c` | `src/mutos_cc/c1port/c1lib.c`, `c1_dtoi()`: a floating constant from 2\*\*15 to 2\*\*16 in magnitude converted (`doinit()`) | [L-03](MUTOS_ORIGINAL_BUGS.md) |
 | L-04 | c1 | `-F` | active | `src/mutos_cc/c1rules/l_04.c` | `src/mutos_cc/c1port/c12.c`, `lconst()`: a long constant expression folded (`/`, `%`) | [L-04](MUTOS_ORIGINAL_BUGS.md) |
@@ -304,7 +309,8 @@ C1-09's correction is the one rule that takes back what `c1` has written
 under an attempt (`c1rules.c`, `c1rules.h`): `c1` notes where its output
 stands (`stdout` is a file, `ftell()`), its counters (`isn`, `nstack`,
 `fpdepth`, `fpkeep`, `nfloat`, `nerror`, the long relation's `xlab1`,
-`xlab2`, `xop`, `xzero`, `totspace`), how many rule log entries are
+`xlab2`, `xop`, `xzero`, `totspace`, and since C1-11 `nreg`, which a pin
+lowers), how many rule log entries are
 pending, and every node of the tree with its contents (and `czero`,
 `cone`, `sfuncr`) - the code generator rewrites nodes in place. When
 `rname()` is about to print a register outside `regname[]`, the innermost
@@ -319,6 +325,34 @@ them when the outermost one ends, or when `c1` stops (`c1trap()`, and
 ported code - in `rname()`, `error()`, `werror()` and `c1trap()` - change
 nothing where no attempt is taken back, and attempts are made in the
 corrected mode only.
+
+## Pins (C1-11, C1-21)
+
+C1-11's correction reads and writes a bit-field's word through two trees
+(`s.f = s.f op x`), C1-21's through three (`w ^= ((w + D) ^ w) & mask`). Where the word's address has a side effect - `p++->f *=
+2`, `f()->f /= 3` - it must be computed once, and `c1` has no place for a
+value but a register. A pin (since 2026-12-01; `c1rules.c`, `c1rules.h`)
+is that register: the rule builds, in `optim()`, `SEQNC(ASSIGN(P, a),
+body)`, a comma whose first operand assigns the address `a` to a pin's
+name `P` and whose body uses the address as other names of the pin -
+register names (class `REG`) whose register, 8, is none. The register is
+chosen when the tree is compiled: `rcexpr()`'s `SEQNC` case passes the
+tree to `c1_pin()` (one line in the ported code, as the four of the
+attempts), which takes SI or DI - DI if the tree does not name it (a
+register variable), SI otherwise -, pushes it unless it is `rcexpr()`'s own
+free register (it may be a register variable, or hold a value of the
+expression around), makes the pin's names that register (a `*` of one is
+then a base, as of a register variable), compiles `r = a` and the body
+with the registers below it - `nreg` lowered below it meanwhile, so that
+C1-09's attempts, which go up to `nreg`, leave it alone (an attempt's undo
+puts `nreg` back) -, pops it, and puts the value where `rcexpr()` puts one
+(pushed after the pop through `sptab`; the flags of `cctab` survive the
+pop). SI and DI are kept by every function's prologue, so a call inside
+the body does not touch the pin. A tree that names both - a function's two
+register variables - leaves none: the rule does not pin there and keeps
+the original's path. A name of a pin that reached the output unchanged
+would be register 8, which `rname()` refuses, so a pin is never silently
+wrong. The pins are built in the corrected mode only.
 
 ## The accounting
 
