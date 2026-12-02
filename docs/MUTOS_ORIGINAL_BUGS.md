@@ -49,16 +49,16 @@ Last updated: 2026-12-02.
 | C1-01 | `c1` | branches on stale flags after `not` / `mov` / a shift by `cl` (PDP-11 condition codes assumed) | emulator, fuzzing | reproduced; corrected in the corrected mode (`-F`) |
 | C1-02 | `c1` | `e * 0`, `e & 0` drop `e`'s side effects | emulator | reproduced; corrected in the corrected mode (`-F`) |
 | C1-03 | `c1` | `x = l++` (long `l`, int value) loses the carry | golden, emulator | reproduced; corrected in the corrected mode (`-F`) |
-| C1-04 | `c1` | an assignment passed as a floating argument pops the floating-point stack twice | golden | reproduced, messages too |
+| C1-04 | `c1` | an assignment passed as a floating argument pops the floating-point stack twice | golden | reproduced, messages too; corrected in the corrected mode (`-F`) |
 | C1-05 | `c1` | a hoisted `+=` under a comparison stored without a pop: values pile up on the floating-point stack | golden, emulator | reproduced, messages too; corrected in the corrected mode (`-F`) |
 | C1-06 | `c1` | `l <<= i` / `l >>= i` on a local long (or through a pointer) jumps into an instruction when `i` is 0 | golden | reproduced; corrected in the corrected mode (`-F`) |
 | C1-07 | `c1` | folding a long constant `>>` (any count) or `<<` (count 0) jumps into an instruction | emulator | refused; corrected in the corrected mode (`-F`) |
-| C1-08 | `c1` | `longrel()` stores a label in the saved `xzero`; `xlongrel()` then reads past `lrtab[]` | code reading, fuzzing | refused |
+| C1-08 | `c1` | `longrel()` stores a label in the saved `xzero`; `xlongrel()` then reads past `lrtab[]` | code reading, fuzzing | refused; corrected in the corrected mode (`-F`) |
 | C1-09 | `c1` | register "after" AX: `regname[-1]` prints 118 bytes of `_ctype_` as a register name | golden, emulator | refused; corrected in the corrected mode (`-F`) |
 | C1-10 | `c1` | the SIGFPE handler is not re-armed: a second floating overflow kills `c1` | emulator | reproduced |
 | C1-11 | `c1` | bit-field `*=`, `/=`, `%=`, `<<=`, `>>=` rejected | emulator | reproduced; corrected in the corrected mode (`-F`) |
-| C1-12 | `c1` | a relation of two constants, one a long constant cast to int (or a product or AND with 0): "C error: const", the relation replaced by its left constant | emulator, fuzzing | reproduced |
-| C1-13 | `c1` | a relation of two long constants: `cmp` of two immediates, which `as` rejects | emulator, fuzzing | reproduced |
+| C1-12 | `c1` | a relation of two constants, one a long constant cast to int (or a product or AND with 0): "C error: const", the relation replaced by its left constant | emulator, fuzzing | reproduced; corrected in the corrected mode (`-F`) |
+| C1-13 | `c1` | a relation of two long constants: `cmp` of two immediates, which `as` rejects | emulator, fuzzing | reproduced; corrected in the corrected mode (`-F`) |
 | C1-14 | `c1` | a relation compared with 0 by `<` or `>=` folds to 0 or 1 and drops the relation's side effects | emulator, fuzzing | reproduced; corrected in the corrected mode (`-F`) |
 | C1-15 | `c1` | a signed comparison with 0 of a shift by a count other than 1 branches on the overflow flag, which the 8086 leaves undefined | code reading, fuzzing | reproduced; corrected in the corrected mode (`-F`) |
 | C1-16 | `c1` | a relation folded to 0 or 1 by `< 0` or `>= 0` is `c1`'s one node of that constant: a later fold in the statement writes into it, and every 0 or 1 of the node is wrong for the rest of the file - a relation's value, a shift by 2 | emulator | reproduced; corrected in the corrected mode (`-F`) |
@@ -364,9 +364,45 @@ Last updated: 2026-12-02.
   `p57_fltstk8` (`tests/mutos_cc/c1_errors.txt` lists their messages);
   `x86sim.py` stops on them with "'fstdp' with an empty floating-point
   stack".
-- **This project.** Reproduced, messages included.
-- **Fix idea.** Store with `fstd` (no pop) when the assignment's value is
-  used, as `x = half(d = 3.0)` already gets.
+- **Mechanism.** Every argument is pushed through `sptab` (`comarg()`).
+  `rcexpr()` tries the table asked for first, with `fpkeep` - its nesting
+  counter - raised; a floating assignment has no `sptab` row, so it is
+  compiled a second time through `regtab` and the value pushed from the
+  floating-point stack ("fixup": `sub sp,*8` / `mov ax,sp` / `call
+  fstdp`). That second try runs with `fpkeep` as it is - 0 at the
+  outermost level -, and the rows of `=`, `+=`, `-=`, `*=`, `/=` on a
+  floating value end in the store `fstB1<R>`, which pops (`fstdp`,
+  `fstsp`) while `fpkeep` is 0. Inside an enclosing evaluation (`x =
+  half(d = 3.0)` through its conversion, an operand of `+`) `fpkeep` is
+  raised and the code is right; `+=` and `-=` on a name are hoisted out
+  (`sreorder()`) and the name pushed, right as well. The model's message
+  comes where it goes below 0, not always at the store (`half(d = 3.0);`
+  alone in a function has none) - wrong code without a message then.
+- **Which forms** (2026-12-02): an `=`, `+=`, `-=`, `*=` or `/=` on a
+  floating value - to a name, an element, through a pointer, a float
+  converted - as a call's argument at a statement's outermost level:
+  `f = half(d = 3.0)`, `half(t[i] += 1.0)`, `add(d = i, e = 2.0)`.
+- **This project.** Reproduced, messages included; **corrected in the
+  corrected mode** (`-F`; step F4, 2026-12-02): such a second try runs
+  with `fpkeep` raised, as the first - the store keeps the value for the
+  push (`fstd`), and the model counts it.
+- **Fix idea** (the one taken). Store with `fstd` (no pop) when the
+  assignment's value is used, as `x = half(d = 3.0)` already gets. A row
+  without `R` does not depend on `fpkeep`, and every row with it ends in
+  the store, so raising `fpkeep` for the second try changes exactly the
+  popping store.
+- **Hook** (2026-12-02, [docs/RULES.md](RULES.md)): `rule_c1_04()`, which
+  makes `rcexpr()`'s second try through `regtab` - for `sptab`, a floating
+  assignment operator and `fpkeep` 0 "met" in the original mode, "applied"
+  in the corrected mode (`op=`).
+- **Checked** (`tests/rules/check_corrected.py`): two triggers - `f =
+  half(d = 3.0)`, `half(e = 5.0)`, `half(t[i] += 1.0)`, `half(*p *= 2.0)`,
+  `half(g /= 0.5)` on a float (C 30253); `note(d = 3.0)` as a statement, `add(d
+  = i, e = 2.0)` in a loop, `add(*q -= 1.0, e)` (C 5462) - the original
+  refused ("floating point stack underflow"), under `x86sim.py` and,
+  linked, under `mutosemu.py` with and without `c2`. The goldens
+  (`p21_fltexp` ...) keep the original's code and messages without a
+  switch.
 
 ### C1-05 Hoisted `+=` values left on the floating-point stack
 
@@ -514,11 +550,42 @@ Last updated: 2026-12-02.
   (text 2fc4) indexes `lrtab[xzero]` with it (or with an `xop` of 0) and
   reads whatever lies past the table.
 - **Evidence.** Code reading; `c1fuzz.py`: 20 refusals in 6,000
-  programs (the stale value comes from an earlier statement in the file,
-  so a one-statement trigger does not show it).
+  programs. Measured 2026-12-02 (`c1fuzz.py`'s generator, seeds 1 to 3,
+  6,000 programs, the port alone): 20 refusals again, 19 of them a long
+  value tested inside an enclosing long comparison, in the same statement -
+  `if (l > ((l & m) ? m : 7L))`: the `?:`'s condition `l & m` has no row
+  in `cctab`, so `longrel()` tests it word by word and leaves its label in
+  `xzero`, and the outer comparison's row, whose operands are computed
+  before its branches, then reads it. (The note here until then said that
+  the stale value came from an earlier statement; `longrel()` sets
+  `xzero` anew on entry, so only a comparison in progress reads it.) The
+  20th is `xop` 0 - a long comparison of two constants as a value
+  (C1-13), whose row is reached outside `longrel()`; C1-13's correction
+  folds it.
 - **This project.** Refused ("xlongrel() reads outside lrtab[] (a stale
-  xzero or xop)").
-- **Fix idea.** A variable of its own for the label.
+  xzero or xop)"); **corrected in the corrected mode** (`-F`; step F4,
+  2026-12-02): `xzero` restored after `longrel()` to what it was before
+  the call - what `longrel()` restores itself when it makes no label, and
+  what its saved copy held before the label overwrote it.
+- **Fix idea** (taken in effect). A variable of its own for the label. The
+  rule does it around the call (`cbranch()` is `longrel()`'s one caller),
+  so that the ported `longrel()` stays the original's and the hook one
+  line.
+- **Hook** (2026-12-02, [docs/RULES.md](RULES.md)): `rule_c1_08()`, which
+  makes `cbranch()`'s call of `longrel()`: a comparison compiled by a row
+  while one inside it left a label in `xzero` - "met" in the original mode
+  (seen only where the row has no branch of `xlongrel()` after it: the port
+  refuses first otherwise), "applied" in the corrected mode (`label=`).
+- **Checked** (`tests/rules/check_corrected.py`): two triggers - `l > ((l &
+  m) ? m : 7L)` in a condition, `m < ((l & n) ? l : 2L)` as a value,
+  `((l ^ m) ? l : m) == 6L` (C 103); `a[i] >= ((a[i] & 1L) ? 5L : a[i] -
+  1)` in a loop, `g(l) > ((l & 3L) ? 4L : 8L)` as a loop's condition (C
+  304) - the original refused, under `x86sim.py` and, linked, under
+  `mutosemu.py` with and without `c2`. `c1fuzz.py`'s generator, seeds 1
+  and 2, 4,000 programs: the corrected mode logs `applied` in 21, every
+  program the original mode refuses at `lrtab[]` (16) and five it refuses
+  earlier for another bug or (one) where nothing reads the label; none
+  refused at `lrtab[]` any more.
 
 ### C1-09 The register "after" AX
 
@@ -688,9 +755,28 @@ Last updated: 2026-12-02.
   (`((u = 4) * 0) == 0`) the corrected mode has no constant there any more
   (C1-02's correction) and compiles it; `(x * 0) == 0` still meets C1-12
   in either mode.
-- **This project.** Reproduced, the message too.
-- **Fix idea.** Fold the relations in `const_()` (or have `c0` fold an
-  LTOI of a long constant first - which would not reach the second way in).
+- **This project.** Reproduced, the message too; **corrected in the
+  corrected mode** (`-F`; step F4, 2026-12-02): the relation folded as C
+  computes it, to a node of its own with the int constant 1 or 0 - the
+  operands compared as ints, as unsigned ones for the operators of
+  unsigned values and pointers (`<p` ...).
+- **Fix idea** (the one taken, at the place `optim()` calls `const_()`,
+  so that the fold makes a node of its own rather than change the left
+  operand in place, which may be one another tree uses - C1-16). Having
+  `c0` fold an LTOI of a long constant first would not reach the second
+  way in.
+- **Hook** (2026-12-02, [docs/RULES.md](RULES.md)): `rule_c1_12()`, given
+  the relation in `optim()` where both operands are int constants and
+  `const_()` would fold it - "met" in the original mode, "applied" in the
+  corrected mode (`op=`, `value=`).
+- **Checked** (`tests/rules/check_corrected.py`): two triggers - `x =
+  ((int)100L <= 13)` and its test, an unsigned relation
+  (`(unsigned)70000L > (unsigned)40000L`, C says 0 where a signed one
+  says 1), `(int)-70000L < (int)70000L`, `((int)65536L == (y & 0)) == 1`
+  (C 1003); `(y * 0) == 0` in a condition, `(y & 0) != 0` as an argument,
+  `(y * 0) < 1` before `?:`, a fold folded again (C 1101) - the original
+  refused ("C error: const"), under `x86sim.py` and, linked, under
+  `mutosemu.py` with and without `c2`.
 
 ### C1-13 A relation of two long constants: `cmp` of two immediates
 
@@ -705,10 +791,42 @@ Last updated: 2026-12-02.
 - **Evidence.** Emulator: the original `c0`, `c1` and `as` on the trigger
   (`c1`'s `.s` is `mutos_c1`'s); found 2026-11-08 by `fuzz_c.py --longs`
   with the oracle (once in 150 programs).
+- **Which forms.** The relation has the long constant (`LCON`) left and
+  an int constant (`CON`) right: `optim()` drops the ITOL of a
+  nonnegative constant on the right of a relation, and the long
+  comparison takes both as operands it can address. A long constant on
+  the right (a negative one, or one above 32767, is an `LCON`) or an
+  ITOL of a constant on the left is loaded into registers first, and
+  compiles right (`70000L == 70000L`: `mov si,#4464.` / `mov di,*1.`
+  ...). The left operand may be a constant `c1` folds (`100000L - 99995L
+  > 7`: `lconst()`), and `optim()`'s swap puts it there (`5 < -70000L` is
+  `-70000L > 5`).
 - **This project.** Reproduced (`mutos_c1`); `mutos_as` rejects the lines
-  as the original `as` does.
-- **Fix idea.** Fold the relation of two long constants in `lconst()` (or
-  in `c0`).
+  as the original `as` does, and `x86sim.py` since 2026-12-02 too;
+  **corrected in the corrected mode** (`-F`; step F4, 2026-12-02): such a
+  relation folded as C computes it, to a node of its own with the int
+  constant 1 or 0 - the long values compared signed (unsigned for the
+  operators of unsigned values, `<p` ...), the right one a long as
+  `lconst()` takes a `CON`. The forms that compile right are left as
+  they are.
+- **Fix idea** (the one taken, in `optim()`, where a relation of two int
+  constants is folded - C1-12's place; `lconst()` folds no relation:
+  its value is an int). Folding in `c0` would not reach the constants
+  `c1` makes.
+- **Hook** (2026-12-02, [docs/RULES.md](RULES.md)): `rule_c1_13()`, given
+  the relation in `optim()` before the int constants are folded: a long
+  constant left and an int one right - "met" in the original mode,
+  "applied" in the corrected mode (`op=`, `value=`). Until this hook
+  `fuzz_c.py --mode` recognised the bug by the code's `cmp` of two
+  immediates.
+- **Checked** (`tests/rules/check_corrected.py`): two triggers - `-70000L
+  < 100L` in a condition, `5 < -70000L`, `70000L == 4464`, `100000L -
+  99995L > 7`, `-70000L >= 0` before `?:`, `(65536L != 0) == 1` (C
+  30004); in a loop's condition with `&&`, `1000L - 999L <= 1` as an
+  argument, `70000L > 1` before `?:`, and a long variable compared beside
+  them, left alone (C 11103) - the original's code stopped by `x86sim.py`
+  at its `cmp` of two immediates; under `x86sim.py` and, linked, under
+  `mutosemu.py` with and without `c2`.
 
 ### C1-14 A relation compared with 0 by `<` or `>=` drops its side effects
 

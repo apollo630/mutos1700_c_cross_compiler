@@ -11,14 +11,19 @@ program, "cc -o" (linked by ld) - and "cc -c" with --full. Against the run
 without a switch:
 
   * a .s of "cc -S" may differ only in lines that lie in the out= range of
-    an "applied" entry of c1 in that run's log (the ranges taken as whole
+    an "applied" entry of c1 in that run's log (the lines compared with a
+    label at a line's start split off - the operation before may have
+    written it -, the ranges taken as whole
     lines, and joined where they meet; where the run without a switch
     stopped - c1 refused there -, the range of the statement it stopped
-    in runs to the end, and so does the range of an entry with tail=1);
+    in runs to the end, and so does the range of an entry with tail=1;
+    after an entry with labels=1, c1's own labels - L10000 on - are
+    compared by place, not by number);
     its messages and exit status only when the log has an applied entry
     of c0 or c1;
   * "cc -O -S", the objects and the linked program may differ only where
-    the stage before them differed, or where an applied entry of c2, as or
+    the stage before them differed (for "cc -o", which assembles c1's .s,
+    "cc -c", or "cc -S" without --full), or where an applied entry of c2, as or
     ld (the stage's own tool) says so - c2's by out= ranges as c1's;
   * -H changes nothing and logs nothing "applied", and the "met" entries
     of every run are those of the run without a switch (diagnostics do not
@@ -77,7 +82,9 @@ CONFIGS = [('none', []), ('H', ['-H']), ('F', ['-F']), ('1', ['-1']),
 REPORT_RE = re.compile(r'^as: -1: ')
 TOOLS = ('c0', 'c1', 'c2', 'as', 'ld')
 STAGE = {'S': 'cc -S', 'OS': 'cc -O -S', 'C': 'cc -c', 'OC': 'cc -O -c', 'L': 'cc -o'}
-PREV = {'S': None, 'OS': 'S', 'C': 'S', 'OC': 'OS', 'L': 'OC'}
+# the stage whose output a stage builds on: "cc -o" assembles c1's .s (no
+# c2) - "cc -c"'s object, or "cc -S"'s .s when that stage is not run
+PREV = {'S': None, 'OS': 'S', 'C': 'S', 'OC': 'OS', 'L': 'C'}
 TOOL = {'S': 'c1', 'OS': 'c2', 'C': 'as', 'OC': 'as', 'L': 'ld'}
 NO186 = 'as: -1: no 80186/V30 instructions'
 
@@ -207,11 +214,33 @@ def run_stage(cc, tmp, unit, stage, opts, env):
     return {'st': r.returncode, 'msgs': msgs, 'out': out, 'log': readlog(log)}
 
 
+# a label at the start of a line of c1's or c2's output: "L10000:", "_d:"
+LABEL_RE = re.compile(rb'[A-Za-z_.][A-Za-z0-9_.]*:')
+
+
+def items(text):
+    """text's lines, each label at a line's start an item of its own: the
+    label may be written by the operation before the line's instruction
+    (NLABEL's "_d:" before doinit()'s value; the long comparison's
+    "L10000:" after its last branch, the next statement's instruction on
+    its line)."""
+    out = []
+    for ln in text.splitlines(True):
+        m = LABEL_RE.match(ln)
+        while m and m.end() < len(ln):
+            out.append(ln[:m.end()])
+            ln = ln[m.end():]
+            m = LABEL_RE.match(ln)
+        out.append(ln)
+    return out
+
+
 def hunks(a, b):
-    """The byte ranges of b that differ from a, line by line: [(start, end)]
-    (start == end for lines of a missing in b)."""
-    al = a.splitlines(True)
-    bl = b.splitlines(True)
+    """The byte ranges of b that differ from a, item by item (items():
+    lines, a label at a line's start split off): [(start, end)] (start ==
+    end for items of a missing in b)."""
+    al = items(a)
+    bl = items(b)
     offs = [0]
     for ln in bl:
         offs.append(offs[-1] + len(ln))
@@ -239,6 +268,29 @@ def ranges(log, tool):
                 out.append((int(m.group(1)),
                             TAIL if keys.get('tail') == '1' else int(m.group(2))))
     return out
+
+
+def relabelling(log, tool):
+    """Where tool's applied entries with labels=1 begin (C1-13: a fold
+    that makes fewer of c1's own labels than the original, so that those
+    of the statements after it are numbered otherwise)."""
+    out = []
+    for t, rule, what, keys in log:
+        if t == tool and what == 'applied' and keys.get('labels') == '1':
+            m = re.fullmatch(r'(-?\d+)-(-?\d+)', keys.get('out', ''))
+            if m:
+                out.append(int(m.group(1)))
+    return out
+
+
+# c1's own labels (isn, from L10000 on)
+OWNLABEL_RE = re.compile(rb'\bL1\d{4,}\b')
+
+
+def masked(text):
+    """text with the numbers of c1's own labels made x's - the same
+    length, so that offsets stay, and still labels to items()."""
+    return OWNLABEL_RE.sub(lambda m: b'L' + b'x' * (len(m.group()) - 1), text)
 
 
 def covered(h, rs):
@@ -340,6 +392,8 @@ def one(job):
                     state[st] = 'bad'
                     continue
                 prev = PREV[st]
+                if prev is not None and prev not in stages:
+                    prev = PREV[prev]
                 if prev is not None and state.get(prev) in ('changed', 'bad'):
                     state[st] = state[prev]	# a consequence of the stage before
                     continue
@@ -358,6 +412,14 @@ def one(job):
                     stopped = hs[0][0] if hs and b['st'] != 0 and v['st'] == 0 else None
                     rs = lines_of(ranges(v['log'], TOOL[st]), v['out'], stopped)
                     bad = [h for h in hs if not covered(h, rs)]
+                    rl = relabelling(v['log'], TOOL[st])
+                    if bad and rl:
+                        # from the first entry with labels=1 on, c1's own
+                        # labels compared by place, not by number
+                        first = min(rl)
+                        bad = [h for h in bad if h[0] < first] + \
+                            [h for h in hunks(masked(b['out']), masked(v['out']))
+                             if h[0] >= first and not covered(h, rs)]
                     if bad:
                         problems.append('%s: bytes %d-%d differ outside the applied '
                                         'rules\' ranges' % (tag, bad[0][0], bad[0][1]))

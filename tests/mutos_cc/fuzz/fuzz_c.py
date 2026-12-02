@@ -24,9 +24,8 @@ alone decides (the original c0 and c1 are no oracle for the corrected
 mode). A program that computes wrongly, or whose code does not assemble
 or cannot be executed, is then put down to a bug of the original when it
 is one: when the rule log says the original's path was taken at a rule's
-hook ("met" - in the corrected mode, a bug not corrected yet), or when
-the code is the original's comparison of two immediates (C1-13, which
-has no hook). Those are tallied by bug, not counted as WRONG or BAD.
+hook ("met" - in the corrected mode, a bug not corrected yet). Those are
+tallied by bug, not counted as WRONG or BAD.
 
 Exit status 1 if anything is BAD: wrong code, output that does not
 assemble, a crash / sanitizer report / "internal:" diagnostic, code
@@ -619,8 +618,6 @@ def reason_of(stderr):
 MODE = None
 # the rule log's "met" lines: "c1 C1-06 met line=7 ..."
 MET_RE = re.compile(r"^\S+ (\S+) met\b", re.M)
-# an immediate operand of mutos_as: "*12.", "#-4464.", "*0" - no "(reg)"
-IMMEDIATE_RE = re.compile(r"^[*#][^(]*$")
 
 
 def tool_env(wd, tag):
@@ -634,12 +631,11 @@ def tool_env(wd, tag):
     return e
 
 
-def originals_bug(wd, tag, text):
+def originals_bug(wd, tag):
     """With --mode: the bug of the original a wrong or bad build is down
     to - the rules whose hooks were passed on the original's path (the
-    rule log's "met" lines; not those of the V30 rules, which are no bugs),
-    else C1-13 when the code compares two immediates
-    (docs/MUTOS_ORIGINAL_BUGS.md) - or None."""
+    rule log's "met" lines; not those of the V30 rules, which are no bugs;
+    docs/MUTOS_ORIGINAL_BUGS.md) - or None."""
     try:
         log = (wd / f"{tag}.rules").read_text(encoding="latin1")
     except OSError:
@@ -648,12 +644,6 @@ def originals_bug(wd, tag, text):
     met = sorted(set(r for r in MET_RE.findall(log) if not r.startswith("V30-")))
     if met:
         return " ".join(met)
-    for line in text.splitlines():
-        parts = line.split("\t")
-        if len(parts) == 2 and parts[0] == "cmp":
-            ops = parts[1].split(",")
-            if len(ops) == 2 and all(IMMEDIATE_RE.match(o) for o in ops):
-                return "C1-13"
     return None
 
 
@@ -663,7 +653,7 @@ def run_build(wd, tag, c0, c1, env, ret, g):
     the original (originals_bug(); the detail names it first)."""
     out = build(wd, tag, c0, c1, env, ret, g)
     if MODE is not None and out[0] in ("wrong", "bad"):
-        bug = originals_bug(wd, tag, out[2])
+        bug = originals_bug(wd, tag)
         if bug is not None:
             return "original", f"{bug}: {out[0]}: {out[1]}", out[2]
     return out

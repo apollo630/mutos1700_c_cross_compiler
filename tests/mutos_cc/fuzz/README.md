@@ -263,8 +263,9 @@ the semantic check alone (`--oracle none` is implied; `--oracle real` with
 (`MUTOS_RULELOG`). A program that computes wrongly, or whose code does not
 assemble or cannot be executed, is put down to a bug of the original when
 it is one: when its rule log has a `met` line - the original's path taken
-at a rule's hook, in the corrected mode a bug not corrected yet - or when
-its code compares two immediates (C1-13, which has no hook). Those are
+at a rule's hook, in the corrected mode a bug not corrected yet (C1-13's
+comparison of two immediates was recognized in the code until it had a
+hook, step F4, 2026-12-02; `x86sim.py` refuses such a `cmp` since). Those are
 tallied by bug (the summary's "a bug of the original", then a line with
 each bug and its count) and are not WRONG or BAD; anything else is. `--mode original` does the same in the
 original mode, where every hooked bug shows. A hook that is met harmlessly

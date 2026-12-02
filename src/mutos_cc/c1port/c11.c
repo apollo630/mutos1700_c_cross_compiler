@@ -644,7 +644,8 @@ again:
 	}
 	if (tree->type == LONG
 	  || (opdope[op] & RELAT && tree->tr1->type == LONG)) {
-		longrel(tree, lbl, cond, reg);
+		/* EXTENSION: C1-08, docs/RULES.md - longrel(tree, lbl, cond, reg) */
+		rule_c1_08(tree, lbl, cond, reg);
 		return;
 	}
 	if (!rule_c1_15(tree, reg))	/* EXTENSION: C1-15, docs/RULES.md */

@@ -66,11 +66,15 @@ A rule is in one of two states:
 | C1-01 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_01.c` | `src/mutos_cc/c1port/c10.c`, `cexpr()`: the template of a row once matched | [C1-01](MUTOS_ORIGINAL_BUGS.md) |
 | C1-02 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_02.c` | `src/mutos_cc/c1port/c12.c`, `acommute()`: a product or AND that folds to 0 | [C1-02](MUTOS_ORIGINAL_BUGS.md) |
 | C1-03 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_03.c` | `src/mutos_cc/c1port/c10.c`, `delay()`: before the tree without its postfix `++`/`--` is compiled | [C1-03](MUTOS_ORIGINAL_BUGS.md) |
+| C1-04 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_04.c` | `src/mutos_cc/c1port/c10.c`, `rcexpr()`: the second try of a tree, through `regtab`, before its value is put where the table wants it - a floating assignment operator pushed (`sptab`) | [C1-04](MUTOS_ORIGINAL_BUGS.md) |
 | C1-05 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_05.c` | `src/mutos_cc/c1port/c10.c`, `sreorder()`: an assignment operator on a name hoisted, compiled for its effect | [C1-05](MUTOS_ORIGINAL_BUGS.md) |
 | C1-06 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_06.c` | `src/mutos_cc/c1port/c10.c`, `cexpr()`: the template of a row once matched | [C1-06](MUTOS_ORIGINAL_BUGS.md) |
 | C1-07 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_07.c` | `src/mutos_cc/c1port/c12.c`, `lconst()`: a long constant shifted by a constant, the count | [C1-07](MUTOS_ORIGINAL_BUGS.md) |
+| C1-08 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_08.c` | `src/mutos_cc/c1port/c11.c`, `cbranch()`: its call of `longrel()` for a long value or a relation of longs | [C1-08](MUTOS_ORIGINAL_BUGS.md) |
 | C1-09 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_09.c` | `src/mutos_cc/c1port/c10.c`, `rcexpr()`: on entry, the tree, its table and its register - compiled under an attempt ("Attempts" below) | [C1-09](MUTOS_ORIGINAL_BUGS.md) |
 | C1-11 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_11.c` | `src/mutos_cc/c1port/c12.c`, `optim()`: a tree whose left operand is a bit-field, before it goes to `lvfield()` - the word's address pinned where it has a side effect ("Pins" below) | [C1-11](MUTOS_ORIGINAL_BUGS.md) |
+| C1-12 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_12.c` | `src/mutos_cc/c1port/c12.c`, `optim()`: a relation of two int constants, before `const_()` folds it | [C1-12](MUTOS_ORIGINAL_BUGS.md) |
+| C1-13 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_13.c` | `src/mutos_cc/c1port/c12.c`, `optim()`: a relation of a long constant and an int one, where the int constants are folded | [C1-13](MUTOS_ORIGINAL_BUGS.md) |
 | C1-14 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_14.c` | `src/mutos_cc/c1port/c12.c`, `optim()`: a relation compared with 0 by `<` or `>=`, folded to 0 or 1 | [C1-14](MUTOS_ORIGINAL_BUGS.md) |
 | C1-15 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_15.c` | `src/mutos_cc/c1port/c11.c`, `cbranch()`: a relation before it is compiled through `cctab` | [C1-15](MUTOS_ORIGINAL_BUGS.md) |
 | C1-16 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_16.c` | `src/mutos_cc/c1port/c12.c`, `optim()`: the same fold, C1-14's result | [C1-16](MUTOS_ORIGINAL_BUGS.md) |
@@ -297,10 +301,14 @@ counts the bytes of two stores) gets it back from the output file then, and
 one that must see what compiling the statement did to a tree node (C1-03:
 whether the name node left in the tree stopped being a long) gets the node
 it named when its hook was passed. The rest of the keys are the rule's own;
-one of them is the accounting's: `tail=1` on an `applied` entry of `c1`
+two of them are the accounting's: `tail=1` on an `applied` entry of `c1`
 (C1-16, since step F4) says that the rule's effect is not only in its
 statement's bytes but in those after it - the original changed a node that
-later statements use -, and its range runs to the end of the output.
+later statements use -, and its range runs to the end of the output;
+`labels=1` (C1-13, since 2026-12-02) that the rule changed how many of
+`c1`'s own labels its statement makes - `L10000` on, numbered by the
+counter `isn` -, so that those of the statements after it are numbered
+otherwise, and nothing else of them changes.
 
 ## Attempts (C1-09)
 
@@ -367,15 +375,24 @@ log on, and requires:
   `applied` entry of `c1` from that run - the lines of the range, as the
   differences are lines (a statement's first line may start with the
   label an operation before it wrote: `_d:` before an initializer's
-  value), and ranges that meet joined; where `c1` refuses a program
+  value; so a label at a line's start is compared as an item of its own,
+  since 2026-12-02 - the long comparison writes `L10000:` after its last
+  branch, the next statement's instruction on its line), and ranges that
+  meet joined; where `c1` refuses a program
   without a switch that `-F` compiles (L-03, L-11: the original's
   constant depends on state the port does not model), the range of the
   statement it refused runs to the end of the file, and so does the range
   of an entry with `tail=1` (C1-16: from the statement where the original
   changed `c1`'s node of the constant 0 or 1, every later one may differ);
+  from an entry with `labels=1` on (C1-13: a long comparison folded makes
+  none of the labels the original's made), `c1`'s own labels are compared
+  by place, not by number;
 - `c2`'s output, an object or a linked program may differ only where the
   stage before it differed (and was accounted for), or where an `applied`
-  entry of that tool says so; the messages and the exit status likewise;
+  entry of that tool says so; the messages and the exit status likewise
+  (the stage before a link, `cc -o`, is `cc -c` - `c1`'s `.s` assembled,
+  no `c2` -, or `cc -S` where `cc -c` is not run; until 2026-12-02 it was
+  taken to be `cc -O -c`);
 - `-H` changes nothing, and logs nothing `applied`;
 - under `-1`, each assembly reports one line, and it names 80186/V30
   instructions only when a V30 rule was applied; `cc -S -1` reports none.
@@ -428,8 +445,7 @@ value with `-F` being what the copy computes. Then it runs
 `fuzz_c.py --mode corrected` on two fixed seeds (one with longs): every
 program must compute what C says unless it fails through a bug of the
 original that the corrected mode does not correct yet - the rule log's
-`met` entries say which (or the code is C1-13's comparison of two
-immediates, which has no hook). With `--realbin` (in `make
+`met` entries say which. With `--realbin` (in `make
 check-realbin`) the triggers are also linked against the MUTOS root's
 `crt0.o` and `libc.a`, with and without `c2` (`cc -o`, `cc -O -o`), and
 run under `tests/realbin/mutosemu.py`.

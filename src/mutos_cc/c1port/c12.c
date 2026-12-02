@@ -295,7 +295,13 @@ optim(struct tnode *atree)
 		goto constant;
 
 	constant:
+		/* EXTENSION: C1-13, docs/RULES.md - a long relation of two constants */
+		if ((dope & RELAT) != 0 && (t = rule_c1_13(tree)) != 0)
+			return t;
 		if (tree->tr1->op == CON && tree->tr2->op == CON) {
+			/* EXTENSION: C1-12, docs/RULES.md - a relation of two constants */
+			if ((dope & RELAT) != 0 && (t = rule_c1_12(tree)) != 0)
+				return t;
 			const_(op, &tree->tr1->value, tree->tr2->value);
 			return tree->tr1;
 		}

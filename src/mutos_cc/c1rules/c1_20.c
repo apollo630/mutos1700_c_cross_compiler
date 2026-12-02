@@ -25,33 +25,17 @@
  */
 #include "../c1port/c1.h"
 
-static const char *
-relname(int op)
-{
-	switch (op) {
-	case LESS:	return "<";
-	case LESSEQ:	return "<=";
-	case GREAT:	return ">";
-	case GREATEQ:	return ">=";
-	case LESSP:	return "<p";
-	case LESSEQP:	return "<=p";
-	case GREATP:	return ">p";
-	case GREATQP:	return ">=p";
-	}
-	return "?";
-}
-
 int
 rule_c1_20(int op, int now)
 {
 	if (op == now)
 		return op;
 	if (c1_mode != MUTOS_CORRECTED) {
-		c1_rule("C1-20", 0, NULL, NULL, "op=%s folded=%s", relname(op),
-		    relname(now));
+		c1_rule("C1-20", 0, NULL, NULL, "op=%s folded=%s", c1_relname(op),
+		    c1_relname(now));
 		return op;
 	}
-	c1_rule("C1-20", 1, NULL, NULL, "op=%s folded=%s", relname(op),
-	    relname(now));
+	c1_rule("C1-20", 1, NULL, NULL, "op=%s folded=%s", c1_relname(op),
+	    c1_relname(now));
 	return now;
 }

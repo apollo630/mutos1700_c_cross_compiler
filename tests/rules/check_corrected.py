@@ -115,6 +115,53 @@ main()
 	return (int)(t >> 16) * 10 + (int)(u >> 16) + x;
 }
 ''', 10, 1, 1),
+    ('C1-04', 'f = half(d = 3.0), half(e = 5.0), half(t[i] += 1.0), half(*p *= 2.0), '
+     'half(g /= 0.5) (a float): an assignment pushed as a floating argument',
+     '''double half(a) double a; { return a / 2.0; }
+double d, e, f, t[3], *p;
+float g;
+int i, r;
+main()
+{
+	f = half(d = 3.0);
+	r = f * 10.0;
+	half(e = 5.0);
+	i = 1;
+	t[1] = 4.0;
+	f = half(t[i] += 1.0);
+	r = r * 100 + f * 10.0;
+	p = &t[2];
+	t[2] = 3.0;
+	f = half(*p *= 2.0);
+	r = r * 10 + f;
+	g = 1.5;
+	f = half(g /= 0.5);
+	return r + (d == 3.0) * 1000 + (e == 5.0) * 2000 + (g == 3.0) * 4000 + (f == 1.5) * 8000;
+}
+''', 30253, 'cc: floating point stack underflow', None),
+    ('C1-04', 'note(d = 3.0) as a statement, add(d = i, e = 2.0) in a loop, add(*q -= 1.0, e): '
+     'two arguments, an int converted',
+     '''double add(a, b) double a, b; { return a + b; }
+double d, e, t[2], *q;
+int i, n;
+note(x) double x;
+{
+	n = n * 10 + (int)x;
+	return n;
+}
+main()
+{
+	n = 0;
+	note(d = 3.0);
+	note(e = d + 1.0);
+	t[0] = 3.0;
+	q = t;
+	for (i = 0; i < 3; i++)
+		e = add(d = i, e = 2.0);
+	e = add(*q -= 1.0, e);
+	return n * 100 + (int)(e * 10.0) + (int)d + (int)t[0] * 1000;
+}
+''', 5462, 'cc: floating point stack underflow', None),
     ('C1-05', 'x = (d += ++w + y) > 20.0 ten times in a loop: a value left on the '
      'floating-point stack each time',
      '''double d, w, y;
@@ -367,6 +414,47 @@ main()
 	return (int)t + (int)u * 10 + (int)v * 100 + i * 1000;
 }
 ''', 7531, 'cc: a long constant shifted right by a count below 65536', None),
+    ('C1-08', 'l > ((l & m) ? m : 7L) in a condition, m < ((l & n) ? l : 2L) as a value, '
+     '((l ^ m) ? l : m) == 6L: a long tested inside a long comparison',
+     '''long l, m, n;
+int x, y;
+main()
+{
+	l = 5;
+	m = 3;
+	n = 0;
+	if (l > ((l & m) ? m : 7L))
+		x = 1;
+	y = (m < ((l & n) ? l : 2L));
+	if (((l ^ m) ? l : m) == 6L)
+		x += 10;
+	return x * 100 + y * 10 + ((l * m) ? 3 : 4);
+}
+''', 103, 'cc: xlongrel() reads outside lrtab[]', None),
+    ('C1-08', 'a[i] >= ((a[i] & 1L) ? 5L : a[i] - 1) in a loop, g(l) > ((l & 3L) ? 4L : 8L) '
+     'as a while condition',
+     '''long a[3], l;
+int i, k;
+long g(v)
+long v;
+{
+	return v + 1;
+}
+main()
+{
+	a[0] = 4;
+	a[1] = 0;
+	a[2] = 9;
+	k = 0;
+	for (i = 0; i < 3; i++)
+		if (a[i] >= ((a[i] & 1L) ? 5L : a[i] - 1))
+			k++;
+	l = 6;
+	while (g(l) > ((l & 3L) ? 4L : 8L))
+		l--;
+	return k * 100 + (int)l;
+}
+''', 304, 'cc: xlongrel() reads outside lrtab[]', None),
     ('C1-09', 'd = (d * e) + u: an unsigned converted to double after a floating product',
      '''double d, e;
 unsigned u;
@@ -551,6 +639,76 @@ main()
 	return y + (t[0].b == 21) * 10000 + (t[3].b == 12) * 20000;
 }
 ''', -31214, 'cc: Unimplemented field operator', None),
+    ('C1-12', 'x = ((int)100L <= 13), its test, (unsigned)70000L > (unsigned)40000L, '
+     '(int)-70000L < (int)70000L, ((int)65536L == (y & 0)) == 1: relations of two int constants',
+     '''int x, y, z, u, w;
+main()
+{
+	x = ((int)100L <= 13);
+	if (((int)100L <= 13) != x)
+		return 5;
+	y = 3;
+	if ((y * 0) == 0)
+		z = 1;
+	u = ((unsigned)70000L > (unsigned)40000L);
+	w = ((int)-70000L < (int)70000L) + (((int)65536L == (y & 0)) == 1) * 2;
+	return x * 10000 + z * 1000 + u * 100 + w;
+}
+''', 1003, 'cc: C error: const', None),
+    ('C1-12', 'if ((y * 0) == 0), f((y & 0) != 0), ((y * 0) < 1) ? :, '
+     '(((int)70000L >= 4465) == 0): constants c1 makes, in a condition, an argument and ?:',
+     '''int y, z, r;
+f(v)
+{
+	return v;
+}
+main()
+{
+	y = 3;
+	z = 0;
+	if ((y * 0) == 0)
+		z = 1;
+	r = f((y & 0) != 0) * 10;
+	r = r + (((y * 0) < 1) ? 100 : 200);
+	r = r + (((int)70000L >= 4465) == 0) * 1000;
+	return r + z;
+}
+''', 1101, 'cc: C error: const', None),
+    ('C1-13', 'if (-70000L < 100L), 5 < -70000L, 70000L == 4464, 100000L - 99995L > 7, '
+     '(-70000L >= 0) ? :, (65536L != 0) == 1: a long constant compared with an int one',
+     '''int a, b, c, d, e, f;
+main()
+{
+	if ((-70000L) < 100L)
+		a = 1;
+	b = (5 < -70000L);
+	c = (70000L == 4464);
+	d = (100000L - 99995L > 7);
+	e = (-70000L >= 0) ? 3 : 4;
+	f = ((65536L != 0) == 1);
+	return a * 10000 + b * 1000 + c * 100 + d * 10 + e + f * 20000;
+}
+''', 30004, 'two immediates', None),
+    ('C1-13', 'while (n < 3 && (-70000L < 100L)), f(1000L - 999L <= 1), (70000L > 1) ? :, '
+     'and l < 3 beside them (left alone)',
+     '''int n, r;
+long l;
+f(v)
+{
+	return v;
+}
+main()
+{
+	n = 0;
+	while (n < 3 && (-70000L < 100L))
+		n++;
+	r = f(1000L - 999L <= 1) * 10;
+	r = r + ((70000L > 1) ? 100 : 200);
+	l = 2;
+	r = r + (l < 3) * 1000;
+	return r * 10 + n;
+}
+''', 11103, 'two immediates', None),
     ('C1-14', 't = ((u = 6) != 7) < 0 and t = (n-- == 3) >= 0: a relation folded to 0 or 1',
      '''int u, n, t;
 main()

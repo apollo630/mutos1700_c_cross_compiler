@@ -531,7 +531,10 @@ class Sim:
         # and a member of an element of an array of structures, a number
         # added to the symbol: "28.+_a(bx)"
         # and the second word of a long at a displacement: "*4.+2(bx)"
+        # and of a long element of an array: "#_a +2(di)" (c1's "#1+2(IJ)"
+        # with an external name)
         m = re.match(r"^(?:[*#](?P<n>-?\d+)\.(?:\+(?P<n2>\d+))?|#?(?:(?P<off>\d+)\.\+)?(?P<sym>_\w+|L\d+)"
+                     r"(?: \+(?P<soff>\d+))?"
                      r"|\+(?P<plus>\d+)\.?)?\((?P<base>\w+)\)(?:\((?P<index>\w+)\))?$", op)
         if not m or m.group("base") not in self.regs or \
                 (m.group("index") and m.group("index") not in self.regs):
@@ -544,7 +547,8 @@ class Sim:
         if m.group("sym"):
             if m.group("sym") not in self.data:
                 return None
-            disp = self.data[m.group("sym")] + int(m.group("off") or 0)
+            disp = self.data[m.group("sym")] + int(m.group("off") or 0) + \
+                int(m.group("soff") or 0)
         elif m.group("plus"):
             disp = int(m.group("plus"))
         else:
@@ -797,6 +801,10 @@ class Sim:
                 self.cmp = sub_flags(self.fflags & M16, 0)
                 self.fflags = None
             elif mnem == "cmp":
+                if IMM_RE.match(ops[0]) and IMM_RE.match(ops[1]):
+                    # "cmp *-2.,*0": no 8086 instruction; the original
+                    # as refuses it, as mutos_as does (C1-13)
+                    raise SimError(f"'cmp {ops[0]},{ops[1]}': two immediates")
                 self.cmp = sub_flags(self.get(ops[0]), self.get(ops[1]))
             elif mnem == "test":
                 self.cmp = logic_flags(self.get(ops[0]) & self.get(ops[1]))

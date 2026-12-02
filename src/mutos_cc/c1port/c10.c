@@ -461,7 +461,8 @@ again:
 	if (table == cctab && tree->type == LONG)
 		return -1;
 	if (table != regtab && (table != cctab || (opdope[tree->op] & RELAT) == 0)) {
-		if ((r = cexpr(tree, regtab, reg)) >= 0) {
+		/* EXTENSION: C1-04, docs/RULES.md - a floating assignment pushed */
+		if ((r = rule_c1_04(tree, table, reg)) >= 0) {
 	fixup:
 			if (table == sptab) {
 				if (tree->type == LONG) {

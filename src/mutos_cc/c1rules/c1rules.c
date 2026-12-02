@@ -218,6 +218,55 @@ c1_copy(struct tnode *t)
 	return c;
 }
 
+/*
+ * A relation's operator as C writes it, the unsigned ones (of unsigned
+ * values and pointers) with a "p" (C1-12, C1-13, C1-20).
+ */
+const char *
+c1_relname(int op)
+{
+	switch (op) {
+	case EQUAL:	return "==";
+	case NEQUAL:	return "!=";
+	case LESS:	return "<";
+	case LESSEQ:	return "<=";
+	case GREAT:	return ">";
+	case GREATEQ:	return ">=";
+	case LESSP:	return "<p";
+	case LESSEQP:	return "<=p";
+	case GREATP:	return ">p";
+	case GREATQP:	return ">=p";
+	}
+	return "?";
+}
+
+/*
+ * The relation op of two constants, l and r, as C computes it - 1 or 0:
+ * signed, but for the unsigned operators (<p ...), which compare l and r
+ * as unsigned numbers of the width bits (C1-12: 16, int constants; C1-13:
+ * 32, long ones).
+ */
+int
+c1_relfold(int op, int32_t l, int32_t r, int bits)
+{
+	uint32_t m = bits < 32 ? ((uint32_t)1 << bits) - 1 : 0xffffffffu;
+	uint32_t ul = (uint32_t)l & m, ur = (uint32_t)r & m;
+
+	switch (op) {
+	case EQUAL:	return ul == ur;
+	case NEQUAL:	return ul != ur;
+	case LESS:	return l < r;
+	case LESSEQ:	return l <= r;
+	case GREAT:	return l > r;
+	case GREATEQ:	return l >= r;
+	case LESSP:	return ul < ur;
+	case LESSEQP:	return ul <= ur;
+	case GREATP:	return ul > ur;
+	case GREATQP:	return ul >= ur;
+	}
+	return -1;
+}
+
 /* ---- attempts (C1-09) ------------------------------------------------ */
 
 static	struct c1_attempt *attempt;	/* the innermost one */

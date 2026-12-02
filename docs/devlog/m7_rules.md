@@ -1641,3 +1641,100 @@ in its address takes C1-11's pin. With every operator in the fuzzer of fields,
 register variable): 1,789 C's values, 11 refused - each a statement with `q++->`
 that names both register variables, the case without a register for a pin, which
 the original's messages refuse.
+
+### C1-12 and C1-13: two folds, and the labels they leave (2026-12-02)
+
+Both bugs are relations of constants that `c0` never sees as constants. C1-12's
+own fix idea - fold in `const_()` - would have worked, but `const_()` writes its
+result into the left operand's node, and since C1-16 that is known to be risky:
+the node may be one another tree holds. So the fold happens one level up, where
+`optim()` calls `const_()`, and returns a node of its own. The operator is the
+one in the tree: with two constants `optim()` never swaps (that needs a name or
+a higher degree), but C1-20 taught that the operator read before the swap and
+the one in the tree are not always the same, and C1-13 depends on the swap
+(`5 < -70000L` arrives as `-70000L > 5`).
+
+C1-13 needed a closer look at which forms are wrong. A probe of seventeen
+shapes showed that the original compiles most relations of two long constants
+correctly: an `LCON` on the right, or an ITOL of a constant on the left, is
+loaded into SI:DI or DX:AX first. Only the form with an `LCON` on the left and
+an int `CON` on the right - the right one's ITOL dropped by `optim()` because
+it is nonnegative - takes both as addressable and prints two immediates. The
+rule folds that form and leaves the others alone, so the output changes only
+where the original's does not assemble.
+
+The fold showed two gaps in `check_accounting.py`. First, the long comparison
+writes its last label, `L10000:`, at the end of its output, and the next
+statement's instruction follows on the same line; with the comparison gone, the
+next statement's first line differs, outside every applied range. A label at a
+line's start is now compared as an item of its own - the same situation as
+`_d:` before an initializer, which the line widening had covered from the other
+side. Second, every fold removes the labels the comparison would have numbered
+from `isn`, so every later statement's labels are numbered otherwise. `tail=1`
+would have covered that but turns the whole rest of the file into an applied
+range; `labels=1` says exactly what changes, and the checker then compares the
+rest with `c1`'s own label numbers masked (length kept, so the offsets stay).
+Third, a link (`cc -o`) had `cc -O -c` as its stage before; under `-1` a
+trigger the original `as` refuses gives other line numbers in `as`'s messages
+without `c2` than with it, and the link's messages then differed with nothing to
+account for them. `cc -o` assembles `c1`'s `.s`, so its stage before is now `cc
+-c`, or `cc -S` when `cc -c` is not run.
+
+`x86sim.py` had quietly executed `cmp *-2.,*0`; it now refuses it as the 8086
+would, so the triggers pin the original's failure by that message. With a hook
+in place, `fuzz_c.py --mode` no longer scans the code for the `cmp` of two
+immediates: the `met` line names C1-13.
+
+### C1-04: the second try (2026-12-02)
+
+The fix idea - store with `fstd` when the value is used - was known since the
+round-6 goldens; the question was where `c1` decides. The floating stores of the
+code tables all end in `fstB1<R>`, and `R` pops while `fpkeep` is 0. `fpkeep` is
+raised around `rcexpr()`'s first `cexpr()` call, the one with the table asked
+for, and not around its second, through `regtab`, after which the value is put
+where the table wants it - for `sptab`, pushed from the floating-point stack.
+A floating assignment has no `sptab` row, so it always takes the second try; at a
+statement's outermost level `fpkeep` is 0 there, and the store pops what the push
+then takes. One level down - `x = half(d = 3.0)`, where the conversion to int
+encloses the call - the counter is raised by the enclosing `rcexpr()` and the code
+is right, which is why the bug entry could name a right twin.
+
+The rule makes the second try itself, with `fpkeep` raised for a floating
+assignment operator pushed through `sptab` - the mirror of C1-05, which lowers it
+for a hoist compiled for its effect. Scanning the tables for `R` showed that every
+row with it ends in the store, and nothing else in a row reads `fpkeep`, so the
+only output that changes is the `p` of that store. `isfloat()` is not used for the
+test: it sets `nfloat` as a side effect, which the original mode must not see
+from a hook. A throwaway fuzzer (assignments of every operator to names,
+elements, pointers and a float, as arguments of statements, assignments, sums,
+conditions and two-argument calls; `c1` pushes the last argument first, so the
+two arguments name different objects) gave C's values in 1,200 programs.
+
+### C1-08: where the label is read (2026-12-02)
+
+The bug list said that the stale `xzero` comes from an earlier statement, so
+the first thing was to find out when it is read at all. `longrel()` sets
+`xzero` on entry for its own comparison, so a value left by an earlier
+statement is overwritten before any row of a later comparison reads it. Running
+6,000 programs of `c1fuzz.py`'s generator through the port alone (the refusal
+needs no emulator) gave the 20 refusals the list counted, and in every one but
+one the label was left and read in the same statement: a long value tested
+inside a long comparison - `?:`'s condition, `l & m`, which `cctab` has no row
+for - whose label the outer comparison's row then reads in `xlongrel()`. The
+20th was `xop` 0, a long comparison of constants as a value - C1-13, already
+folded.
+
+The fix idea is a variable of its own for the label. Done inside `longrel()`
+it would change three lines of the port, and deleting the hook would not give
+the original back. `cbranch()` is `longrel()`'s only caller, so the rule makes
+that call and puts `xzero` back afterwards: the same as the fix, with the port
+untouched. Logging was the harder part: a label is left in almost every second
+program, and read in one of three hundred. The rule counts the labels
+left and logs at the enclosing comparison - one that was compiled by a row
+while a label was left inside it -, which matches the refusals but for one
+program in 4,000, whose row (a long `^=` tested) has no branch through
+`xlongrel()` after its operands. That costs nothing: the code is the same there.
+
+The second trigger hit a gap of `x86sim.py`: `#_a +2(di)`, the second word of a
+long element of an external array, which `c1` writes for `#1+2(IJ)` and
+`mutos_as` assembles as `_a+2` indexed by DI. The simulator reads it now.

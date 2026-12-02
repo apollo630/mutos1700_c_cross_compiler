@@ -158,6 +158,14 @@ int	c1_sideeffect(struct tnode *t);
 struct	tnode *c1_seqnc(struct tnode *e, struct tnode *rest);
 /* a copy of the tree, every node its own */
 struct	tnode *c1_copy(struct tnode *t);
+/* a relation's operator as C writes it ("<", "<=p" ...) */
+const char *c1_relname(int op);
+/*
+ * the relation op of the constants l and r, 1 or 0 - the unsigned
+ * operators comparing them as unsigned numbers of the width bits (16 or
+ * 32); -1 for another op
+ */
+int	c1_relfold(int op, int32_t l, int32_t r, int bits);
 
 /* C1-01: cexpr()'s template, once matched (c10.c) - returns the template */
 char	*rule_c1_01(struct tnode *tree, struct table *table, char *tabstring);
@@ -171,10 +179,21 @@ void	rule_c1_03(struct tnode *incdec);
  */
 struct	tnode *rule_c1_11(struct tnode *t);
 /*
+ * C1-04: rcexpr()'s second try, through regtab, of a tree for the table
+ * (c10.c) - compiles it as cexpr(tree, regtab, reg) does, and returns the
+ * register
+ */
+int	rule_c1_04(struct tnode *tree, struct table *table, int reg);
+/*
  * C1-05: sreorder()'s hoist (c10.c) - compiles the hoisted assignment
  * operator for its effect, as rcexpr(p, efftab, reg) does
  */
 void	rule_c1_05(struct tnode *p, int reg);
+/*
+ * C1-08: cbranch()'s long comparison (c11.c) - calls longrel() with its
+ * arguments
+ */
+void	rule_c1_08(struct tnode *tree, int lbl, int cond, int reg);
 /*
  * C1-09: rcexpr()'s tree, table and register (c10.c) - 1 when the rule has
  * compiled the tree, the register in *rp
@@ -187,6 +206,17 @@ int	rule_c1_09(struct tnode *tree, struct table *table, int reg, int *rp);
 long	rule_c1_07(int op, int32_t r);
 /* C1-06: cexpr()'s template, once matched (c10.c) - returns the template */
 char	*rule_c1_06(char *tabstring);
+/*
+ * C1-12: optim()'s relation of two int constants, before const_() folds
+ * it (c12.c) - the tree to return instead, or 0
+ */
+struct	tnode *rule_c1_12(struct tnode *tree);
+/*
+ * C1-13: optim()'s relation, before the int constants are folded (c12.c) -
+ * for a long constant compared with an int one, the tree to return
+ * instead; else 0
+ */
+struct	tnode *rule_c1_13(struct tnode *tree);
 /*
  * C1-14: optim()'s relation compared with 0 by < or >= (c12.c), which
  * folds to the constant con - returns the tree

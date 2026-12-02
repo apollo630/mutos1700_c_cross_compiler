@@ -297,3 +297,19 @@ pages. (The port of `as` and the `.comm` difference were decided on
   none of them. Patches 12 to 16, in the order C1-22, C1-24, C1-11, C1-23,
   C1-21 (C1-11's and C1-23's values need the two before). Next: C1-12 with
   C1-13, C1-04, C1-08, then the port of `as`.
+- 2026-12-02, step F4 finished (patches 17 to 19, against `9d6c5fe`): C1-12
+  and C1-13 in one patch - a relation of two int constants (`(int)100L <= 13`,
+  `(x * 0) == 0`), and of a long constant left with an int one right (`-70000L <
+  100L`: two `cmp`s of immediates), folded in `optim()` to a node of its own;
+  the other forms of two long constants compile right and are left. The fold
+  makes none of the long comparison's labels, so later statements number
+  theirs otherwise: the accounting's new key `labels=1` compares `c1`'s own
+  labels by place after it; `check_accounting.py` also splits a label off a
+  line's start, and takes `cc -c` (or `cc -S`) as the stage before `cc -o`.
+  C1-04 - an assignment pushed as a floating argument - compiled with `fpkeep`
+  raised in `rcexpr()`'s second try. C1-08 - measured: the label `longrel()`
+  leaves in `xzero` is read by the enclosing long comparison in the same
+  statement, not by a later one as the bug list said - `xzero` restored after
+  the call, the rule making `cbranch()`'s call so that the port stays the
+  original's. Real code in the tree meets none of the four. Group B done, F4
+  done; next the port of `as` (step AS), then F5.
