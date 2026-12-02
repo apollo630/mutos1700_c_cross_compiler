@@ -101,6 +101,7 @@ Last updated: 2026-12-02.
 | AS-15 | `as` | a name whose hash sum is negative (a long name: the sum of signed characters times their places wraps) indexes a word below the hash table: a word of the data taken for a symbol chain, the new symbol's address written over it | emulator, fuzzing | reproduced |
 | AS-16 | `as` | an empty character constant (`''`) has the value of a byte of the stack that an earlier call left | code reading | refused |
 | AS-17 | `as` | after an "Illegal relocatable expression" in pass 2 the bytes written for the statement carry the type of an earlier expression (`6752`, a stale return address, before the first) into the object the original still writes | code reading | reproduced |
+| AS-18 | `as` | a byte constant `*n` out of range is written without a message: its low byte - sign-extended into a word operand (`add bx,*200.` is `add bx,-56`), cut for a byte operand (`mov al,*300.` is `mov al,44`) and for `int` | emulator | reproduced; `-1`'s `push` and `imul` check it (an extension) |
 | C0-01 | `c0` | folding `-32768 / -1`, `-32768 / 1` (or `%`) faults (8086 divide error) | emulator | refused |
 | C0-02 | `c0` | reads past the end of the file for ever: a name, a comment or a `#` line that runs into it | emulator, fuzzing | refused |
 | C0-03 | `c0` | an initialized array of zero-length elements divides by 0 | emulator, fuzzing | refused |
@@ -1705,6 +1706,9 @@ integers of every length). L-08 to L-14 were found with it.
   a re-implementation, had `-W` as the manual describes it and no `-e`
   or `-l`.
 - **Fix idea.** Implement the manual's options, or correct the manual.
+  **Not to be corrected** (the owner, 2026-12-02, `docs/TOOLCHAIN_PLAN.md`,
+  step F4b): the manual pages, written at the end of the project, describe
+  the binary's options.
 
 ### AS-02 Unknown mnemonics become undefined symbols
 
@@ -1727,7 +1731,11 @@ integers of every length). L-08 to L-14 were found with it.
   (`inb`, `outb`, `movsw`, `scas`, `scasb`, `repe`, `repne`, `bloss`) are
   instructions and the forms assemble. Until step AS, `mutos_as` took the
   8086 spellings without `-1` too.
-- **Fix idea.** Report an unknown mnemonic in operator position.
+- **Fix idea.** Report an unknown mnemonic in operator position - but a
+  name alone is a statement of the language: `c1` writes `_esc30` and
+  `L10004` alone as data words (a table of functions, a switch's table), so
+  an error would refuse the compiler's own output. **Not to be corrected**
+  (the owner, 2026-12-02, `docs/TOOLCHAIN_PLAN.md`, step F4b).
 
 ### AS-03 Garbage in the floating-overflow message
 
@@ -2066,6 +2074,34 @@ integers of every length). L-08 to L-14 were found with it.
   words set as the stack held them).
 - **Fix idea.** Set the type to absolute with the error (or write no
   object after an error).
+
+### AS-18 A byte constant out of range is cut without a message
+
+- **Symptom.** `*n` - a byte constant - is not checked against the range of
+  the form it stands in. In the forms that sign-extend it into a word
+  operand (`83 /x ib`: `add`, `or`, `adc`, `sbb`, `and`, `sub`, `xor`,
+  `cmp` with a word register or word in memory) a value outside -128..127
+  changes the operation: `add bx,*200.` is `83 C3 C8`, `add bx,-56`;
+  `add bx,*-129.` is `add bx,127`; `cmp cx,*128.` is `cmp cx,-128`. With a
+  byte operand the value is cut to its low byte (`mov al,*300.` is `B0 2C`,
+  `mov al,44`), and so is `int`'s (`int *300.` is `int 44`). A symbol
+  defined further down gives the same (`add bx,*N` / `N = 200.`). No
+  message, exit status 0.
+- **Why.** `emit_vbyte()` (text 25b4) writes the low byte of an absolute
+  value - or, for a value known only in pass 2, pass 2 does - without a
+  check.
+- **Evidence.** Emulator (2026-12-02, while choosing what `-1` should do with
+  a constant out of range). Nothing in the tree meets it: the values of
+  `*n` outside -128..127 in the kernel's and the compiler's sources are
+  displacements (whose size `as` chooses by the value) or bytes of a byte
+  register (`movb al,*/84`).
+- **This project.** Reproduced (the port of `as`). `-1`'s `push *n` and
+  `imul ...,*n` - forms the original does not have - are checked since
+  2026-11-14 ("Value out of range for a byte constant *n (-128 to 127)", an
+  error). The correction is planned (`docs/TOOLCHAIN_PLAN.md`, step F4b).
+- **Fix idea.** Check the value against the form's range - -128..127 where
+  it is sign-extended into a word, -128..255 for a byte operand, 0..255 for
+  `int` - and report it as an error.
 
 ## `c0`
 

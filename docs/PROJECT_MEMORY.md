@@ -69,16 +69,12 @@ Guideline 11).
 | 2026-11-28 | The optional second boot (the kernel with `-1` linked with the corrected `arith.a`, step 8 of the guide) is not run; the step stays in the guide as an option. | `docs/KERNEL_BUILD_V30.md`, step 8; `STATUS.md`, "The kernel with `-1`" |
 | 2026-11-30 | Step F4's corrections, chosen from Claude's measurement (real code - the C sources of `v7/` and the kernel's in the tree - meets none of the candidates) and recommendation: group A, the bugs of `c1` that make wrong code without a message (C1-14, C1-15, C1-05), then group B, valid C that `c1` refuses or rejects (C1-09, C1-07, C1-11, C1-12 with C1-13, C1-04, C1-08); not LD-10, LD-11, C1-10 or `c0`'s crashes. | `docs/TOOLCHAIN_PLAN.md`, F4; `STATUS.md`, "Step F4" |
 | 2026-12-01 | `as` is ported from its binary (Claude's recommendation, option B of three: not `mutos_as` made like the original for `.comm` alone, nor that first and the port later), in a step of its own after F4 and before F5; every 80186/V30 feature of `mutos_as` is kept - `-1` with its words and refusals, the report of `-1` - and so are `-F`/`-H` and L-05. The `.comm` difference goes with the port; `mutos_as` is not changed for it before. | `docs/TOOLCHAIN_PLAN.md`, decision 9 and step AS |
+| 2026-12-02 | After the port of `as`, from Claude's recommendations (step F4b, not started): the corrected mode corrects the bugs of `as` - AS-03 to AS-18, AS-17 by leaving no object after an error - but not AS-01 (the manual pages describe the binary's options) and not AS-02 (a name alone is a statement; `c1` writes data words so). `-1` keeps only the 80186/V30 words and forms: the eight other spellings (`inb`, `outb`, `movsw`, `scas`, `scasb`, `repe`, `repne`, `bloss`) go; its error for a byte constant out of range stays; a shift count of `-1` must be 0 to 31 and known in pass 1. | `docs/TOOLCHAIN_PLAN.md`, decision 9 and step F4b; `STATUS.md`, "Step AS" |
 
 Still the owner's to decide (`docs/TOOLCHAIN_PLAN.md`, sections 3, 6 and 7,
-and `STATUS.md`, "Next up" and "Step AS"): which of the original `as`'s bugs
-(AS-01 to AS-17) the corrected mode corrects (as F4 for `c1`); whether the
-port's `-1` behaviour stays as delivered - the eight 8086 spellings (`inb`,
-`outb`, `movsw`, `scas`, `scasb`, `repe`, `repne`, `bloss`) only with `-1`, the
-original's error text and exit status 2 for a byte constant out of range, a
-shift's count from a symbol (before: its value; after: `C1` with the count of
-pass 2); `make install`; the manual pages. (The port of `as` and the `.comm`
-difference were decided on 2026-12-01, the table above.)
+and `STATUS.md`, "Next up"): `make install`; the manual pages. (The port of
+`as` and the `.comm` difference were decided on 2026-12-01, the corrections
+of `as` and the shape of `-1` on 2026-12-02, the table above.)
 
 ## The owner's setup
 
@@ -326,5 +322,8 @@ difference were decided on 2026-12-01, the table above.)
   pinned: `-1`'s report and three refusals), the fuzzers without a difference
   where the original finishes; against the re-implementation's `-1` output
   (which booted): 488 compilations the same. Found AS-15 to AS-17; AS-03 (the
-  overflow message is `atof()`'s frame) reproduced. Next: the owner's choices
-  above, then F5.
+  overflow message is `atof()`'s frame) reproduced. Pushed as `5c83f46` with
+  the follow-up 0021 (two `.gitignore` entries of the old assembler's
+  programs, which `git add -A` had taken). The same evening the owner chose
+  step F4b (the table above); AS-18 found while measuring for it. Next:
+  F4b, then F5.
