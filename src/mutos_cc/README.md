@@ -505,9 +505,9 @@ what they share (2026-11-08, "The corrected mode and `-1`" below). Done
 since: the corrections of `c1` (step F1, 2026-11-08) and its rules that
 follow the corrected copy of `libc.a` (step F3b, 2026-11-11), and the three
 V30 rules (steps V1 to V3, 2026-11-14 and 2026-11-15), whose code ran on
-the owner's V30 as predicted (steps V4 and V4b, 2026-11-21). In progress by
-the plan (section 7.5): F4, the corrections the owner chose on 2026-11-30
-(`../../STATUS.md`, "Step F4"), then F5, the corrected mode as the default.
+the owner's V30 as predicted (steps V4 and V4b, 2026-11-21); F4, the
+corrections the owner chose on 2026-11-30 (`../../STATUS.md`, "Step F4",
+2026-12-02); F5, the corrected mode as the default (2026-12-03).
 
 ## The corrected mode and `-1` (since step F0, 2026-11-08)
 
@@ -515,6 +515,9 @@ the plan (section 7.5): F4, the corrections the owner chose on 2026-11-30
 
 - `mutos_cc` takes `-F` (the corrected mode), `-H` (the original's
   behaviour) and `-1` (80186/V30 code), which the original hands to `ld`.
+  Since step F5 (2026-12-03) the corrected mode is the default: without
+  `-F`, `-H` and `MUTOS_MODE` the passes correct what `docs/RULES.md`
+  lists, and `-H` or `MUTOS_MODE=original` gives the original's code.
   They are kept outside its image (`ccport/cclib.c`, "EXTENSION"): `-F`
   and `-H` go into `MUTOS_MODE`, which the passes inherit (without a
   switch, `cc` checks the value it finds there); `-1` goes to `c1` as a
@@ -559,7 +562,7 @@ the plan (section 7.5): F4, the corrections the owner chose on 2026-11-30
   long gets a copy of its name node), C1-06 (the rows with `jz .+16` get
   `jz .+8`), C1-02 (the operands with a side effect stay, as a comma
   expression before the 0) and C1-01 (`or r,r` after `~`, `!` and a shift
-  by a variable count); without a switch the code is the original's.
+  by a variable count); in the original mode the code is the original's.
   Since step F3b five more follow the corrected copy of `libc.a` where
   `c1` re-enacts its routines (`c1lib.c`; `docs/RULES.md`, "The tools
   follow the copy"): L-01 (`c1_itod()`: the exact double), L-03

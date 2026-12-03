@@ -179,6 +179,12 @@ python3 tests/realbin/edfuzz.py -n 1000 -s 7 --tool em --keep /tmp/eddiff
 python3 tests/realbin/emdis.py _rdchr
 ```
 
+The ported tools run in the original mode here (`MUTOS_MODE=original`), whatever
+their default - since step F5 of `docs/TOOLCHAIN_PLAN.md` (2026-12-03) the
+corrected mode: each script's runner of the port (`run_port()` and the like)
+puts it into the port's environment; `--mode corrected` of `ldcmp.py` and
+`ldfuzz.py` chooses the corrected mode.
+
 The original `cc` (since 2026-10-20, `cctrace.py`):
 
 ```sh

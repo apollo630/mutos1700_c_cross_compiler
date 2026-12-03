@@ -144,7 +144,8 @@ corrected mode the copy's (the rules L-01, L-03, L-04 and L-11 of `c1`,
 folded constant is what the program computes at run time: for each kind a
 program whose initializers `c1` folds and whose `main()` computes the same
 from the operands and writes both, compiled and linked by the port's `cc`
-in the MUTOS root without a switch (the original `libc.a`) and with `-F`
+in the MUTOS root in the original mode (`MUTOS_MODE=original`, the original
+`libc.a`; until step F5 without a switch) and with `-F`
 (the copy), run under the emulator, compared value for value - the edges of
 each routine's paths and bugs and random operands (`-n`, `--seed`).
 Constants the original's `c1` refuses (`dtoi` from 2\*\*15, `ftol` from

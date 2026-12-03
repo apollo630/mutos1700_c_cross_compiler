@@ -394,8 +394,16 @@ main()
 ]
 
 
+# --mode: the mode of every compilation (MUTOS_MODE), whatever the default
+# (docs/TOOLCHAIN_PLAN.md, step F5) - the original mode unless said
+MODE = 'original'
+
+
 def env():
-    return {k: v for k, v in os.environ.items() if k not in ('MUTOS_MODE', 'MUTOS_RULELOG')}
+    """The tools' environment: no rule log, and MUTOS_MODE=MODE."""
+    e = {k: v for k, v in os.environ.items() if k not in ('MUTOS_MODE', 'MUTOS_RULELOG')}
+    e['MUTOS_MODE'] = MODE
+    return e
 
 
 def compile_s(cc, d, src, opts, log=False):
@@ -528,7 +536,8 @@ def trigger(cc, realbin, rule, name, src, want, count, opts):
                 problems.append('%s: x86sim.py runs the -1 code as 8086 code' % tag)
             with open(os.path.join(d, 'q.s'), 'w') as f:
                 f.write(s1)
-            r = subprocess.run([AS, '-o', 'q.o', 'q.s'], cwd=d, capture_output=True)
+            r = subprocess.run([AS, '-o', 'q.o', 'q.s'], cwd=d, capture_output=True,
+                               env=env())
             if r.returncode == 0:
                 problems.append('%s: mutos_as takes the -1 code without -1' % tag)
         size0, _ = textsize(cc, d, opts)
@@ -1000,8 +1009,13 @@ def main():
     ap.add_argument('--realbin', action='store_true',
                     help='also link the triggers and run them under mutosemu.py')
     ap.add_argument('--keep', metavar='DIR', help='where to save programs that differ')
+    ap.add_argument('--mode', choices=('original', 'corrected'), default='original',
+                    help='compile in this mode, with and without -1 (MUTOS_MODE; '
+                    'the original mode)')
     ap.add_argument('-v', '--verbose', action='store_true')
     a = ap.parse_args()
+    global MODE
+    MODE = a.mode
 
     problems, lines = triggers(a.cc, a.realbin)
     problems += lengths(a.cc)
@@ -1033,12 +1047,12 @@ def main():
                     '(%.1f%%)' % (c['changed'], what, c['made'], c['b0'], c['b1'],
                                   100.0 * (c['b0'] - c['b1']) / c['b0'], c['c0'], c['c1'],
                                   100.0 * (c['c0'] - c['c1']) / max(c['c0'], 1))
-    print('check_v30: %d trigger(s) of %d V30 rule(s) (%s): C\'s value with and without '
+    print('check_v30: in the %s mode, %d trigger(s) of %d V30 rule(s) (%s): C\'s value with and without '
           '-1%s; c2 counts the forms\' lengths; %d programs of calls, %d of shifts and '
           '%d of products (seed %d; %d, %d and %d compilations '
           'not run by x86sim.py) and %d of fuzz_c.py (%d compilations changed by -1; %d '
           'refused): the same values with -1%s'
-          % (len(CASES), len(rules), ', '.join(rules) or 'none',
+          % (MODE, len(CASES), len(rules), ', '.join(rules) or 'none',
              ', linked and emulated too' if a.realbin else '', t['calls']['n'],
              t['shifts']['n'], t['products']['n'], a.seed, t['calls']['unrun'],
              t['shifts']['unrun'], t['products']['unrun'],

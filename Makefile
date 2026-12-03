@@ -228,6 +228,12 @@ clean:
 # component at its current stage of completeness (see each
 # component's own STATUS.md entry) - this target just runs them all
 # from one place rather than re-implementing any of their logic.
+# Since step F5 of docs/TOOLCHAIN_PLAN.md (2026-12-03) the tools'
+# default is the corrected mode: every check against the goldens or the
+# emulated originals runs them in the original mode itself
+# (MUTOS_MODE=original or -H, whatever the default), and those that test
+# the default compare a run without a switch with the run of the mode
+# tests/rules/modes.py names.
 # mutos_as's run_goldens.sh is per-directory (it assembles every *.s
 # in the current directory), so it is run once per golden subdirectory.
 # libc_recon/ adds check_floatdat.sh (".float" bytes against real
@@ -285,30 +291,40 @@ clean:
 # e.g. ACCOUNTING_ARGS="--fuzz 500 --full", or "--report" for the rules
 # the code meets); tests/rules/check_corrected.py shows that what the
 # active corrections write computes what C says: each one's triggers under
-# x86sim.py - the original's value without a switch, C's with -F - and two
+# x86sim.py - the original's value in the original mode, C's with -F,
+# and without a switch the default mode's - and two
 # fixed-seed runs of fuzz_c.py --mode corrected, in which every program
 # must compute what C says unless it fails through a bug of the original
 # not corrected yet (CORRECTED_ARGS passes options, e.g. "--fuzz 3000");
-# for ld's corrections, links that end as the original's do without a
-# switch and as a link must with -F; tests/rules/check_v30.py shows that
+# for ld's corrections, links that end as the original's do in the
+# original mode and as a link must with -F, as's assemblies the same way;
+# tests/rules/check_v30.py shows that
 # what the V30 rules write under -1 computes what the same program
 # computes without -1: each rule's triggers and generated programs of
 # calls, of shifts, of products and of fuzz_c.py, c1's and c2's code under
 # x86sim.py, and the lengths c2 counts for the forms (V30_ARGS passes
 # options, e.g. "--calls 3000 --shifts 3000 --products 3000 --fuzz 3000
-# --seed 2").
+# --seed 2") - in the original mode, and since step F5 also, with fewer
+# programs (V30_CORRECTED_ARGS), in the corrected mode, the default with
+# which -1 now builds.
 # tests/rules/check_v30report.py builds four real kernel sources through
 # the kernel's makefile with CFLAGS="-c -O -K1024 -1" on mutos_make's
 # command line (docs/KERNEL_BUILD_V30.md) and checks scripts/v30report.py
 # on the log: the sum of as's reports, and --forms - each source compiled
 # again with -S has as many 80186/V30 instructions as its report, each a
 # form step V4's kit ran on the V30.
+# tests/rules/check_kernel_mode.py (since step F5) builds five real kernel
+# sources and mch through the kernel's makefile with MUTOS_MODE=original,
+# =corrected and unset (the default's build), and checks that
+# scripts/kcmp.py -t -l accounts for every difference by the rule log
+# (amx.o by C1-03), the kernel's row with conf/arith.a included.
 # tests/mutos_cc/fuzz/check_x86sim_v30.py pins what
 # x86sim.py does with the three 80186/V30 forms (values, flags, V30
 # clocks), which mutos_as -1 must take.
 ACCOUNTING_ARGS =
 CORRECTED_ARGS =
 V30_ARGS =
+V30_CORRECTED_ARGS = --calls 60 --shifts 60 --products 60 --fuzz 60
 test: all
 	@echo "== mutos_as goldens (kernel_nonopt) =="
 	@cd tests/mutos_as/kernel_nonopt && MUTOS_AS=$(CURDIR)/src/mutos_as/mutos_as ../run_goldens.sh
@@ -352,8 +368,11 @@ test: all
 	@MUTOS_ROOT=$(MUTOS_ROOT_DEFAULT) python3 tests/rules/check_accounting.py $(ACCOUNTING_ARGS)
 	@MUTOS_ROOT=$(MUTOS_ROOT_DEFAULT) python3 tests/rules/check_corrected.py $(CORRECTED_ARGS)
 	@MUTOS_ROOT=$(MUTOS_ROOT_DEFAULT) python3 tests/rules/check_v30.py $(V30_ARGS)
+	@MUTOS_ROOT=$(MUTOS_ROOT_DEFAULT) python3 tests/rules/check_v30.py --mode corrected $(V30_CORRECTED_ARGS)
 	@echo "== the kernel with -1 through its makefile, scripts/v30report.py and its --forms =="
 	@MUTOS_ROOT=$(MUTOS_ROOT_DEFAULT) python3 tests/rules/check_v30report.py
+	@echo "== the kernel's sources through its makefile in each mode, scripts/kcmp.py -l =="
+	@MUTOS_ROOT=$(MUTOS_ROOT_DEFAULT) python3 tests/rules/check_kernel_mode.py
 	@echo "== x86sim.py: the 80186/V30 forms of -1 and the V30 clocks =="
 	@python3 tests/mutos_cc/fuzz/check_x86sim_v30.py --as $(CURDIR)/src/mutos_as/mutos_as
 
@@ -473,8 +492,11 @@ check-libcatof: as ld cc ar libc_fixed
 # edfuzz.py); then the original ld through mutos_root/ (check_root.py --realbin); then the
 # triggers of the corrected mode's rules linked against the root's libc.a
 # and run under the emulator, with and without c2 (check_corrected.py
-# --realbin): C's value with -F, the original's without a switch - and the
-# triggers of ld's corrections through the emulated original. Separate
+# --realbin): C's value with -F, the original's in the original mode - and
+# the triggers of ld's and as's corrections through the emulated originals;
+# then the V30 rules' triggers linked and run, in the original and (since
+# step F5) the corrected mode (check_v30.py --realbin). The ported tools
+# run in the original mode throughout, whatever the default. Separate
 # from "test" because it needs the Python module "unicorn" (pip install
 # unicorn). See tests/realbin/README.md.
 REALBIN_FUZZ_ARGS = -n 200 -s 1
@@ -569,6 +591,7 @@ check-realbin: cc cpp as ld ar ranlib make nm size strip tsort lorder ed em libc
 	@python3 tests/mutos_root/check_root.py --cc "$(CC)" --realbin $(MUTOS_ROOT_DEFAULT)
 	@MUTOS_ROOT=$(MUTOS_ROOT_DEFAULT) python3 tests/rules/check_corrected.py --realbin --fuzz 0
 	@MUTOS_ROOT=$(MUTOS_ROOT_DEFAULT) python3 tests/rules/check_v30.py --realbin --calls 0 --shifts 0 --products 0 --fuzz 0
+	@MUTOS_ROOT=$(MUTOS_ROOT_DEFAULT) python3 tests/rules/check_v30.py --realbin --mode corrected --calls 0 --shifts 0 --products 0 --fuzz 0
 	@python3 tests/rules/v30kit.py --check --seconds 2
 	@python3 tests/rules/v30time.py --check
 	@python3 tests/libc_runtime/rtcheck.py

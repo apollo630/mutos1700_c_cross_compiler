@@ -70,9 +70,11 @@ Guideline 11).
 | 2026-11-30 | Step F4's corrections, chosen from Claude's measurement (real code - the C sources of `v7/` and the kernel's in the tree - meets none of the candidates) and recommendation: group A, the bugs of `c1` that make wrong code without a message (C1-14, C1-15, C1-05), then group B, valid C that `c1` refuses or rejects (C1-09, C1-07, C1-11, C1-12 with C1-13, C1-04, C1-08); not LD-10, LD-11, C1-10 or `c0`'s crashes. | `docs/TOOLCHAIN_PLAN.md`, F4; `STATUS.md`, "Step F4" |
 | 2026-12-01 | `as` is ported from its binary (Claude's recommendation, option B of three: not `mutos_as` made like the original for `.comm` alone, nor that first and the port later), in a step of its own after F4 and before F5; every 80186/V30 feature of `mutos_as` is kept - `-1` with its words and refusals, the report of `-1` - and so are `-F`/`-H` and L-05. The `.comm` difference goes with the port; `mutos_as` is not changed for it before. | `docs/TOOLCHAIN_PLAN.md`, decision 9 and step AS |
 | 2026-12-02 | After the port of `as`, from Claude's recommendations (step F4b, not started): the corrected mode corrects the bugs of `as` - AS-03 to AS-18, AS-17 by leaving no object after an error - but not AS-01 (the manual pages describe the binary's options) and not AS-02 (a name alone is a statement; `c1` writes data words so). `-1` keeps only the 80186/V30 words and forms: the eight other spellings (`inb`, `outb`, `movsw`, `scas`, `scasb`, `repe`, `repne`, `bloss`) go; its error for a byte constant out of range stays; a shift count of `-1` must be 0 to 31 and known in pass 1. | `docs/TOOLCHAIN_PLAN.md`, decision 9 and step F4b; `STATUS.md`, "Step AS" |
+| 2026-12-03 | Confirmed, the three points where step F4b's measurement changed the plan's wording: AS-13's limit is 126 characters (the buffer's; a statement of 127 is already a syntax error after which the original drops the rest of the file, a comment of 127 counts as two lines - in the corrected mode both are the error); AS-18 checks the byte constant `*n` only, not `#n` (`c1` writes C's conversion to a char that way: the kernel's `amx.c`, `dlock.c`, `slp.c`); AS-12 needs no new syntax - the original has `jmpi off,#seg` (rule 58), and the error of the form without a segment names it. Then: step F5. | `docs/TOOLCHAIN_PLAN.md`, step F4b; `STATUS.md`, "Step F4b" |
 
-Still the owner's to decide (`docs/TOOLCHAIN_PLAN.md`, sections 3, 6 and 7,
-and `STATUS.md`, "Next up"): `make install`; the manual pages. (The port of
+Still the owner's to do or decide (`docs/TOOLCHAIN_PLAN.md`, sections 3, 6
+and 7, and `STATUS.md`, "Next up"): the corrected kernel's boot on the A7100
+(step F5, `docs/KERNEL_BUILD_CORRECTED.md`); `make install`; the manual pages. (The port of
 `as` and the `.comm` difference were decided on 2026-12-01, the corrections
 of `as` and the shape of `-1` on 2026-12-02, the table above.)
 
@@ -334,8 +336,8 @@ of `as` and the shape of `-1` on 2026-12-02, the table above.)
   (AS-06 with AS-10), in the plan's order. `check_corrected.py` has
   triggers of `as` now (original and corrected ends pinned, `--realbin`
   against the emulated original) and assembles every `.s` of the tree with
-  `-H` and `-F`. Measured on the way and decided within the plan - for the
-  owner to confirm: AS-13's limit is the buffer's (more than 126 characters
+  `-H` and `-F`. Measured on the way and decided within the plan - confirmed
+  by the owner the same day (pushed as `6cf3bce`): AS-13's limit is the buffer's (more than 126 characters
   is the error; a statement of 127 already makes the original drop the rest
   of the file); AS-18 checks `*n` only, because `c1` writes `#n` in byte
   forms as C's conversion to a char (the kernel's `amx.c`: `orb
@@ -343,3 +345,20 @@ of `as` and the shape of `-1` on 2026-12-02, the table above.)
   its segment (`jmpi off,#seg`, rule 58), so AS-12's error names it. AS-17's
   correction (no object after an error) turned on the trigger check that a
   corrected assembly ends as an assembly must. Next: F5.
+- 2026-12-03, step F5 (patches `stepF5_01` to `stepF5_05` against `6cf3bce`;
+  `STATUS.md`, "Step F5"): **the corrected mode is the default** of `cc`,
+  `as` and `ld` (`MUTOS_MODE_DEFAULT` in `src/h/mutos_mode.h`); `-H` or
+  `MUTOS_MODE=original` is the original's behaviour. Before the line, every
+  check against the goldens or the emulated originals was given
+  `MUTOS_MODE=original` (or `-H`) itself - found with a build of the tools
+  whose default logs each run without a mode; afterwards that log held only
+  the three checks that test the default. `tests/rules/modes.py` names the
+  default the checks expect. `check_v30.py --mode corrected` in `make test`
+  too. The kernel: `scripts/kcmp.py -t -l LOG` accounts for every
+  difference by the rule log and the corrected `arith.a`;
+  `tests/rules/check_kernel_mode.py`; the guide
+  `docs/KERNEL_BUILD_CORRECTED.md` (from the repository's sources the
+  corrected kernel differs by `arith.a` alone). Since F5 the original kernel
+  is built with `MUTOS_MODE=original` (`KERNEL_BUILD.md`, step 5;
+  `KERNEL_BUILD_V30.md`, step 1). Open of F5: the corrected kernel booted on
+  the owner's A7100. Then `make install` and the manual pages.

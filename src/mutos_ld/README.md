@@ -40,8 +40,9 @@ stripped binary and says what each one does differently from v7;
   `--mode corrected` - the port in the corrected mode against the original,
   a difference only in how a link ends and only where a rule was applied;
   `tests/rules/check_corrected.py` (in `make test`) - triggers of each
-  correction, the original's end without a switch, a right link's with
-  `-F`; `tests/rules/check_accounting.py` (in `make test`).
+  correction, the original's end in the original mode, a right link's with
+  `-F`, the default mode's without a switch; `tests/rules/check_accounting.py`
+  (in `make test`).
 - `tests/mutos_ld/check_rflag.py`: the extension - every program of the
   construct corpus linked through a relocatable object (`-r`, `-r -d`)
   runs under the emulator as the program linked at once does.
@@ -113,7 +114,8 @@ letter as the original reads them (`-xs`), an option's argument the next
 word. `-F` and `-H` (since 2026-11-08, `docs/RULES.md`) choose the
 corrected mode and the original's behaviour wherever they stand
 (`ldrules/ldrules.c` reads them before the original's `main()` reads the
-rest; the last one counts); without them `MUTOS_MODE` does. The original
+rest; the last one counts); without them `MUTOS_MODE` does, and without
+that the default - since step F5 (2026-12-03) the corrected mode. The original
 says "bad flag" to both. `ldrules/` holds `ld`'s rules (`docs/RULES.md`):
 since step F0 two hooks, LD-06 (`error()`) and LD-08 (`middle()`), that
 report in the rule log where the original's wrong path is taken. Since step

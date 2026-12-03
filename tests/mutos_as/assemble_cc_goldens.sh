@@ -25,6 +25,12 @@
 
 set -u
 
+# The goldens are the original's output: the tools run in the original
+# mode, whatever their default (src/h/mutos_mode.h; docs/TOOLCHAIN_PLAN.md,
+# step F5). A switch on a command line below still counts.
+MUTOS_MODE=original
+export MUTOS_MODE
+
 MUTOS_AS="${MUTOS_AS:-mutos_as}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 CORPUS="$HERE/../mutos_cc"

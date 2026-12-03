@@ -262,17 +262,24 @@ sandboxes without SSH keys configured, e.g. `git clone https://github.com/apollo
   and without `-F`, `-H` and `-1`, the rule log on - every byte that differs must lie in
   an applied rule's logged range (`docs/RULES.md`, "The accounting"); `--report` lists
   the bugs the code meets. `check_corrected.py` (in `make test`, since step F1): each
-  active correction's triggers under `x86sim.py` - the original's value without a
-  switch, C's with `-F` - and `fuzz_c.py --mode corrected`, every failure a bug not yet
+  active correction's triggers under `x86sim.py` - the original's value in the original
+  mode, C's with `-F`, and without a switch the default mode's (`tests/rules/modes.py`,
+  since step F5) - and `fuzz_c.py --mode corrected`, every failure a bug not yet
   corrected (`docs/RULES.md`, "What a correction computes"); with `--realbin` (in `make
   check-realbin`) the triggers linked and run under `mutosemu.py`. Since step F2 also
-  `ld`'s corrections: links that end as the original's do without a switch (with
+  `ld`'s corrections (and since F4b `as`'s): links that end as the original's do in the
+  original mode (with
   `--realbin` checked against the emulated original `ld`) and as a right link must with
   `-F` - and `tests/realbin/ldcmp.py`/`ldfuzz.py` take `--mode corrected`.
   `check_v30.py` (in `make test`, since step V1): each active V30 rule's triggers and
   generated programs of calls, of shifts (since step V2), of products (since step V3) and of `fuzz_c.py`, `c1`'s and `c2`'s code under `x86sim.py` - the
   same values with `-1` as without (`docs/RULES.md`, "What `-1` computes"); with
-  `--realbin` the triggers linked and run under `mutosemu.py`.
+  `--realbin` the triggers linked and run under `mutosemu.py`; in the original mode and,
+  since step F5, with fewer programs in the corrected mode (`--mode corrected`).
+  `check_kernel_mode.py` (in `make test`, since step F5): five real kernel sources and
+  `mch` through the kernel's makefile in each mode, `scripts/kcmp.py -t -l` accounting for
+  every difference by the rule log (`docs/KERNEL_BUILD_CORRECTED.md`). `modes.py`: the
+  mode the checks expect as the default.
   `check_v30report.py` (in `make test`, since 2026-11-21): four real kernel sources
   built with `-1` through the kernel's makefile (`mutos_make CFLAGS=...`), and
   `scripts/v30report.py` on the log - its sum and `--forms`.
@@ -348,7 +355,11 @@ sandboxes without SSH keys configured, e.g. `git clone https://github.com/apollo
     is the original kernel byte for byte. **`docs/KERNEL_BUILD_V30.md`** (since
     2026-11-21): the same kernel with `-1`, for the NEC V30 - the build, its checks, the
     test medium, the boot and what to bring back (step V4); built and booted on the
-    owner's A7100 on 2026-11-28 - it works.
+    owner's A7100 on 2026-11-28 - it works. **`docs/KERNEL_BUILD_CORRECTED.md`** (since
+    2026-12-03, step F5): the kernel in the corrected mode, the default since F5 - built
+    with the corrected `arith.a` and the rule log, every difference from the original
+    build accounted for by `scripts/kcmp.py -t -l`, the boot (and the same with `-1`).
+    Since F5 the original kernel is built with `MUTOS_MODE=original`.
   * **`docs/RULES.md`** (since 2026-11-08): the register of the rules of the corrected
     mode and of `-1` (`docs/TOOLCHAIN_PLAN.md`, section 7) - each rule's file, hook,
     state and bug -, the switches and variables, the rule log and the accounting.
@@ -428,7 +439,7 @@ You act as an expert systems programmer, compiler architect, and operating syste
 ### 📋 Strict Core Requirements
 1. **K&R Compatibility**: The C compiler frontend/backend must be 100% K&R compatible.
 2. **Binary Format**: The object file and executable format must use the original MUTOS 1700 `a.out` layout.
-3. **CLI Interface**: `mutos_cc`, `mutos_as`, `mutos_cpp`, and `mutos_ld` - and every port of Milestone 6 - must support identical command-line arguments and switches as their Unix V7 counterparts - in practice as the original MUTOS 1700 binaries, which the ports reproduce (decided 2026-10-20). Where the originals look for files by absolute path, the tools look under `$MUTOS_ROOT` instead (`docs/TOOLCHAIN_PLAN.md`, decision 2); that adds no option. The decided extensions: `ld`'s `-r`/`-d`, `as`'s and `cc`'s `-1` (80186/V30), and since 2026-11-08 `-F`/`-H` in `cc`, `as` and `ld` (the corrected mode, `docs/RULES.md`); without them every tool does what the original does.
+3. **CLI Interface**: `mutos_cc`, `mutos_as`, `mutos_cpp`, and `mutos_ld` - and every port of Milestone 6 - must support identical command-line arguments and switches as their Unix V7 counterparts - in practice as the original MUTOS 1700 binaries, which the ports reproduce (decided 2026-10-20). Where the originals look for files by absolute path, the tools look under `$MUTOS_ROOT` instead (`docs/TOOLCHAIN_PLAN.md`, decision 2); that adds no option. The decided extensions: `ld`'s `-r`/`-d`, `as`'s and `cc`'s `-1` (80186/V30), and since 2026-11-08 `-F`/`-H` in `cc`, `as` and `ld` (the corrected mode, `docs/RULES.md`). Since step F5 (2026-12-03) the corrected mode is the default; with `-H` or `MUTOS_MODE=original` every tool does what the original does, and the checks against the goldens and the originals run so.
    * **Ended 2026-12-02 - `mutos_as`'s `-L` exception**: `mutos_as` is the port of the
      original `as` since step AS (`docs/TOOLCHAIN_PLAN.md`), and takes the options as
      the original does: `-e`, `-g`, `-C`, `-l`, and "Unknown option L ignored" for
@@ -757,8 +768,8 @@ looked up under `$MUTOS_ROOT` - an environment variable, by default the build tr
   (`tests/realbin/cccmp.py`, `ccfuzz.py`) - see `STATUS.md` and
   `src/mutos_cc/README.md`. Milestone 4 is complete; `mutos_c2` (Milestone 5)
   followed on 2026-10-25. Since 2026-11-08 `cc` takes `-F`, `-H` and `-1` and `c1`
-  holds rules of the corrected mode and of `-1` (Milestone 7); without a switch every
-  output is the original's.
+  holds rules of the corrected mode and of `-1` (Milestone 7); since step F5 the
+  corrected mode is the default, and with `-H` every output is the original's.
 
 ### Milestone 5: Optimizer (`c2`) & NEC V30
 * **`mutos_c2` is a port of the original `c2` (2026-10-25)**, for the 8086 (the original
@@ -838,11 +849,12 @@ looked up under `$MUTOS_ROOT` - an environment variable, by default the build tr
 ### Milestone 7: the corrected mode and `-1` (stages F and V)
 * **Decided 2026-11-08** (`docs/TOOLCHAIN_PLAN.md`, section 7, decisions 13 to 16): the
   bugs of the originals are corrected in a corrected mode (`-F`, `MUTOS_MODE=corrected`)
-  that becomes the default at the end, the original's behaviour selectable (`-H`); the
-  corrected mode links a corrected copy of `libc.a`, the original archive untouched;
-  `c1`/`c2` write 80186/V30 code behind `-1` (Milestone 5). Every change is a rule of its
-  own, in a file of its own with one hook, listed in `docs/RULES.md`; without a switch
-  every tool does what the original does. The development log calls it Milestone 7
+  that becomes the default at the end - **since step F5, 2026-12-03** -, the original's
+  behaviour selectable (`-H`, `MUTOS_MODE=original`); the corrected mode links a
+  corrected copy of `libc.a`, the original archive untouched; `c1`/`c2` write 80186/V30
+  code behind `-1` (Milestone 5). Every change is a rule of its own, in a file of its own
+  with one hook, listed in `docs/RULES.md`; in the original mode every tool does what the
+  original does. The development log calls it Milestone 7
   (`docs/devlog/m7_rules.md`); `STATUS.md`'s section is "The corrected mode and `-1`".
 * **Done**: F0, the shared infrastructure (2026-11-08); F1, the corrections of `c1`
   (2026-11-08); F2, those of `ld` (2026-11-09); F3, the runtime of `libc.a` measured
@@ -851,9 +863,13 @@ looked up under `$MUTOS_ROOT` - an environment variable, by default the build tr
   2026-11-14; V1 to V3, the three V30 rules, and V4/V4b's kits run on the hardware
   (Milestone 5); F4, the corrections the owner chose on 2026-11-30 (the bugs of `c1`
   that make wrong code without a message, then valid C that `c1` refuses; `STATUS.md`,
-  "Step F4"), done 2026-12-02.
-* **Next**: AS, the port of `as` (decided 2026-12-01), then F5, the change of default;
-  then `make install` and the manual pages.
+  "Step F4"), done 2026-12-02; AS, the port of `as` (decided 2026-12-01), done
+  2026-12-02; F4b, the corrections of `as` (2026-12-03); F5, the change of default
+  (2026-12-03): the corrected mode is the default, every check against the goldens and
+  the originals runs in the original mode itself, and the kernel in the corrected mode
+  has its guide (`docs/KERNEL_BUILD_CORRECTED.md`) - its boot on the A7100 is the owner's.
+* **Next**: the corrected kernel on the A7100 (F5's last part), then `make install` and
+  the manual pages.
 
 ### 📌 Active Goal
 * See `STATUS.md` for the current, verified task-level status — it is updated

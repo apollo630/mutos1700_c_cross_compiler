@@ -91,8 +91,11 @@ def main():
             src = os.path.join(tmp, 'p.s')
             with open(src, 'w') as f:
                 f.write(text)
+            # the original mode, whatever the default (docs/TOOLCHAIN_PLAN.md,
+            # step F5): -1 is checked as the kernel that booted used it
             p = subprocess.run([asm, '-1', '-o', os.path.join(tmp, 'p.o'), src],
-                               capture_output=True, text=True)
+                               capture_output=True, text=True,
+                               env=dict(os.environ, MUTOS_MODE='original'))
             if p.returncode != 0:
                 bad.append('%s: mutos_as -1 does not take it: %s'
                            % (name, p.stderr.strip()[-120:]))

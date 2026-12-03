@@ -83,7 +83,9 @@ def make_root(path):
 
 
 def ld(port, args, cwd, root):
-    env = dict(os.environ, MUTOS_ROOT=root)
+    # the original mode, whatever the default (docs/TOOLCHAIN_PLAN.md, step
+    # F5): -r and -d are an extension of the original ld
+    env = dict(os.environ, MUTOS_ROOT=root, MUTOS_MODE='original')
     return subprocess.run([port] + args, cwd=cwd, env=env, capture_output=True)
 
 
@@ -145,7 +147,7 @@ def main(argv):
             work = os.path.join(tmp, name.replace('/', '_'))
             os.makedirs(work)
             r = subprocess.run([AS, '-o', os.path.join(work, 'x.o'), src],
-                               capture_output=True)
+                               capture_output=True, env=dict(os.environ, MUTOS_MODE='original'))
             if not check(r.returncode == 0, '%s: mutos_as' % name):
                 continue
             with open(crt0, 'rb') as f, open(os.path.join(work, 'crt0.o'), 'wb') as g:

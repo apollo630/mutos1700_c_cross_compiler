@@ -243,9 +243,10 @@ def predict(trigs, work):
         with open(os.path.join(d, 'fixlibc.a'), 'wb') as f:
             f.write(copy)
         os.utime(os.path.join(d, 'fixlibc.a'), (t, t))
-    env = dict(os.environ, MUTOS_ROOT=MUTOS_ROOT)
-    for k in ('MUTOS_MODE', 'MUTOS_RULELOG'):
-        env.pop(k, None)
+    # cc without -F: the original mode, whatever the default
+    # (docs/TOOLCHAIN_PLAN.md, step F5) - the kit was predicted so
+    env = dict(os.environ, MUTOS_ROOT=MUTOS_ROOT, MUTOS_MODE='original')
+    env.pop('MUTOS_RULELOG', None)
     for name, text, exp, opts in trigs:
         src = name + '.c'
         for d in (od, pd):

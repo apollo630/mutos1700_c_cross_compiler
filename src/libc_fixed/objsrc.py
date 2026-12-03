@@ -338,7 +338,7 @@ def assemble(src_path, out_path):
     with tempfile.TemporaryDirectory() as d:
         os.makedirs(os.path.join(d, 'tmp'))
         r = subprocess.run([MUTOS_AS, '-C', '-o', out_path, src_path], capture_output=True,
-                           text=True, env=dict(os.environ, MUTOS_ROOT=d))
+                           text=True, env=dict(os.environ, MUTOS_ROOT=d, MUTOS_MODE='original'))
     return r.returncode == 0, r.stdout + r.stderr
 
 

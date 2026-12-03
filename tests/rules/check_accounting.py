@@ -3,18 +3,21 @@
 must belong to a rule that says so (docs/RULES.md, "The accounting";
 docs/TOOLCHAIN_PLAN.md, section 7.2).
 
-mutos_cc compiles each source once as the original does (no switch, no
-MUTOS_MODE) and once with each of -H, -F, -1 and -F -1, the rule log on
-(MUTOS_RULELOG, src/h/mutos_mode.h), in four stages - "cc -S" (c1's .s),
-"cc -O -S" (c2's), "cc -O -c" (the object, through c2 and as) and, for a
-program, "cc -o" (linked by ld) - and "cc -c" with --full. Against the run
-without a switch:
+mutos_cc compiles each source once as the original does (no switch,
+MUTOS_MODE=original: the original mode whatever the default,
+docs/TOOLCHAIN_PLAN.md, step F5) and once with each of -H, -F, -H -1 and
+-F -1, the rule log on (MUTOS_RULELOG, src/h/mutos_mode.h), in four stages
+- "cc -S" (c1's .s), "cc -O -S" (c2's), "cc -O -c" (the object, through c2
+and as) and, for a program, "cc -o" (linked by ld) - and "cc -c" with
+--full. (That a run without a switch or MUTOS_MODE is the default mode's
+is tests/rules/check_corrected.py's to check.) Against the run in the
+original mode:
 
   * a .s of "cc -S" may differ only in lines that lie in the out= range of
     an "applied" entry of c1 in that run's log (the lines compared with a
     label at a line's start split off - the operation before may have
     written it -, the ranges taken as whole
-    lines, and joined where they meet; where the run without a switch
+    lines, and joined where they meet; where the run in the original mode
     stopped - c1 refused there -, the range of the statement it stopped
     in runs to the end, and so does the range of an entry with tail=1;
     after an entry with labels=1, c1's own labels - L10000 on - are
@@ -26,8 +29,8 @@ without a switch:
     "cc -c", or "cc -S" without --full), or where an applied entry of c2, as or
     ld (the stage's own tool) says so - c2's by out= ranges as c1's;
   * -H changes nothing and logs nothing "applied", and the "met" entries
-    of every run are those of the run without a switch (diagnostics do not
-    depend on the mode until a rule is active);
+    of every run are those of the run in the original mode (diagnostics do
+    not depend on the mode until a rule is active);
   * with -1 every assembly reports exactly one line ("as: -1: ...") on
     the standard error, which names 80186/V30 instructions only if a V30
     rule was applied; "cc -S -1" reports nothing.
@@ -42,13 +45,13 @@ c1, which the corpus alone does not give - and those of tests/rules/
 check_v30.py with its generated programs of calls, of shifts and of
 products (--calls N: N of each), which meet the V30 rules and the branches around them. Then links that meet ld's
 rules (ld_cases()),
-which the corpus never does: without a switch each meets its rule; with
--F or MUTOS_MODE=corrected the link may end otherwise (exit status,
+which the corpus never does: in the original mode each meets its rule;
+with -F or MUTOS_MODE=corrected the link may end otherwise (exit status,
 messages, the output's mode) only with an "applied" entry of ld, and its
 output's bytes are the same.
 
---report prints, from the runs without a switch, which rules the code met
-(the diagnostic hooks of step F0): per rule, how often and where.
+--report prints, from the runs in the original mode, which rules the code
+met (the diagnostic hooks of step F0): per rule, how often and where.
 
 Usage:
     check_accounting.py [--cc PATH] [--fuzz N] [--calls N] [--seed S] [-j JOBS]
@@ -77,8 +80,10 @@ import fuzz_c  # noqa: E402
 
 CC = os.path.join(REPO, 'src', 'mutos_cc', 'mutos_cc')
 LD = os.path.join(REPO, 'src', 'mutos_ld', 'mutos_ld')
-CONFIGS = [('none', []), ('H', ['-H']), ('F', ['-F']), ('1', ['-1']),
-           ('F1', ['-F', '-1'])]
+# (name, switches, MUTOS_MODE): the first is the run every other is
+# compared with
+CONFIGS = [('orig', [], 'original'), ('H', ['-H'], None), ('F', ['-F'], None),
+           ('H1', ['-H', '-1'], None), ('F1', ['-F', '-1'], None)]
 REPORT_RE = re.compile(r'^as: -1: ')
 TOOLS = ('c0', 'c1', 'c2', 'as', 'ld')
 STAGE = {'S': 'cc -S', 'OS': 'cc -O -S', 'C': 'cc -c', 'OC': 'cc -O -c', 'L': 'cc -o'}
@@ -350,10 +355,11 @@ def one(job):
             with open(p, 'wb') as f:
                 f.write(data)
         res = {}
-        for cname, opts in configs:
+        for cname, opts, mode in configs:
+            e = dict(env, MUTOS_MODE=mode) if mode else env
             for st in stages:
-                res[cname, st] = run_stage(cc, tmp, unit, st, opts, env)
-        base = {st: res['none', st] for st in stages}
+                res[cname, st] = run_stage(cc, tmp, unit, st, opts, e)
+        base = {st: res['orig', st] for st in stages}
         for x in base['S']['log']:
             if x[2] == 'met':
                 met.append((x[1], unit.name, x[3].get('line', '?'), x[3].get('op')))
@@ -362,9 +368,9 @@ def one(job):
                 met.append((x[1], unit.name, '-', None))
         for st in stages:
             if applied(base[st]['log'], TOOLS):
-                problems.append('%s %s: an applied rule without a switch'
+                problems.append('%s %s: an applied rule in the original mode'
                                 % (STAGE[st], unit.name))
-        for cname, opts in configs[1:]:
+        for cname, opts, _ in configs[1:]:
             v1 = '-1' in opts
             state = {}	# stage -> 'same', 'changed' (accounted for) or 'bad'
             for st in stages:
@@ -376,6 +382,9 @@ def one(job):
                               for x in v['log'] if x[2] == 'met')
                 if cname == 'H' and v['log'] != b['log']:
                     problems.append('%s: -H logs otherwise' % tag)
+                elif cname == 'H1' and [x for x in v['log'] if x[2] == 'applied'
+                                        and not x[1].startswith('V30-')]:
+                    problems.append('%s: -H -1 applies a correction' % tag)
                 elif not applied(v['log'], TOOLS) and bmet != vmet:
                     problems.append('%s: the diagnostics differ' % tag)
                 msgs = v['msgs']
@@ -521,11 +530,12 @@ def ld_run(ld, files, libt, argv, mode=None):
 
 
 def ld_cases(ld):
-    """(problems, met) of the cases, in each mode: without a switch the
-    case meets its rule; -H is the run without a switch, its log too; -F
-    (first or last), and MUTOS_MODE=corrected, agree with each other and
-    differ from the run without a switch only with an applied entry of ld
-    in their log, and then not in the bytes of the output."""
+    """(problems, met) of the cases, in each mode: in the original mode
+    (MUTOS_MODE=original) the case meets its rule; -H is that run, its log
+    too; -F (first or last), and MUTOS_MODE=corrected, agree with each
+    other and differ from the run in the original mode only with an
+    applied entry of ld in their log, and then not in the bytes of the
+    output."""
     w = lambda *v: struct.pack('<%dH' % len(v), *v)
     main_o = mkobj(text=w(0xe8, 0, 0x90c3), syms=[('_main', 0x22, 0), ('_foo', 0x20, 0)])
     foo_o = mkobj(text=w(0x90c3), data=w(1, 2), syms=[('_foo', 0x22, 0)])
@@ -542,7 +552,7 @@ def ld_cases(ld):
     problems, met = [], []
     for rule, args, files, libt in cases:
         results = []
-        for cname, opts, mode in (('none', args, None), ('-H', ['-H'] + args, None),
+        for cname, opts, mode in (('orig', args, 'original'), ('-H', ['-H'] + args, None),
                                   ('-F', ['-F'] + args, None),
                                   ('-F last', args[:1] + ['-F'] + args[1:], None),
                                   ('MUTOS_MODE', args, 'corrected')):
@@ -554,7 +564,7 @@ def ld_cases(ld):
         else:
             met.append((rule, 'ld case', '-', None))
         if applied(base[2], ('ld',)):
-            problems.append('%s: an applied rule without a switch' % tag)
+            problems.append('%s: an applied rule in the original mode' % tag)
         if results[1][1:] != base[1:]:
             problems.append('%s -H: the link or the log differs' % tag)
         corr = results[2]
@@ -585,7 +595,7 @@ def main():
     ap.add_argument('--only', help='only units whose name contains this')
     ap.add_argument('--ld', default=LD)
     ap.add_argument('--base-only', action='store_true',
-                    help='only the runs without a switch, "cc -S" and "cc -o" '
+                    help='only the runs in the original mode, "cc -S" and "cc -o" '
                     '(with --report: the diagnostics of many programs, fast)')
     a = ap.parse_args()
     units = corpus_units() + trigger_units() + v30_units(a.calls, a.seed) + \
@@ -608,7 +618,7 @@ def main():
         rules = {}
         for rule, name, line, op in met:
             rules.setdefault(rule, []).append((name, line, op))
-        print('rules met without a switch (the original\'s path taken):')
+        print('rules met in the original mode (the original\'s path taken):')
         if not rules:
             print('  none')
         for rule in sorted(rules):

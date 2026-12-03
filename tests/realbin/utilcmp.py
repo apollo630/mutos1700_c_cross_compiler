@@ -145,7 +145,8 @@ def linked():
                 p = subprocess.run([ld] + opt + ['-o', 'a.out', os.path.join(root, 'lib', 'crt0.o'),
                                                   'x.o', os.path.join(root, 'lib', 'libc.a')],
                                    cwd=tmp, capture_output=True,
-                                   env=dict(os.environ, MUTOS_ROOT=root))
+                                   env=dict(os.environ, MUTOS_ROOT=root,
+                                            MUTOS_MODE='original'))
                 a = os.path.join(tmp, 'a.out')
                 if p.returncode == 0 and os.path.exists(a):
                     out['ex_%s%s' % (tag[2:-2], ''.join(opt))] = open(a, 'rb').read()

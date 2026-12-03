@@ -6,15 +6,15 @@ MUTOS 1700 was a lesser-known operating system for the East German (DDR) office 
 
 ### Project Goals & Philosophy
 
-* **Historical Baseline**: Built on the historic V7 sources (Dennis Ritchie’s compiler `cc`, the linker `ld`, John F. Reiser’s preprocessor `cpp`) and on the original MUTOS 1700 binaries themselves: the preprocessor `cpp`, the compiler passes `c0` and `c1`, the optimizer `c2`, the driver `cc`, the linker `ld`, the archiver `ar`, the archive indexer `ranlib`, `make`, `nm`, `size`, `strip`, `tsort` and the editors `ed` and `em` are ports of those binaries, read with the V7 sources as the scaffold and checked against the originals running under an 8086 emulator, and `lorder` is the original shell script. The assembler `as` is a re-implementation, measured against the original by a differential comparison; whether it is ported too is still to be decided.
+* **Historical Baseline**: Built on the historic V7 sources (Dennis Ritchie’s compiler `cc`, the linker `ld`, John F. Reiser’s preprocessor `cpp`) and on the original MUTOS 1700 binaries themselves: the preprocessor `cpp`, the compiler passes `c0` and `c1`, the optimizer `c2`, the driver `cc`, the assembler `as` (since 2026-12-02), the linker `ld`, the archiver `ar`, the archive indexer `ranlib`, `make`, `nm`, `size`, `strip`, `tsort` and the editors `ed` and `em` are ports of those binaries, read with the V7 sources as the scaffold where there is one and checked against the originals running under an 8086 emulator, and `lorder` is the original shell script.
 * **Cross-Compilation**: Seamlessly compile legacy 16-bit x86 UNIX binaries directly from modern 64-bit Linux environments.
 * **Proven on the MUTOS kernel** (2026-11-07): the MUTOS 1700 kernel, built on Linux with its original, unchanged makefile, is the kernel built on the hardware byte for byte - see [`docs/KERNEL_BUILD.md`](docs/KERNEL_BUILD.md).
-* **Beyond the originals, only behind a switch** (since 2026-11-08): a corrected mode (`-F`) in which bugs of the original tools and of `libc.a`'s runtime are corrected - it is to become the default at the end, the original's behaviour staying selectable (`-H`) - and 80186/NEC V30 code (`-1`), run on an A7100 with a V30. Without a switch every tool does what the original does. Every such change is listed in [`docs/RULES.md`](docs/RULES.md).
+* **Beyond the originals** (since 2026-11-08): a corrected mode in which bugs of the original tools and of `libc.a`'s runtime are corrected - the default since 2026-12-03 (`-F`, or no switch); the original's behaviour, bugs included, with `-H` or `MUTOS_MODE=original` - and 80186/NEC V30 code (`-1`), run on an A7100 with a V30. Every such change is listed in [`docs/RULES.md`](docs/RULES.md).
 
 ### Where to read on
 
 * [`STATUS.md`](STATUS.md) — what is built and verified, tool by tool.
-* [`docs/KERNEL_BUILD.md`](docs/KERNEL_BUILD.md) — building the MUTOS kernel with the cross toolchain, step by step; [`docs/KERNEL_BUILD_V30.md`](docs/KERNEL_BUILD_V30.md) — the same with `-1`, for the NEC V30.
+* [`docs/KERNEL_BUILD.md`](docs/KERNEL_BUILD.md) — building the MUTOS kernel with the cross toolchain, step by step; [`docs/KERNEL_BUILD_V30.md`](docs/KERNEL_BUILD_V30.md) — the same with `-1`, for the NEC V30; [`docs/KERNEL_BUILD_CORRECTED.md`](docs/KERNEL_BUILD_CORRECTED.md) — the kernel in the corrected mode.
 * [`docs/TOOLCHAIN_PLAN.md`](docs/TOOLCHAIN_PLAN.md) — the decisions and the order of the work ahead.
 * [`CLAUDE.md`](CLAUDE.md) — the project guide: layout, rules, roadmap.
 * [`docs/DEVLOG.md`](docs/DEVLOG.md) — the development log (index of `docs/devlog/`).

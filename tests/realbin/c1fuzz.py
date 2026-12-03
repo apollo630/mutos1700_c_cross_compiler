@@ -434,8 +434,10 @@ def port_c1(wd, depth, port):
                                             os.path.join(wd, 't2'), port)
         return trees, b'', err.encode('latin1'), rc
     out_s = os.path.join(wd, 'port.s')
+    # the original mode, whatever the default (docs/TOOLCHAIN_PLAN.md, step F5)
     p = subprocess.run([port, os.path.join(wd, 't1'), os.path.join(wd, 't2'), out_s],
-                       capture_output=True, timeout=60)
+                       capture_output=True, timeout=60,
+                       env=dict(os.environ, MUTOS_MODE='original'))
     s = open(out_s, 'rb').read() if os.path.exists(out_s) else b''
     return '', s, p.stderr, p.returncode
 

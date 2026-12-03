@@ -167,8 +167,10 @@ def _limits():
 
 
 def run_port(args, cwd, stdin=b'', port=PORT, root=None):
-    """(status, stdout, stderr); status None for a run a limit stopped."""
-    env = dict(os.environ)
+    """(status, stdout, stderr); status None for a run a limit stopped. The
+    port runs in the original mode, whatever the default
+    (docs/TOOLCHAIN_PLAN.md, step F5); a switch in args still counts."""
+    env = dict(os.environ, MUTOS_MODE='original')
     if root:
         env['MUTOS_ROOT'] = root
     with tempfile.TemporaryFile() as fo, tempfile.TemporaryFile() as fe:

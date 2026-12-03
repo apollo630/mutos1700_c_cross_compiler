@@ -354,7 +354,9 @@ def run_port(args, cwd, root, port=PORT, status=None, run=None):
     original; 'ported' - as the ported tool (every pass has one since
     the port of c2)."""
     status = status or {}
-    env = dict(os.environ)
+    # the original mode, whatever the default (docs/TOOLCHAIN_PLAN.md, step
+    # F5): cc passes no mode on, its ported passes take this one
+    env = dict(os.environ, MUTOS_MODE='original')
     env['MUTOS_ROOT'] = root
     log = os.path.join(os.path.dirname(root), 'stub.log')
     env['CCSTUB_LOG'] = log

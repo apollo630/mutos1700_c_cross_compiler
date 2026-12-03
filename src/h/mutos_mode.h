@@ -7,10 +7,10 @@
  *
  * THE MODE. A tool behaves either as the original MUTOS 1700 binary does,
  * its bugs included (the original mode), or with the bugs of
- * docs/RULES.md corrected (the corrected mode). Until step F5 of the plan
- * the original mode is the default; F5 makes the corrected mode the
- * default, and the original's behaviour stays selectable. The mode is
- * chosen
+ * docs/RULES.md corrected (the corrected mode). Since step F5 of the plan
+ * (2026-12-03) the corrected mode is the default; until then it was the
+ * original mode, and the original's behaviour stays selectable. The mode
+ * is chosen
  *   - by a switch on the command line of cc, as and ld: -F (the corrected
  *     mode, "fixed") or -H (the original's behaviour, "historic"); when
  *     both are given, the last one counts;
@@ -66,8 +66,8 @@
 #define MUTOS_ORIGINAL      0
 #define MUTOS_CORRECTED     1
 
-/* The default, until step F5 of the plan (decision 13). */
-#define MUTOS_MODE_DEFAULT  MUTOS_ORIGINAL
+/* The default, since step F5 of the plan (decision 13): the corrected mode. */
+#define MUTOS_MODE_DEFAULT  MUTOS_CORRECTED
 
 /* The switch letters: -F the corrected mode, -H the original's. */
 #define MUTOS_MODE_FIXED    'F'

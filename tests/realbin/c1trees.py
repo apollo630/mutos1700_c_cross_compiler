@@ -148,7 +148,9 @@ def original_trees(t1, t2, errout=None):
 def port_trees(t1, t2, port):
     with tempfile.TemporaryDirectory() as tmp:
         dump = os.path.join(tmp, 'trees')
-        env = dict(os.environ, C1PORT_TREES=dump)
+        # the original mode, whatever the default (docs/TOOLCHAIN_PLAN.md,
+        # step F5)
+        env = dict(os.environ, C1PORT_TREES=dump, MUTOS_MODE='original')
         p = subprocess.run([port, t1, t2, os.path.join(tmp, 'out.s')],
                            env=env, capture_output=True, timeout=120)
         text = open(dump, encoding='latin1').read() if os.path.exists(dump) else ''
@@ -196,7 +198,8 @@ def compare4(base, port, opts=(), invalid=None):
                                        cwd=tmp, max_insns=MAX_INSNS)
         orig = open(os.path.join(tmp, 'o.s'), 'rb').read()
         p = subprocess.run([port, t1, t2, os.path.join(tmp, 'p.s')] + list(opts),
-                           capture_output=True, timeout=120)
+                           capture_output=True, timeout=120,
+                           env=dict(os.environ, MUTOS_MODE='original'))
         mine = open(os.path.join(tmp, 'p.s'), 'rb').read() \
             if os.path.exists(os.path.join(tmp, 'p.s')) else b''
     if opts:

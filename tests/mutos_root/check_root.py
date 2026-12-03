@@ -22,8 +22,9 @@ paths under $MUTOS_ROOT, by default that directory
      which pulls in much of libc.a) against the root's crt0.o and libc.a
      without "out of date", and with a copy of libc.a with a new time
      with it - the check can fail; with -lc, in the corrected mode it
-     takes lib/fixed/libc.a (LIBC-F, logged), without a switch, or
-     without the copy in the root, lib/libc.a;
+     takes lib/fixed/libc.a (LIBC-F, logged), in the original mode, or
+     without the copy in the root, lib/libc.a; without a switch or
+     MUTOS_MODE, as the default mode does (tests/rules/modes.py);
   4. the headers: mutos_cc compiles and links a program that includes
      <stdio.h>, <sys/types.h> and <sys/stat.h> through the root;
   5. with --realbin (needs the Python module "unicorn"): the same as 3
@@ -46,6 +47,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, '..', '..'))
 SRC = os.path.join(REPO, 'src')
 SYMDEF_TIME = 602282477
+sys.path.insert(0, os.path.join(REPO, 'tests', 'rules'))
+import modes  # noqa: E402
+# The tools in the original mode where the root's original files are
+# checked, whatever the default (docs/TOOLCHAIN_PLAN.md, step F5).
+ORIGINAL_ENV = dict(os.environ, MUTOS_MODE='original')
 LINKS = (('lib/cpp', 'mutos_cpp/mutos_cpp'), ('lib/c0', 'mutos_cc/mutos_c0'),
          ('lib/c1', 'mutos_cc/mutos_c1'), ('lib/c2', 'mutos_cc/mutos_c2'),
          ('bin/as', 'mutos_as/mutos_as'), ('bin/ld', 'mutos_ld/mutos_ld'),
@@ -202,7 +208,7 @@ def assemble(tmp):
     shutil.copy(GOLDEN_S, src)
     obj = os.path.join(tmp, 'f.o')
     r = subprocess.run([os.path.join(SRC, 'mutos_as', 'mutos_as'), '-o', obj,
-                        src], capture_output=True, text=True)
+                        src], capture_output=True, text=True, env=ORIGINAL_ENV)
     check(r.returncode == 0, 'mutos_as assembles 08_float/01_floatbas.s.golden')
     return obj if r.returncode == 0 else None
 
@@ -230,30 +236,39 @@ def check_mutos_ld(root):
                  "a newer copy of it: 'out of date' (the check can fail)")):
             r = subprocess.run([ld, '-X', os.path.join(root, 'lib', 'crt0.o'),
                                 '-o', os.path.join(tmp, 'a.out'), obj, libc],
-                               capture_output=True, text=True)
+                               capture_output=True, text=True, env=ORIGINAL_ENV)
             out = r.stdout + r.stderr
             check(r.returncode == 0 and ('out of date' in out) == warn,
                   '%s (status %d%s)' % (what, r.returncode,
                                         ', ' + out.strip() if out else ''))
         # -lc in the corrected mode: lib/fixed/libc.a first (LIBC-F,
-        # docs/RULES.md), the rule log saying so; without the copy in the
-        # root, the original's lib/libc.a, nothing logged
+        # docs/RULES.md), the rule log saying so; in the original mode, or
+        # without the copy in the root, the original's lib/libc.a, nothing
+        # logged; without a switch or MUTOS_MODE, the default mode's
         bare = os.path.join(tmp, 'bare')
         for d in ('lib/fixed', 'tmp'):
             os.makedirs(os.path.join(bare, d))
         for f in ('crt0.o', 'libc.a'):
             os.symlink(os.path.join(root, 'lib', f), os.path.join(bare, 'lib', f))
-        for r_, sw, want, what in (
-                (root, [], None, '-lc without a switch: lib/libc.a, nothing logged'),
-                (root, ['-F'], 'ld LIBC-F applied lib=/lib/fixed/libc.a',
+        libcf = 'ld LIBC-F applied lib=/lib/fixed/libc.a'
+        for r_, sw, mode, want, what in (
+                (root, [], 'original', None,
+                 '-lc with MUTOS_MODE=original: lib/libc.a, nothing logged'),
+                (root, ['-H'], None, None, '-lc with -H: lib/libc.a, nothing logged'),
+                (root, ['-F'], None, libcf,
                  '-lc with -F: lib/fixed/libc.a, "LIBC-F applied"'),
-                (bare, ['-F'], None, '-lc with -F and no lib/fixed/libc.a in the root: '
+                (root, [], None, libcf if modes.DEFAULT == modes.CORRECTED else None,
+                 '-lc without a switch or MUTOS_MODE: as the default, the %s mode'
+                 % modes.DEFAULT),
+                (bare, ['-F'], None, None, '-lc with -F and no lib/fixed/libc.a in the root: '
                  'lib/libc.a, nothing logged')):
             log = os.path.join(tmp, 'rules.log')
             if os.path.exists(log):
                 os.unlink(log)
             env = dict(os.environ, MUTOS_ROOT=r_, MUTOS_RULELOG=log)
             env.pop('MUTOS_MODE', None)
+            if mode is not None:
+                env['MUTOS_MODE'] = mode
             r = subprocess.run([ld] + sw + ['-X', os.path.join(r_, 'lib', 'crt0.o'), '-o',
                                             os.path.join(tmp, 'a.out'), obj, '-lc'],
                                capture_output=True, text=True, env=env)
@@ -273,7 +288,7 @@ def check_include(root, realbin):
     try:
         with open(os.path.join(tmp, 'hello.c'), 'w') as f:
             f.write(HELLO_C)
-        env = dict(os.environ, MUTOS_ROOT=root)
+        env = dict(ORIGINAL_ENV, MUTOS_ROOT=root)
         r = subprocess.run([os.path.join(SRC, 'mutos_cc', 'mutos_cc'), '-o',
                             'hello', 'hello.c'], cwd=tmp, env=env,
                            capture_output=True, text=True)

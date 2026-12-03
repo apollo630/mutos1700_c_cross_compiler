@@ -14,6 +14,10 @@ Usage:
     kcmp.py -t CONF REFCONF        every object and the kernel "mutos" against
                                    the same files of another build (REFCONF is
                                    that tree's conf/ directory)
+    kcmp.py -t CONF REFCONF -l LOG the same, CONF built in the corrected mode
+                                   with the rule log LOG (MUTOS_RULELOG),
+                                   REFCONF in the original mode: every
+                                   difference must be accounted for
     kcmp.py A B                    two objects or two kernels
 
 CONF is the kernel's conf/ directory after "make". An object counts as the same
@@ -22,7 +26,19 @@ relocation (an external relocation by its symbol's name) are the reference's.
 The symbol tables are compared apart: the repo's goldens were assembled
 without -C, so they carry the local L symbols that cc's "as -gC" leaves out.
 
-Exit status: 0 all the same, 1 a difference, 2 a usage error.
+With -l (docs/KERNEL_BUILD.md, step 7; docs/TOOLCHAIN_PLAN.md, step F5) an
+object that differs is accounted for when the rule log has an "applied"
+entry of c1 or c2 for its source (src=, the source cc compiled: its name
+the object's, or the object's up to its configuration suffix - cons_M7100.o
+from cons_NOBIOS.c, intr_AC.o from intr.c); the kernel "mutos" when every
+object that differs is accounted for and something differs - an object, or
+conf/arith.a, which must then be the corrected copy the repository builds
+(src/libc_fixed/arith.a: L-04, L-08 of docs/MUTOS_ORIGINAL_BUGS.md).
+An entry of as or ld names no source: an object that differs by one alone
+stays DIFFERENT, for a person to read the log.
+
+Exit status: 0 all the same (with -l: every difference accounted for), 1 a
+difference (with -l: one not accounted for), 2 a usage error.
 """
 import os
 import struct
@@ -105,13 +121,54 @@ def rd(p):
         return f.read()
 
 
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FIXED_ARITH = os.path.join(REPO, 'src', 'libc_fixed', 'arith.a')
+
+
+def applied_by_source(log):
+    """{source stem: {rule: count}} of the log's "applied" entries of c1
+    and c2 (c2's chunk=1 entries, a function's range, left out)."""
+    out = {}
+    with open(log, encoding='latin-1') as f:
+        for line in f:
+            parts = line.split()
+            if len(parts) < 3 or parts[0] not in ('c1', 'c2') or parts[2] != 'applied':
+                continue
+            keys = dict(p.split('=', 1) for p in parts[3:] if '=' in p)
+            if keys.get('chunk') == '1' or 'src' not in keys:
+                continue
+            stem = os.path.splitext(os.path.basename(keys['src']))[0]
+            rules = out.setdefault(stem, {})
+            rules[parts[1]] = rules.get(parts[1], 0) + 1
+    return out
+
+
+def accounted(obj, name, applied):
+    """The rules that account for the object's difference, or None."""
+    stem = os.path.splitext(os.path.basename(obj))[0]
+    rules = {}
+    for s in {stem, name, stem.split('_')[0]}:
+        for rule, n in applied.get(s, {}).items():
+            rules[rule] = rules.get(rule, 0) + n
+    return rules or None
+
+
 def main(argv):
+    log = None
+    if '-l' in argv:
+        i = argv.index('-l')
+        if i + 1 >= len(argv):
+            sys.stderr.write(__doc__)
+            return 2
+        log = argv[i + 1]
+        argv = argv[:i] + argv[i + 2:]
     tree = len(argv) == 4 and argv[1] == '-t'
     if tree:
         argv = argv[:1] + argv[2:]
-    if len(argv) != 3:
+    if len(argv) != 3 or (log is not None and not tree):
         sys.stderr.write(__doc__)
         return 2
+    applied = applied_by_source(log) if log is not None else None
     a, b = argv[1], argv[2]
     if not tree and os.path.isfile(a) and os.path.isfile(b):
         r = compare(rd(a), rd(b))
@@ -122,6 +179,12 @@ def main(argv):
         return 2
     counts = {}
     bad = 0
+    differ = unaccounted = 0
+    arith = None
+    if applied is not None:
+        pa, pb = os.path.join(a, 'arith.a'), os.path.join(b, 'arith.a')
+        if os.path.isfile(pa) and os.path.isfile(pb) and rd(pa) != rd(pb):
+            arith = os.path.isfile(FIXED_ARITH) and rd(pa) == rd(FIXED_ARITH)
     for obj, name in OBJECTS + ([('mutos', 'mutos')] if tree else []):
         p = os.path.join(a, obj)
         ref = None
@@ -140,6 +203,24 @@ def main(argv):
             except (ValueError, struct.error, IndexError) as e:
                 r = 'unreadable: %s' % e
         key = r if r in ('same', 'not built', 'no reference') else 'DIFFERENT'
+        if key == 'DIFFERENT' and applied is not None:
+            if obj == 'mutos':
+                if not unaccounted and arith is not False and (differ or arith):
+                    key = 'accounted for'
+                    r += '; accounted for: %s' % ', '.join(
+                        (['%d object(s)' % differ] if differ else []) +
+                        (['arith.a, the corrected copy'] if arith else []))
+                elif arith is False:
+                    r += '; arith.a differs and is not the corrected copy'
+            else:
+                differ += 1
+                rules = accounted(obj, name, applied)
+                if rules:
+                    key = 'accounted for'
+                    r += '; accounted for: %s' % ', '.join(
+                        '%s %d' % (k, rules[k]) for k in sorted(rules))
+                else:
+                    unaccounted += 1
         counts[key] = counts.get(key, 0) + 1
         if key == 'DIFFERENT':
             bad += 1

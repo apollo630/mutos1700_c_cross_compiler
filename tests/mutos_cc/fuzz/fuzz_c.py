@@ -614,7 +614,9 @@ def reason_of(stderr):
 
 
 # --mode: the mode c0, c1 and as run in (MUTOS_MODE), or None - the
-# environment as it is
+# original mode without a rule log, whatever the default
+# (docs/TOOLCHAIN_PLAN.md, step F5): what the oracle, the original c0 and
+# c1, is compared with
 MODE = None
 # the rule log's "met" lines: "c1 C1-06 met line=7 ..."
 MET_RE = re.compile(r"^\S+ (\S+) met\b", re.M)
@@ -622,9 +624,9 @@ MET_RE = re.compile(r"^\S+ (\S+) met\b", re.M)
 
 def tool_env(wd, tag):
     """The environment of a build's c0, c1 and as: with --mode, MUTOS_MODE
-    and a rule log of its own."""
+    and a rule log of its own; without, the original mode."""
     if MODE is None:
-        return None
+        return dict(os.environ, MUTOS_MODE="original")
     e = dict(os.environ)
     e["MUTOS_MODE"] = MODE
     e["MUTOS_RULELOG"] = str(wd / f"{tag}.rules")

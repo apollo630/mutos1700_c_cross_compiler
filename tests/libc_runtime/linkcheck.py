@@ -60,13 +60,16 @@ CRT0 = os.path.join(ROOT, 'mutos_root', 'lib', 'crt0.o')
 COPY = os.path.join(ROOT, 'src', 'libc_fixed', 'libc.a')
 FIXED = os.path.join(ROOT, 'src', 'libc_fixed', 'fixed')
 MAX_INSNS = 20000000
+# The goldens assembled and linked as the original as and ld do: the
+# original mode, whatever the default (docs/TOOLCHAIN_PLAN.md, step F5).
+ORIGINAL_ENV = dict(os.environ, MUTOS_MODE='original')
 
 
 def link(work, archive, out):
     """mutos_ld -X crt0.o x.o ARCHIVE into OUT; (image, the members of
     the corrected ones it took) or None."""
     r = subprocess.run([LD, '-X', '-o', out, CRT0, 'x.o', archive], cwd=work,
-                       capture_output=True)
+                       capture_output=True, env=ORIGINAL_ENV)
     if r.returncode != 0 or not os.path.exists(os.path.join(work, out)):
         return None, r.stderr.decode('latin-1').strip()
     with open(os.path.join(work, out), 'rb') as f:
@@ -92,8 +95,9 @@ def triggers(work):
     """The trigger programs: [(name, problem)] of those that do not run as
     they must, and how many ran."""
     bad, n = [], 0
-    env = dict(os.environ, MUTOS_ROOT=MUTOS_ROOT)
-    env.pop('MUTOS_MODE', None)
+    # cc without -F: the original mode, whatever the default
+    # (docs/TOOLCHAIN_PLAN.md, step F5)
+    env = dict(os.environ, MUTOS_ROOT=MUTOS_ROOT, MUTOS_MODE='original')
     env.pop('MUTOS_RULELOG', None)
     for name in sorted(os.listdir(TRIGGERS)):
         if not name.endswith('.c'):
@@ -148,7 +152,8 @@ def main(argv):
         shutil.copy2(copy, os.path.join(work, 'copy.a'))
         for g in goldens:
             rel = os.path.relpath(g, os.path.join(ROOT, 'tests', 'mutos_cc'))
-            r = subprocess.run([AS, '-o', os.path.join(work, 'x.o'), g], capture_output=True)
+            r = subprocess.run([AS, '-o', os.path.join(work, 'x.o'), g], capture_output=True,
+                               env=ORIGINAL_ENV)
             if r.returncode != 0:
                 continue
             a, why_a = link(work, 'orig.a', 'a.orig')

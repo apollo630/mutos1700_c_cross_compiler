@@ -215,11 +215,12 @@ def _limits():
 
 def run_port(args, cwd, root, port=PORT, mode=None, log=None):
     """(status, stdout, stderr); status None for a run a limit stopped.
-    mode: MUTOS_MODE for the port, log: its rule log (MUTOS_RULELOG)."""
+    mode: MUTOS_MODE for the port - the original's mode when None, whatever
+    the default (docs/TOOLCHAIN_PLAN.md, step F5) -, log: its rule log
+    (MUTOS_RULELOG)."""
     env = dict(os.environ)
     env['MUTOS_ROOT'] = root
-    if mode is not None:
-        env['MUTOS_MODE'] = mode
+    env['MUTOS_MODE'] = mode if mode is not None else 'original'
     if log is not None:
         env['MUTOS_RULELOG'] = log
     with tempfile.TemporaryFile() as fo, tempfile.TemporaryFile() as fe:
@@ -397,7 +398,8 @@ MATRIX = [
 
 
 def _assemble(golden, out):
-    r = subprocess.run([AS, '-o', out, golden], capture_output=True)
+    r = subprocess.run([AS, '-o', out, golden], capture_output=True,
+                       env=dict(os.environ, MUTOS_MODE='original'))
     return r.returncode == 0 and os.path.exists(out)
 
 

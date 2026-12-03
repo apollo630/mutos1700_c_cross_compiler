@@ -97,6 +97,9 @@ except ImportError:
 MUTOS_AS = os.path.join(ROOT, 'src', 'mutos_as', 'mutos_as')
 MUTOS_LD = os.path.join(ROOT, 'src', 'mutos_ld', 'mutos_ld')
 MUTOS_AR = os.path.join(ROOT, 'src', 'mutos_ar', 'mutos_ar')
+# The harness is assembled and linked as the original as and ld do: the
+# original mode, whatever the default (docs/TOOLCHAIN_PLAN.md, step F5).
+ORIGINAL_ENV = dict(os.environ, MUTOS_MODE='original')
 LIBC = os.path.join(ROOT, 'tests', 'mutos1700_libc')
 COPY = os.path.join(ROOT, 'src', 'libc_fixed', 'libc.a')      # step F3b's copy
 RULES = os.path.join(ROOT, 'docs', 'RULES.md')
@@ -321,14 +324,18 @@ class Runtime:
             # main: a HLT where crt0 calls it and one as every call's
             # return address; pad bytes of data, in objects of 16K each
             # (ld cannot have one of 32K, LD-07), move the BSS and the
-            # commons (fpstk) up
+            # commons (fpstk) up. The HLT as a byte, as the kernel's mch.s
+            # writes it: the original as does not know the word (AS-05) -
+            # since the port of as (step AS) "hlt" alone was a data word
+            # naming an undefined symbol, and this link failed
             objs = ['main.o']
-            src = '.globl\t_main\n.globl\t_rtstop\n.text\n_main:\nhlt\n_rtstop:\nhlt\n'
+            src = ('.globl\t_main\n.globl\t_rtstop\n.text\n_main:\n.byte\t/f4\n'
+                   '_rtstop:\n.byte\t/f4\n')
             while True:
                 with open(os.path.join(work, objs[-1][:-1] + 's'), 'w') as f:
                     f.write(src)
                 subprocess.run([MUTOS_AS, '-o', objs[-1], objs[-1][:-1] + 's'], cwd=work,
-                               check=True, capture_output=True)
+                               check=True, capture_output=True, env=ORIGINAL_ENV)
                 if not pad:
                     break
                 chunk = min(pad, 16384)
@@ -337,7 +344,7 @@ class Runtime:
                 src = '.data\n.=.+%d.\n' % chunk
             r = subprocess.run([MUTOS_LD, '-i', '-o', 'rt.out', 'crt0.o'] + objs
                                + [m + '.o' for m in members] + ['libc.a'],
-                               cwd=work, capture_output=True, text=True)
+                               cwd=work, capture_output=True, text=True, env=ORIGINAL_ENV)
             out = os.path.join(work, 'rt.out')
             if 'Undefined' in r.stdout + r.stderr or not os.path.exists(out):
                 sys.exit('rtcheck.py: linking failed:\n' + r.stdout + r.stderr)

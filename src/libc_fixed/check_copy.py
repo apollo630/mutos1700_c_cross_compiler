@@ -60,7 +60,8 @@ def assemble(src):
         # a root of its own with tmp/, where as writes its temporary file
         os.makedirs(os.path.join(d, 'root', 'tmp'))
         r = subprocess.run([F.MUTOS_AS, '-C', '-o', obj, src], capture_output=True, text=True,
-                           env=dict(os.environ, MUTOS_ROOT=os.path.join(d, 'root')))
+                           env=dict(os.environ, MUTOS_ROOT=os.path.join(d, 'root'),
+                                    MUTOS_MODE='original'))
         if r.returncode:
             problem('%s: mutos_as: %s' % (os.path.relpath(src), (r.stdout + r.stderr).strip()))
             return None

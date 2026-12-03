@@ -8,44 +8,46 @@ changes belongs to a rule; this script shows that what the rules write is
 right. Two parts:
 
   * Triggers: for each active correction of docs/RULES.md, small programs
-    that meet the bug, compiled by mutos_cc as the original does (no
-    switch), with -H, with -F and with MUTOS_MODE=corrected, c1's code
-    ("cc -S") executed by tests/mutos_cc/fuzz/x86sim.py: main()'s value
-    must be the original's as pinned here (a wrong value, the message
-    x86sim.py stops with, or - "cc: ..." - the message with which c1
-    refuses the program, as the port does where the original's result
-    depends on state it does not model) without a switch and with -H,
-    and C's with -F; -F and MUTOS_MODE=corrected must give the same code,
-    and so must -H and no switch. A correction of libc.a's runtime that
+    that meet the bug, compiled by mutos_cc as the original does
+    (MUTOS_MODE=original), with -H, with -F, with MUTOS_MODE=corrected and
+    without a switch or MUTOS_MODE, c1's code ("cc -S") executed by
+    tests/mutos_cc/fuzz/x86sim.py: main()'s value must be the original's
+    as pinned here (a wrong value, the message x86sim.py stops with, or -
+    "cc: ..." - the message with which c1 refuses the program, as the port
+    does where the original's result depends on state it does not model)
+    in the original mode and with -H, and C's with -F; -F and
+    MUTOS_MODE=corrected must give the same code, and so must -H and
+    MUTOS_MODE=original; without a switch the code is the default mode's
+    (tests/rules/modes.py: DEFAULT). A correction of libc.a's runtime that
     c1 re-enacts in its folding has a trigger whose constants c1 folds:
     with -F the value C gives, which is what the corrected copy of libc.a
     computes at run time. With --realbin the programs are also linked ("cc -o"
     and, through c2, "cc -O -o") against the MUTOS root's crt0.o and
     libc.a and run under tests/realbin/mutosemu.py (which needs the
     Python module unicorn): with -F the exit status must be C's value
-    (modulo 256) with and without c2, without a switch the original's
+    (modulo 256) with and without c2, in the original mode the original's
     where one is pinned.
-  * The triggers of ld's corrections: links run by mutos_ld without a
-    switch, with -H, with -F and with MUTOS_MODE=corrected. Without a
-    switch and with -H the link must end as the original's does, as
-    pinned here (its exit status, whether the output is made executable,
-    its messages), with -F and MUTOS_MODE=corrected as pinned for the
-    corrected mode; the output's bytes are the same in all four. Every
+  * The triggers of ld's corrections: links run by mutos_ld in the same
+    five ways. In the original mode and with -H the link must end as the
+    original's does, as pinned here (its exit status, whether the output
+    is made executable, its messages), with -F and MUTOS_MODE=corrected as
+    pinned for the corrected mode, without a switch as the default mode's
+    run (its rule log too); the output's bytes are the same in all. Every
     corrected run must also end as a link must: exit status 0 exactly
     when every message is a warning, the output executable exactly then,
     and then as long as its header says. With --realbin the emulated
-    original ld runs each trigger too, and must end as mutos_ld does
-    without a switch (tests/realbin/ldcmp.py's compare()).
+    original ld runs each trigger too, and must end as mutos_ld does in
+    the original mode (tests/realbin/ldcmp.py's compare()).
   * The triggers of as's corrections (since step F4b): sources assembled by
-    mutos_as without a switch, with -H, with -F and with
-    MUTOS_MODE=corrected. Without a switch and with -H the assembly must
-    end as the original's does, as pinned here (its exit status, the
-    object's bytes or no object, its messages), with -F and
-    MUTOS_MODE=corrected as pinned for the corrected mode; once AS-17 is
+    mutos_as in the same five ways. In the original mode and with -H the
+    assembly must end as the original's does, as pinned here (its exit
+    status, the object's bytes or no object, its messages), with -F and
+    MUTOS_MODE=corrected as pinned for the corrected mode, without a switch
+    as the default mode's run (its rule log too); once AS-17 is
     active, every corrected run must also end as an assembly must: exit
     status 0 exactly when no error is reported, and an object left exactly
     then. With --realbin the emulated original as assembles each trigger
-    too, and must end as mutos_as does without a switch
+    too, and must end as mutos_as does in the original mode
     (tests/realbin/ascmp.py's compare()). Then every assembler source of
     the tree (the tracked .s and .s.golden files), assembled with -H and
     with -F, plain, with -gC and with -1: the same exit status, object and
@@ -53,7 +55,7 @@ right. Two parts:
     runtime (the files of tests/mutos_as/float_coverage/ that are there for
     it), in the probes of a bug the corrected mode corrects
     (tests/mutos_as/float_open/fltsig.s: AS-03), and the object that an
-    assembly with errors leaves without a switch is not left with -F (AS-17)
+    assembly with errors leaves with -H is not left with -F (AS-17)
     - no correction of as may change what the tree assembles to otherwise.
   * A fuzz run: tests/mutos_cc/fuzz/fuzz_c.py --mode corrected on fixed
     seeds, once with arrays, once with longs and once with longs and two
@@ -89,6 +91,15 @@ sys.path.insert(0, FUZZ)
 import x86sim  # noqa: E402
 sys.path.insert(0, HERE)
 import check_accounting  # noqa: E402
+import modes  # noqa: E402
+
+# The runs of each trigger: in the original mode (MUTOS_MODE=original),
+# with -H, with -F, with MUTOS_MODE=corrected, and without a switch or
+# MUTOS_MODE - which must be the run of the default mode (tests/rules/
+# modes.py; docs/TOOLCHAIN_PLAN.md, decision 13 and step F5).
+RUNS = (('original', [], modes.ORIGINAL), ('-H', ['-H'], None), ('-F', ['-F'], None),
+        ('corrected', [], modes.CORRECTED), ('none', [], None))
+DEFAULT_RUN = 'original' if modes.DEFAULT == modes.ORIGINAL else '-F'
 
 CC = os.path.join(REPO, 'src', 'mutos_cc', 'mutos_cc')
 LD = os.path.join(REPO, 'src', 'mutos_ld', 'mutos_ld')
@@ -1169,6 +1180,7 @@ def emulated(cc, d, src, opts):
     with open(os.path.join(d, 'p.c'), 'w') as f:
         f.write(src)
     env = {k: v for k, v in os.environ.items() if k not in ('MUTOS_MODE', 'MUTOS_RULELOG')}
+    env['MUTOS_MODE'] = modes.ORIGINAL	# -F on the command line counts
     r = subprocess.run([cc] + opts + ['-o', 'p', 'p.c'], cwd=d, capture_output=True,
                        env=env)
     if r.returncode != 0:
@@ -1186,11 +1198,11 @@ def triggers(cc, realbin):
             want_orig.startswith('cc: ') else None
         with tempfile.TemporaryDirectory(prefix='corr') as d:
             runs = {}
-            for tag, opts, mode in (('none', [], None), ('-H', ['-H'], None),
-                                    ('-F', ['-F'], None),
-                                    ('MUTOS_MODE', [], 'corrected')):
+            for tag, opts, mode in RUNS:
                 st, msgs, text = compile_s(cc, d, src, opts, mode)
-                if st != 0 and refuse is not None and tag in ('none', '-H') \
+                if st != 0 and refuse is not None and \
+                        (tag in ('original', '-H') or
+                         tag == 'none' and DEFAULT_RUN == 'original') \
                         and refuse in msgs:
                     text = 'cc: ' + msgs.strip()
                 elif st != 0:
@@ -1200,17 +1212,20 @@ def triggers(cc, realbin):
                 runs[tag] = text
             if None in runs.values():
                 continue
-            if runs['-H'] != runs['none']:
-                problems.append('%s %s: -H changes the code' % (rule, name))
-            if runs['MUTOS_MODE'] != runs['-F']:
+            if runs['-H'] != runs['original']:
+                problems.append('%s %s: -H and MUTOS_MODE=original differ' % (rule, name))
+            if runs['corrected'] != runs['-F']:
                 problems.append('%s %s: MUTOS_MODE=corrected and -F differ' % (rule, name))
-            if runs['-F'] == runs['none']:
+            if runs['none'] != runs[DEFAULT_RUN]:
+                problems.append('%s %s: without a switch not the default, the %s mode'
+                                % (rule, name, modes.DEFAULT))
+            if runs['-F'] == runs['original']:
                 problems.append('%s %s: -F does not change the code' % (rule, name))
-            got_orig = runs['none'] if runs['none'].startswith('cc: ') else \
-                simulate(runs['none'])
+            got_orig = runs['original'] if runs['original'].startswith('cc: ') else \
+                simulate(runs['original'])
             got_c = simulate(runs['-F'])
             if not matches(got_orig, want_orig):
-                problems.append('%s %s: without a switch %r, pinned %r'
+                problems.append('%s %s: in the original mode %r, pinned %r'
                                 % (rule, name, got_orig, want_orig))
             if not matches(got_c, want_c):
                 problems.append('%s %s: with -F %r, C says %r' % (rule, name, got_c, want_c))
@@ -1228,8 +1243,8 @@ def triggers(cc, realbin):
                         got = emulated(cc, d, src, opts)
                         if got != pin:
                             problems.append('%s %s: cc %s, run under mutosemu.py: %r, '
-                                            'pinned %r' % (rule, name, ' '.join(opts) or '(no switch)',
-                                                           got, pin))
+                                            'pinned %r' % (rule, name, ' '.join(opts) or
+                                                           '(the original mode)', got, pin))
                 line += '; linked and emulated, with and without c2'
             lines.append(line)
     return problems, lines
@@ -1332,7 +1347,7 @@ def ld_ends_right(res):
 
 
 def ld_emulated(argv, files, libt):
-    """The emulated original ld against mutos_ld without a switch, on the
+    """The emulated original ld against mutos_ld in the original mode, on the
     trigger (ldcmp.py's compare()): its kind ('same' or another)."""
     sys.path.insert(0, os.path.join(REPO, 'tests', 'realbin'))
     import ldcmp
@@ -1345,12 +1360,8 @@ def ld_emulated(argv, files, libt):
         extra = [] if libt is None else \
             [('lib/libt.a', libt, check_accounting.LIBC_SYMDEF_TIME + 9)]
         root = ldcmp.make_root(os.path.join(tmp, 'root'), extra)
-        old = os.environ.pop('MUTOS_MODE', None)
-        try:
-            kind, detail = ldcmp.compare(argv, src, root, LD)
-        finally:
-            if old is not None:
-                os.environ['MUTOS_MODE'] = old
+        # (ldcmp.py runs mutos_ld in the original mode)
+        kind, detail = ldcmp.compare(argv, src, root, LD)
         return kind if kind == 'same' else '%s: %s' % (kind, detail)
 
 
@@ -1358,23 +1369,25 @@ def ld_triggers(ld, realbin):
     problems, lines = [], []
     for rule, name, argv, files, libt, want_orig, want_corr in ld_triggers_cases():
         runs, logs = {}, {}
-        for tag, opts, mode in (('none', [], None), ('-H', ['-H'], None),
-                                ('-F', ['-F'], None), ('MUTOS_MODE', [], 'corrected')):
+        for tag, opts, mode in RUNS:
             runs[tag], logs[tag] = check_accounting.ld_run(ld, files, libt, opts + argv, mode)
         what = '%s %s (ld %s)' % (rule, name, ' '.join(argv))
-        # the rule log: a trigger the correction changes meets the rule
-        # without a switch and applies it with -F; the others do neither
+        # the rule log: a trigger the correction changes meets the rule in
+        # the original mode and applies it with -F; the others do neither
         changes = want_orig != want_corr
-        for tag, kind in (('none', 'met'), ('-F', 'applied')):
+        if (runs['none'], logs['none']) != (runs[DEFAULT_RUN], logs[DEFAULT_RUN]):
+            problems.append('%s: without a switch not the default, the %s mode'
+                            % (what, modes.DEFAULT))
+        for tag, kind in (('original', 'met'), ('-F', 'applied')):
             has = any(x[0] == 'ld' and x[1] == rule and x[2] == kind for x in logs[tag])
             if has != changes:
                 problems.append('%s, %s: the rule log %s "%s %s"'
                                 % (what, tag, 'lacks' if changes else 'has', rule, kind))
-        for tag in ('none', '-H'):
+        for tag in ('original', '-H'):
             if ld_end(runs[tag]) != want_orig:
                 problems.append('%s, %s: %r, the original\'s pinned %r'
                                 % (what, tag, ld_end(runs[tag]), want_orig))
-        for tag in ('-F', 'MUTOS_MODE'):
+        for tag in ('-F', 'corrected'):
             if ld_end(runs[tag]) != want_corr:
                 problems.append('%s, %s: %r, pinned %r' % (what, tag, ld_end(runs[tag]), want_corr))
             why = ld_ends_right(runs[tag])
@@ -1397,15 +1410,15 @@ def ld_triggers(ld, realbin):
 # An assembly ends right when its exit status is 0 exactly if it reported no
 # error, and the object is left exactly then (AS-17: no object after an
 # error). Each trigger is a source assembled by mutos_as ("as -o x.o x.s")
-# without a switch, with -H, with -F and with MUTOS_MODE=corrected, and pins
-# how the original's assembly ends - (exit status, the object's bytes in hex
-# or None if none is left, the messages: stdout and stderr) - and how the
-# corrected mode's does. The rule log: a trigger the correction changes meets
-# the rule without a switch and applies it with -F; one it does not change
-# does neither - unless the case says so (a sixth element, True: the rule
-# is met where the original's output happens to come out right). With
-# --realbin the emulated original as assembles each trigger too, and must
-# end as mutos_as does without a switch (tests/realbin/ascmp.py's compare())
+# in the five ways of RUNS, and pins how the original's assembly ends -
+# (exit status, the object's bytes in hex or None if none is left, the
+# messages: stdout and stderr) - and how the corrected mode's does. The rule
+# log: a trigger the correction changes meets the rule in the original mode
+# and applies it with -F; one it does not change does neither - unless the
+# case says so (a sixth element, True: the rule is met where the original's
+# output happens to come out right). With --realbin the emulated original as
+# assembles each trigger too, and must end as mutos_as does in the original
+# mode (tests/realbin/ascmp.py's compare())
 # - or not finish, or depend on state the port does not model, where
 # mutos_as refuses.
 #
@@ -1904,7 +1917,7 @@ def as_ends_right(end):
 
 
 def as_emulated(src):
-    """The emulated original as against mutos_as without a switch, on the
+    """The emulated original as against mutos_as in the original mode, on the
     trigger: its kind ('same' or another, with the detail) - 'refused'
     where the port refuses because the original does not finish (it
     crashes or loops: AS-06, AS-09, AS-14's byte 0351) or its result
@@ -1914,12 +1927,8 @@ def as_emulated(src):
     with tempfile.TemporaryDirectory(prefix='corras') as tmp:
         with open(os.path.join(tmp, 'x.s'), 'wb') as f:
             f.write(src)
-        old = os.environ.pop('MUTOS_MODE', None)
-        try:
-            res = ascmp.compare(AS_ARGS, tmp, port=AS)
-        finally:
-            if old is not None:
-                os.environ['MUTOS_MODE'] = old
+        # (ascmp.py runs mutos_as in the original mode)
+        res = ascmp.compare(AS_ARGS, tmp, port=AS)
         kind, _ = ascmp.classify(res)
         if kind != 'same' and res.pst == 2 and \
                 b'the original depends on state the port does not model here; refused' \
@@ -1941,22 +1950,24 @@ def as_triggers(as_, realbin):
         changes = want_orig != want_corr
         logs = case[5] if len(case) > 5 else changes
         runs, logs_of = {}, {}
-        for tag, opts, mode in (('none', [], None), ('-H', ['-H'], None),
-                                ('-F', ['-F'], None), ('MUTOS_MODE', [], 'corrected')):
+        for tag, opts, mode in RUNS:
             runs[tag], logs_of[tag] = as_run(as_, src, opts, mode)
         what = '%s %s' % (rule, name)
-        for tag, kind in (('none', 'met'), ('-F', 'applied')):
+        if (runs['none'], logs_of['none']) != (runs[DEFAULT_RUN], logs_of[DEFAULT_RUN]):
+            problems.append('%s: without a switch not the default, the %s mode'
+                            % (what, modes.DEFAULT))
+        for tag, kind in (('original', 'met'), ('-F', 'applied')):
             has = any(x[0] == 'as' and x[1] == rule and x[2] == kind for x in logs_of[tag])
             if has != logs:
                 problems.append('%s, %s: the rule log %s "%s %s"'
                                 % (what, tag, 'lacks' if logs else 'has', rule, kind))
-        if any(x[2] == 'applied' for x in logs_of['none'] + logs_of['-H']):
-            problems.append('%s: an applied rule without -F' % what)
-        for tag in ('none', '-H'):
+        if any(x[2] == 'applied' for x in logs_of['original'] + logs_of['-H']):
+            problems.append('%s: an applied rule in the original mode' % what)
+        for tag in ('original', '-H'):
             if runs[tag] != want_orig:
                 problems.append('%s, %s: %s, the original\'s pinned %s'
                                 % (what, tag, show_end(runs[tag]), show_end(want_orig)))
-        for tag in ('-F', 'MUTOS_MODE'):
+        for tag in ('-F', 'corrected'):
             if runs[tag] != want_corr:
                 problems.append('%s, %s: %s, pinned %s'
                                 % (what, tag, show_end(runs[tag]), show_end(want_corr)))
@@ -2128,12 +2139,12 @@ def main():
         print('check_corrected: ' + p)
     if problems:
         return 1
-    print('check_corrected: %d trigger(s) of %d correction(s) of c1 (%s): the original\'s '
-          'values without a switch, C\'s with -F%s; %d trigger(s) of %d of ld (%s): the original\'s '
-          'end without a switch, a link\'s with -F%s; %d trigger(s) of %d of as (%s): the '
-          'original\'s object and messages without a switch, the corrected ones with -F%s; '
-          'fuzz_c.py --mode corrected: %s'
-          % (len(CASES), len(rules), ', '.join(rules),
+    print('check_corrected: the default the %s mode; %d trigger(s) of %d correction(s) of c1 '
+          '(%s): the original\'s values in the original mode, C\'s with -F%s; %d trigger(s) of '
+          '%d of ld (%s): the original\'s end in the original mode, a link\'s with -F%s; %d '
+          'trigger(s) of %d of as (%s): the original\'s object and messages in the original '
+          'mode, the corrected ones with -F%s; fuzz_c.py --mode corrected: %s'
+          % (modes.DEFAULT, len(CASES), len(rules), ', '.join(rules),
              ', linked and emulated with and without c2' if args.realbin else '',
              len(ld_cases), len(ld_rules), ', '.join(ld_rules),
              ', the emulated original\'s the same' if args.realbin else '',

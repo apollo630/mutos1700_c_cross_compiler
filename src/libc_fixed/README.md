@@ -1,7 +1,9 @@
 # `src/libc_fixed/` — the corrected copy of `libc.a`
 
-The corrected mode (`-F`, `MUTOS_MODE=corrected`; `docs/RULES.md`) links a
-corrected copy of `libc.a`; the original mode links the original archive,
+The corrected mode (`-F`, `MUTOS_MODE=corrected`, and since step F5 of
+`docs/TOOLCHAIN_PLAN.md`, 2026-12-03, the default; `docs/RULES.md`) links a
+corrected copy of `libc.a`; the original mode (`-H`, `MUTOS_MODE=original`)
+links the original archive,
 which stays as it is (decision 14 of `docs/TOOLCHAIN_PLAN.md`, revised
 2026-11-08; step F3b). The copy corrects the bugs of the runtime that compiled
 code calls without the programmer naming it - the routines step F3 measured
@@ -47,7 +49,9 @@ point against Python's arithmetic, the original's behaviour no longer
 explained where a correction is; `tests/libc_runtime/linkcheck.py` (there too)
 links the goldens of `tests/mutos_cc` with the copy and with the original -
 each runs the same - and compiles one trigger program per correction with
-`cc` and `cc -F`: the original's result, then C's.
+`cc` in the original mode and `cc -F`: the original's result, then C's.
+`fix_archive.py` assembles the sources in the original mode, whatever the
+default: they are written for the original `as`.
 
 ## The members
 

@@ -753,9 +753,10 @@ PROBED = v30report.PROBED
 
 
 def env():
-    e = dict(os.environ, MUTOS_ROOT=MUTOS_ROOT)
-    for k in ('MUTOS_MODE', 'MUTOS_RULELOG'):
-        e.pop(k, None)
+    # the original mode, whatever the default (docs/TOOLCHAIN_PLAN.md, step
+    # F5): the kit ran so on the A7100
+    e = dict(os.environ, MUTOS_ROOT=MUTOS_ROOT, MUTOS_MODE='original')
+    e.pop('MUTOS_RULELOG', None)
     return e
 
 

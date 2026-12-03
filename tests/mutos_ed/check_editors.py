@@ -105,7 +105,9 @@ def tree(tmp):
 
 
 def make(conf, root, *targets):
-    env = dict(os.environ)
+    # the kernel's real files are the original's output: the original
+    # mode, whatever the default (docs/TOOLCHAIN_PLAN.md, step F5)
+    env = dict(os.environ, MUTOS_MODE='original')
     env['MUTOS_ROOT'] = root
     r = subprocess.run([MAKE] + list(targets), cwd=conf, env=env,
                        stdout=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -297,7 +299,7 @@ def check_mch(conf, root):
     check(syms == want, 'mch_M7100.o: %d symbols, the golden\'s without the local L ones %d'
           % (len(syms), len(want)))
     # the steps of the recipe, one by one
-    env = dict(os.environ)
+    env = dict(os.environ, MUTOS_MODE='original')
     env['MUTOS_ROOT'] = root
     env['PATH'] = os.path.join(root, 'bin') + ':' + env.get('PATH', '/bin:/usr/bin')
     r = subprocess.run(['cc', '-P', '-DM7100', '-DASK', '-DIFSS', '-DV24', '-DV30IDE',
@@ -318,7 +320,7 @@ def check_mch(conf, root):
 
 
 def run(tool, args, script, cwd, root):
-    env = dict(os.environ)
+    env = dict(os.environ, MUTOS_MODE='original')
     env['MUTOS_ROOT'] = root
     p = os.path.join(REPO, 'src', 'mutos_' + tool, 'mutos_' + tool)
     with tempfile.TemporaryFile() as fi:

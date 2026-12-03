@@ -4,27 +4,40 @@ Every change the corrected mode and the switch `-1` make to what the tools
 write is a rule, and every rule is listed here (`docs/TOOLCHAIN_PLAN.md`,
 section 7.2, decided 2026-11-08). The corrected mode corrects bugs of the
 originals (`docs/MUTOS_ORIGINAL_BUGS.md`, decision 13); `-1` makes `c1` and
-`c2` write 80186/V30 code (decision 15). Until step F5 of the plan the
-original's behaviour is the default.
+`c2` write 80186/V30 code (decision 15). Since step F5 of the plan
+(2026-12-03) the corrected mode is the default; until then it was the
+original's behaviour, which `-H` or `MUTOS_MODE=original` still chooses.
 
 ## Switches and environment
 
 | What | How |
 |---|---|
-| The corrected mode | `-F` to `cc`, `as` or `ld`; or `MUTOS_MODE=corrected` |
+| The corrected mode (the default since step F5) | `-F` to `cc`, `as` or `ld`; or `MUTOS_MODE=corrected`; or neither switch nor variable |
 | The original's behaviour | `-H` to `cc`, `as` or `ld`; or `MUTOS_MODE=original` |
 | 80186/V30 code | `-1` to `cc` (which gives it to `c1`, `c2` and `as`), or to `as` alone |
 | The rule log (a developer aid) | `MUTOS_RULELOG=<file>` |
 
 A switch counts over the variable; of `-F` and `-H`, the last one given
 counts (in `ld` wherever it stands). `MUTOS_MODE` unset or empty is the
-default; any value but `corrected` and `original` is an error (exit status
-1). `cc` puts the mode a switch chose into the environment of the passes it
+default (`MUTOS_MODE_DEFAULT` in `src/h/mutos_mode.h`: the corrected mode
+since step F5, the original's before); any value but `corrected` and
+`original` is an error (exit status 1). `cc` puts the mode a switch chose into the environment of the passes it
 runs, so that `c0`, `c1`, `as` and `ld` need no new argument; `-1` it gives
 to `c1` (a last argument `-1`, whose characters the original ignores), `c2`
 (a first argument `-1`, taken off before the original's `main()` runs) and
 `as` (after `-gC`). The names were confirmed by the project owner on
 2026-11-08. `src/h/mutos_mode.h` has the details.
+
+**The checks and the default** (since step F5): every check that compares
+the tools with the goldens or with the emulated originals runs them in the
+original mode itself - `MUTOS_MODE=original` in their environment, or `-H` -
+whatever the default; the checks of the modes run each mode by its switch
+or variable, and compare a run with neither with the run of the default
+mode, which `tests/rules/modes.py` names (`check_corrected.py`'s triggers of
+`c1`, `ld` and `as`, `tests/mutos_root/check_root.py`'s `-lc`,
+`tests/rules/check_kernel_mode.py`'s kernel sources). The records below of
+the steps before F5 say "without a switch" for the original mode, then the
+default.
 
 ## What a rule is
 
@@ -387,8 +400,9 @@ wrong. The pins are built in the corrected mode only.
 corpus, the floating-point probes, the kernel's sources in the tree and
 `fuzz_c.py`'s programs (longs included) with `mutos_cc` - `cc -S`, `cc -O
 -S`, `cc -c`, `cc -O -c`, and a link of every program - once as the
-original does and once each with `-H`, `-F`, `-1` and `-F -1`, with the rule
-log on, and requires:
+original does (`MUTOS_MODE=original`; until step F5 without a switch) and
+once each with `-H`, `-F`, `-H -1` (until step F5 `-1`) and `-F -1`, with the
+rule log on, and requires:
 
 - a byte of `c1`'s `.s` that differs lies in the `out=` range of an
   `applied` entry of `c1` from that run - the lines of the range, as the
@@ -398,7 +412,7 @@ log on, and requires:
   since 2026-12-02 - the long comparison writes `L10000:` after its last
   branch, the next statement's instruction on its line), and ranges that
   meet joined; where `c1` refuses a program
-  without a switch that `-F` compiles (L-03, L-11: the original's
+  in the original mode that `-F` compiles (L-03, L-11: the original's
   constant depends on state the port does not model), the range of the
   statement it refused runs to the end of the file, and so does the range
   of an entry with `tail=1` (C1-16: from the statement where the original
@@ -412,7 +426,8 @@ log on, and requires:
   (the stage before a link, `cc -o`, is `cc -c` - `c1`'s `.s` assembled,
   no `c2` -, or `cc -S` where `cc -c` is not run; until 2026-12-02 it was
   taken to be `cc -O -c`);
-- `-H` changes nothing, and logs nothing `applied`;
+- `-H` changes nothing, and logs nothing `applied` (with `-1` nothing but
+  the V30 rules);
 - under `-1`, each assembly reports one line, and it names 80186/V30
   instructions only when a V30 rule was applied; `cc -S -1` reports none.
 
@@ -431,10 +446,10 @@ inside the functions a V30 rule of `c2` was applied in, and the objects
 and programs follow from it.
 
 The corpus's links never meet a rule of `ld`; the checker links cases
-that do, one per rule (those of `tests/realbin/ldcmp.py cases`), without
-a switch, with `-H`, with `-F` before and after the files and with
-`MUTOS_MODE=corrected`: without a switch each meets its rule, `-H` links
-and logs as no switch does, the three corrected runs agree, and they end
+that do, one per rule (those of `tests/realbin/ldcmp.py cases`), in the
+original mode, with `-H`, with `-F` before and after the files and with
+`MUTOS_MODE=corrected`: in the original mode each meets its rule, `-H` links
+and logs as it does, the three corrected runs agree, and they end
 otherwise - the exit status, the messages, the output's mode - only with
 an `applied` entry of `ld`. `ld`'s corrections change how a link ends,
 never the bytes it writes: the output is the same in every mode. Since
@@ -452,12 +467,14 @@ change is right. For that, C's semantics on a 16-bit `int` is the
 reference (`docs/TOOLCHAIN_PLAN.md`, section 7.2):
 `tests/rules/check_corrected.py` (in `make test`) compiles small programs
 that meet each active correction ("triggers") with `cc -S` as the
-original does, with `-H`, with `-F` and with `MUTOS_MODE=corrected`, and
-runs `c1`'s code under `tests/mutos_cc/fuzz/x86sim.py`: `main()`'s value
-must be the original's as pinned there (a wrong value, the message
-`x86sim.py` stops with, or the message with which `c1` refuses the
-program - L-03's and L-11's constants, whose value the port does not know
-in the original mode) without a switch and with `-H`, and C's with `-F`;
+original does (`MUTOS_MODE=original`), with `-H`, with `-F`, with
+`MUTOS_MODE=corrected` and with neither, and runs `c1`'s code under
+`tests/mutos_cc/fuzz/x86sim.py`: `main()`'s value must be the original's
+as pinned there (a wrong value, the message `x86sim.py` stops with, or the
+message with which `c1` refuses the program - L-03's and L-11's constants,
+whose value the port does not know in the original mode) in the original
+mode and with `-H`, and C's with `-F`; the run with neither switch nor
+variable must be the default mode's;
 every active correction of `c1` must have a trigger - those that follow
 the copy of `libc.a` (L-01 ... L-11) one whose constants `c1` folds, C's
 value with `-F` being what the copy computes. Then it runs
@@ -474,14 +491,15 @@ exit status 0 exactly when every message is a warning, the output made
 executable exactly then, and an executable as long as its header says.
 `check_corrected.py` links triggers of each active correction of `ld` -
 the links the correction changes, and links next to them it must leave
-alone - without a switch, with `-H`, with `-F` and with
-`MUTOS_MODE=corrected`: without a switch and with `-H` each ends as the
-original's link does (pinned: the exit status, whether the output is
-executable, the messages), with `-F` as pinned for the corrected mode
-and as a link must; the output's bytes are the same in all four, and the
-rule log says `met` and `applied` exactly for the links the correction
-changes. With `--realbin` the emulated original `ld` links each trigger
-too and must end as `mutos_ld` does without a switch.
+alone - in the same five ways: in the original mode and with `-H` each
+ends as the original's link does (pinned: the exit status, whether the
+output is executable, the messages), with `-F` as pinned for the corrected
+mode and as a link must, with neither as the default mode's run; the
+output's bytes are the same in all, and the rule log says `met` and
+`applied` exactly for the links the correction changes. With `--realbin`
+the emulated original `ld` links each trigger too and must end as
+`mutos_ld` does in the original mode. `as`'s triggers (since step F4b) are
+checked the same way.
 
 ## What `-1` computes
 
@@ -518,6 +536,12 @@ address):
 - with `--realbin` (in `make check-realbin`) the triggers are linked with
   and without `-1` and run under `tests/realbin/mutosemu.py`: the exit
   status is C's value either way.
+
+All of it in the original mode (`--mode`, `MUTOS_MODE=original`), whatever
+the default; since step F5, which made `-1` build in the corrected mode
+unless said otherwise, `make test` runs it in the corrected mode too, with
+60 programs of each kind (`--mode corrected`; `make check-realbin` its
+triggers linked and run).
 
 It prints what `-1` gained in the generated programs (bytes of text, V30
 clocks). Every active V30 rule must have a trigger there that it changes.

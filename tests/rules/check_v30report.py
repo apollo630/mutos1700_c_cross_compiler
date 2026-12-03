@@ -75,9 +75,11 @@ def files(conf):
 
 
 def build(conf, root, *macros):
-    env = dict(os.environ, MUTOS_ROOT=root)
-    for k in ('MUTOS_MODE', 'MUTOS_RULELOG'):
-        env.pop(k, None)
+    # the original mode, whatever the default (docs/TOOLCHAIN_PLAN.md, step
+    # F5): the counts pinned here are of the kernel built in it, which
+    # booted on the A7100 (docs/KERNEL_BUILD_V30.md)
+    env = dict(os.environ, MUTOS_ROOT=root, MUTOS_MODE='original')
+    env.pop('MUTOS_RULELOG', None)
     r = subprocess.run([check_editors.MAKE] + list(macros) + TARGETS, cwd=conf, env=env,
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     return r.returncode, r.stdout.decode('latin-1')
@@ -87,7 +89,8 @@ def report(log, conf, root, *opts):
     with tempfile.NamedTemporaryFile('w', suffix='.log', delete=False) as f:
         f.write(log)
     try:
-        env = dict(os.environ, MUTOS_ROOT=root)
+        # --forms compiles again in the build's mode (MUTOS_MODE)
+        env = dict(os.environ, MUTOS_ROOT=root, MUTOS_MODE='original')
         env.pop('MUTOS_RULELOG', None)
         r = subprocess.run([sys.executable, V30REPORT, f.name] + list(opts), cwd=conf, env=env,
                            capture_output=True)

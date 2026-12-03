@@ -29,10 +29,12 @@ below checks that the kernel's code has no other form.
   original's. So does **`arith.a`**, whose members are hand-written 8086
   code.
 - **One change at a time**: the build runs in the original mode
-  (`MUTOS_MODE` unset) with the tree's own `arith.a`, so the kernel differs
-  from the original only by `-1`. The corrected copy of `arith.a` is a
-  second boot of its own, once the first one works (step 8, optional); the
-  corrected mode is the plan's step F5 (`KERNEL_BUILD.md`, step 7).
+  (`MUTOS_MODE=original` since step F5, which made the corrected mode the
+  default; `MUTOS_MODE` unset before it) with the tree's own `arith.a`, so
+  the kernel differs from the original only by `-1`. The corrected copy of
+  `arith.a` is a second boot of its own, once the first one works (step 8,
+  optional); the corrected mode with `-1` is
+  [`KERNEL_BUILD_CORRECTED.md`](KERNEL_BUILD_CORRECTED.md), step 9.
 
 ## What it needs
 
@@ -52,14 +54,17 @@ below checks that the kernel's code has no other form.
 cd ~/mutos1700_c_cross_compiler
 make all
 make test                # exit status 0
-unset MUTOS_MODE MUTOS_RULELOG
+unset MUTOS_RULELOG
+export MUTOS_MODE=original
 M=~/mutos1700_c_cross_compiler/mutos_root/bin
 ```
 
 `make test` also builds four of the kernel's sources with `-1` through
 its makefile and checks `scripts/v30report.py` on the log
-(`tests/rules/check_v30report.py`). `unset` leaves the original mode, no
-rule log; `$M` holds for this terminal only.
+(`tests/rules/check_v30report.py`). `MUTOS_MODE=original` is the original
+mode - since step F5 (2026-12-03) the default is the corrected mode; before
+it this guide said `unset MUTOS_MODE` here, which then meant the same -, no
+rule log; `MUTOS_MODE` and `$M` hold for this terminal only.
 
 ## Step 2: a working copy
 

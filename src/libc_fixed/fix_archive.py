@@ -123,7 +123,11 @@ def fix(data, log=print):
         os.makedirs(os.path.join(root, 'tmp'))
         os.makedirs(os.path.join(root, 'bin'))
         os.symlink(MUTOS_AR, os.path.join(root, 'bin', 'ar'))
-        env = dict(os.environ, MUTOS_ROOT=root)
+        # as in the original mode, whatever the default (docs/TOOLCHAIN_PLAN.md,
+        # step F5): the sources are written for the original as - which
+        # assembles orig/ to libc.a's members byte for byte - and the copy
+        # is what that as makes of fixed/, on the hardware too
+        env = dict(os.environ, MUTOS_ROOT=root, MUTOS_MODE='original')
         ar = os.path.join(work, 'out.a')
         with open(ar, 'wb') as f:
             f.write(data)

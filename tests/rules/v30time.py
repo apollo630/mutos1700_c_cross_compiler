@@ -183,7 +183,10 @@ def units():
              pre=['mov\tcx,*3.'], reset=RESET_AX, cl=3),
         Unit('sali15', 'clock', ['sal\tax,*15.'], repeat(lambda v: v << 15), reset=RESET_AX),
         Unit('sali3', 'clock', ['sal\tax,*3.'], repeat(lambda v: v << 3), reset=RESET_AX),
-        Unit('aam', 'clock', ['aam'], repeat(aam), reset=RESET_AX),
+        # aam as its two bytes D4 0A, which the kit had when it ran: the
+        # original as - the port since step AS, in the original mode in
+        # which the kit is assembled - writes D6 0A for the word (AS-04)
+        Unit('aam', 'clock', ['.byte\t/d4,/0a'], repeat(aam), reset=RESET_AX),
         Unit('mul', 'clock', ['mov\tax,bx', 'mul\tcx'], lambda x, m, k: u16(x * 10),
              pre=['mov\tcx,*10.']),
     ]

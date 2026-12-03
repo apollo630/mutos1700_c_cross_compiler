@@ -125,7 +125,10 @@ def expect_lines(o, opts=''):
 
 
 def run(root, tool, args, cwd, stdin=b'', env=None):
-    e = dict(os.environ, MUTOS_ROOT=root)
+    # cc, as and ld in the original mode, whatever the default
+    # (docs/TOOLCHAIN_PLAN.md, step F5): the program they make is checked
+    # against libc.a, the original's library
+    e = dict(os.environ, MUTOS_ROOT=root, MUTOS_MODE='original')
     e.update(env or {})
     p = subprocess.run([os.path.join(root, 'bin', tool)] + args, cwd=cwd, input=stdin,
                        capture_output=True, env=e, timeout=120)

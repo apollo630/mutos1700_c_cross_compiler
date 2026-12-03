@@ -230,8 +230,9 @@ def build_run(work, src, flag):
     a message."""
     with open(os.path.join(work, 'p.c'), 'w') as f:
         f.write(src)
-    env = dict(os.environ, MUTOS_ROOT=MUTOS_ROOT)
-    env.pop('MUTOS_MODE', None)
+    # cc without -F: the original mode, whatever the default
+    # (docs/TOOLCHAIN_PLAN.md, step F5)
+    env = dict(os.environ, MUTOS_ROOT=MUTOS_ROOT, MUTOS_MODE='original')
     env.pop('MUTOS_RULELOG', None)
     out = os.path.join(work, 'p')
     if os.path.exists(out):

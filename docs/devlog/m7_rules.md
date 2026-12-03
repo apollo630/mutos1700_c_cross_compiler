@@ -1814,18 +1814,6 @@ and `check_corrected.py` learned a case that is met without a difference (a
 sixth element) - and to accept, with `--realbin`, a trigger whose original
 crashes where the port refuses.
 
-### AS-10 and AS-06: one value
-
-Both are the same line of `mkmodrm()`: the displacement 0 of `(bp)` written into
-`LASTVAL`, the last value made. The rule gives rule 117 a value of its own for
-`(bp)` alone, made from the pool as rule 129 makes one, so `mkmodrm()` itself is
-untouched. Logging cannot be exact at the hook: whether the stale slot is made
-again depends on how many values the rest of the statement makes. So the rule
-logs every `(bp)` without a displacement (`null=1` before the first value, AS-06),
-and `check_corrected.py` learned a case that is met without a difference (a
-sixth element) - and to accept, with `--realbin`, a trigger whose original
-crashes where the port refuses.
-
 ### AS-11: three actions, one hook
 
 The `EA` is written in three actions (rules 69, 70, 71), and a rule has one hook.
@@ -1960,3 +1948,137 @@ and `-F` -, which caught a correction that would have refused the kernel; it
 stays in `check_corrected.py`, with the three ways a correction may change the
 tree's assemblies listed: L-05's constants, the probe of AS-03, and no object
 after an error.
+
+The owner confirmed the three findings on 2026-12-03, after the patches were
+pushed (`6cf3bce`): 126 for AS-13, `*n` alone for AS-18, and AS-12's message
+naming `jmpi off,#seg`. Nothing changed with the confirmation.
+
+## Step F5: the corrected mode the default (2026-12-03)
+
+Decision 13 said one change; the change itself is one line of
+`src/h/mutos_mode.h`. The work was everything that line would have turned
+over.
+
+### The checks first
+
+Every check against the goldens and the emulated originals had run the
+tools "without a switch", which meant the original mode. After the change
+the same run means the corrected mode, and each such check would compare
+the corrected output with the original's - failing where a correction
+applies, and, worse, passing where none of its inputs happens to meet one,
+so that a later change reaching the original mode would no longer be seen.
+So the order was: first every check names its mode, with no change of
+behaviour; then the line.
+
+Reading the scripts for `env.pop('MUTOS_MODE')` and missing `env=` finds
+most of them, not all: a script that inherits the environment shows
+nothing. The way that finds all of them is a build of the tools whose
+default logs: `mutos_mode_env()`, when `MUTOS_MODE` is unset, appended the
+command line, its directory and the first ancestor that is a script to a
+file (`/proc/<pid>/cmdline` and `/proc/<pid>/stat`, up the parent chain),
+then went on with the old default. `make all` with it found the first one
+at once - `src/libc_fixed/fix_archive.py`, which assembles the
+reconstructed members of `libc.a`; in the corrected mode `as` would not
+change them, but the sources are written for the original `as` and the
+copy is what that `as` makes, so the build names the original mode too.
+`make test` with it listed the rest of the test suite, a first, partial
+`make check-realbin` the comparisons of `c0` and `c1`; the scripts that
+run the other ported tools against their originals were read and pinned
+the same way and then audited (below). Every runner of a port now puts
+`MUTOS_MODE=original` into the port's environment - `ascmp.py`'s and
+`ldcmp.py`'s `run_port()` among them, so that `check_corrected.py`'s
+`--realbin` no longer needs to take `MUTOS_MODE` out of `os.environ` around
+them; the shell scripts of the goldens export it.
+
+`MUTOS_MODE=original` in the environment rather than `-H` on the command
+line: it reaches every pass, also those a makefile starts (`check_corpus.py`,
+`check_editors.py`, the kernel's makefile in `check_v30report.py`), and a
+switch on a command line still wins, so the scripts that run `-F` runs
+beside their original ones did not need to change those.
+
+### The checks of the modes
+
+Three checks test the modes themselves, and there the run without a switch
+had been the original's reference. Each now runs the original mode by name
+(`MUTOS_MODE=original`) as its reference, and the run with neither switch
+nor variable once more, compared with the run of the default mode -
+`tests/rules/modes.py` names it, so a default that changes without that
+file fails them: `check_corrected.py`'s triggers of `c1`, `ld` and `as`
+(five runs each instead of four), `check_root.py`'s `-lc` (lib/libc.a in
+the original mode, lib/fixed/libc.a by LIBC-F in the corrected mode and,
+now, without a switch). `check_accounting.py` keeps five configurations:
+its base is the original mode by name, `-1` became `-H -1`, so that the
+original mode with `-1` stays covered once `-1` alone means the corrected
+mode, and with `-H -1` nothing but a V30 rule may be applied. With
+`modes.DEFAULT` set to the corrected mode while the tools still had the
+original default, `check_corrected.py` and `check_root.py` failed as they
+must.
+
+With that, the audit build's log after `make test` held the runs of these
+three checks and nothing else: 234 of `check_corrected.py` (49 triggers of
+`c1` through `cc`, `c0` and `c1`; 13 of `ld`; 74 of `as`), one of
+`check_root.py`, and 23 of the new `check_kernel_mode.py`.
+
+### The line
+
+`MUTOS_MODE_DEFAULT` from `MUTOS_ORIGINAL` to `MUTOS_CORRECTED`, and
+`modes.DEFAULT` with it. `make test` passed at the first run. That it
+passed proves less than it seems - it would have passed with every check
+still on the default where no correction happens to apply -, which is why
+the audit came first.
+
+`-1` without a switch now builds corrected 80186/V30 code, the combination
+the owner's V30 kernel will be built in. `check_v30.py` had run in the
+default mode, i.e. the original one; it takes `--mode` now, runs in the
+original mode as before, and `make test` runs it a second time with
+`--mode corrected` and 60 programs of each kind (`make check-realbin` its
+triggers linked and run). At 60 programs of each kind the two modes give
+the same summary but for the programs of shifts, whose code is 72 bytes
+longer in the corrected mode (both with and without `-1`): corrections
+the generator's programs meet.
+
+Two checks had been broken since the port of `as` (step AS), both because
+they ran the original mode and wrote a word the original `as` gets wrong,
+and neither is in `make test`: `rtcheck.py`'s harness wrote `hlt`, which
+the original `as` does not know (AS-05) - a data word naming an undefined
+symbol `hlt`, so the link failed -, and `v30time.py`'s unit `aam`, for
+which the original writes D6 0A (AS-04), so its loop decoded without its
+jump. Both now write the bytes (`.byte /f4`, as the kernel's `mch.s` does,
+and `.byte /d4,/0a`, the bytes the kit had when it ran on the A7100); the
+audit's runs of them found them.
+
+### The kernel
+
+From what the repository holds: of its thirteen kernel sources only
+`amx.c` applies a rule in the corrected mode, C1-03 twice, with and
+without `-1`; no assembler source of the kernel assembles differently
+(`check_corrected.py`'s tree check); the kernel's link has no error and no
+64K text, so LD-06, LD-08 and LD-09 do not arise, and it names `arith.a` by
+its path, so LIBC-F does not either. The 7100 configuration compiles
+`amx.c` but does not link it. So the corrected kernel differs from the
+original by the corrected `arith.a` alone - put in place by hand -, text
+50,560 bytes instead of 50,496, as step 8 of `KERNEL_BUILD_V30.md` linked
+it on 2026-11-21. The owner's tree has 45 C sources more; they decide the
+rest.
+
+"Its differences accounted for" needed a tool: `scripts/kcmp.py -t` said
+which objects differ, `rulelog_summary.py` which rules applied where, and
+a person had to join the two. `kcmp.py -t -l LOG` joins them: an object
+that differs is accounted for by an `applied` entry of `c1` or `c2` whose
+`src=` is its source (by the name, the name of the makefile's reference
+in `kcmp.py`'s table - `cons_M7100.o`'s is the console driver of the
+`NOBIOS` type it is compiled from -, or the name up to the configuration
+suffix: `intr_AC.o` from `intr.c`);
+the kernel by its objects and by `conf/arith.a` when that is the corrected
+copy the repository builds. `as` and `ld` write no source into the log, so
+an object that differed by one of their rules alone would stay
+unaccounted, for a person to read; nothing in the kernel is expected to.
+`tests/rules/check_kernel_mode.py` builds `main.c`, `sys.c`, `tty.c`,
+`v30ide.c`, the AMX driver and `mch` through the kernel's makefile in
+`check_editors.py`'s scratch tree in each mode - amx.c with its headers
+beside it, as it includes them -, and checks the default's build, the
+accounting (`amx.o`, C1-03 2; with the original build's log not
+accounted), and the kernel's row with each `arith.a`. The guide for the
+owner's tree is `docs/KERNEL_BUILD_CORRECTED.md`; the original kernel now
+needs `MUTOS_MODE=original` (`KERNEL_BUILD.md`, step 5, and the V30 guide's
+step 1).

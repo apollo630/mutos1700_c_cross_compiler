@@ -13,7 +13,7 @@ them in [`docs/DEVLOG.md`](docs/DEVLOG.md).
 
 Last updated: 2026-12-03.
 
-## At a glance (2026-12-02)
+## At a glance (2026-12-03)
 
 Where each milestone and stage stands; the sections below hold the evidence and
 the dates of each check.
@@ -26,8 +26,8 @@ the dates of each check.
 | 4 - `mutos_cc`, `mutos_c0`, `mutos_c1` | ports of the originals (2026-10-24, 2026-10-18, 2026-10-13) | Milestone 4 |
 | 5 - `mutos_c2` and 80186/V30 code | `c2` a port of the original (2026-10-25); the three rules of `-1` done (V1 to V3, 2026-11-14 and 2026-11-15); the kit's run on the owner's A7100 (NEC V30) and the timing kit's (V4, V4b, 2026-11-21): every value as predicted; the kit's timing programs set for the V30's 15 MHz (2026-11-28); the kernel built with `-1` booted and worked on the A7100, the kit of 2026-11-28 ran under it with every value as predicted (V4, 2026-11-28). **Done**; the optional boot with the corrected `arith.a` not run (the owner's decision) | Milestone 5; "Step V1" to "Step V4b"; "The kernel with `-1`" |
 | 6 - `make`, `ar`, `ranlib`, `nm`, `size`, `strip`, `tsort`, `lorder`, `ed`, `em` | ports of the originals (steps 6 to 9, 2026-10-26 and 2026-11-02; `lorder` the original script) | Milestone 6 |
-| The MUTOS kernel | built with its unchanged makefile through the cross toolchain: the original kernel byte for byte (2026-11-07); with `-1` for the NEC V30: its text 2.7% smaller, booted and run on the owner's A7100 (2026-11-28) | "The MUTOS kernel, built with the cross toolchain"; "The kernel with `-1`" |
-| The corrected mode (stage F) | F0 to F3b done (2026-11-08 to 2026-11-11; F3b's check on the hardware passed 2026-11-14). **F4 done 2026-12-02** (the owner's choice of 2026-11-30: the bugs of `c1` that make wrong code without a message, then valid C that `c1` refuses): C1-14, C1-16 (found with it), C1-15 and C1-05 done (2026-11-30) - group A complete; of group B, C1-09's documented form (an unsigned converted to floating) and C1-07 done (2026-11-30), C1-09's other forms - a shortage of registers - done 2026-12-01 (the tree compiled again with a higher register where the original would print one outside `regname[]`), and three bugs found with them corrected: C1-17, C1-19, C1-20 (wrong code without a message); C1-18 found, listed. With C1-11's triggers four more bugs found, all wrong code without a message: all four corrected (a field's `+=`, `-=`, `++`, `--` carrying into the bits above it; a field assignment's value popped into the address's register; a field's `&=` clearing the word; `y = (*p += 1)` never loading `p`); C1-11 done (a field's `*=` .. `>>=`, the address pinned in SI or DI where it has a side effect); C1-12 with C1-13 (relations of two constants folded), C1-04 (an assignment pushed as a floating argument keeps its value) and C1-08 (`xzero` restored after `longrel()`) done 2026-12-02 - group B complete. **AS done 2026-12-02**: `as` ported from its binary (decided 2026-12-01), `mutos_as`'s 80186/V30 features, `-F`/`-H` and L-05 kept. **F4b chosen the same day, done 2026-12-03**: `-1` reduced to the 80186/V30 words and forms, its shift counts 0 to 31 and known in pass 1; the bugs of `as` corrected in the corrected mode but AS-01 and AS-02 - AS-03 to AS-18, each a rule with its triggers (AS-06 with AS-10), AS-17 by leaving no object after an error; measured on the way: AS-13's limit is 126 characters, AS-18 checks `*n` alone (`#n` in a byte form is the compiler's conversion to a char, in the kernel's `amx.c`, `dlock.c`, `slp.c`), and the far jump with its segment exists (`jmpi off,#seg`). Next: F5 (the corrected mode becomes the default) | "The corrected mode and `-1`"; "Step F4"; "Step AS"; "Step F4b" |
+| The MUTOS kernel | built with its unchanged makefile through the cross toolchain: the original kernel byte for byte (2026-11-07; since step F5 with `MUTOS_MODE=original`); with `-1` for the NEC V30: its text 2.7% smaller, booted and run on the owner's A7100 (2026-11-28); in the corrected mode (F5): the guide and its checks, the boot open | "The MUTOS kernel, built with the cross toolchain"; "The kernel with `-1`" |
+| The corrected mode (stage F) | F0 to F3b done (2026-11-08 to 2026-11-11; F3b's check on the hardware passed 2026-11-14). **F4 done 2026-12-02** (the owner's choice of 2026-11-30: the bugs of `c1` that make wrong code without a message, then valid C that `c1` refuses): C1-14, C1-16 (found with it), C1-15 and C1-05 done (2026-11-30) - group A complete; of group B, C1-09's documented form (an unsigned converted to floating) and C1-07 done (2026-11-30), C1-09's other forms - a shortage of registers - done 2026-12-01 (the tree compiled again with a higher register where the original would print one outside `regname[]`), and three bugs found with them corrected: C1-17, C1-19, C1-20 (wrong code without a message); C1-18 found, listed. With C1-11's triggers four more bugs found, all wrong code without a message: all four corrected (a field's `+=`, `-=`, `++`, `--` carrying into the bits above it; a field assignment's value popped into the address's register; a field's `&=` clearing the word; `y = (*p += 1)` never loading `p`); C1-11 done (a field's `*=` .. `>>=`, the address pinned in SI or DI where it has a side effect); C1-12 with C1-13 (relations of two constants folded), C1-04 (an assignment pushed as a floating argument keeps its value) and C1-08 (`xzero` restored after `longrel()`) done 2026-12-02 - group B complete. **AS done 2026-12-02**: `as` ported from its binary (decided 2026-12-01), `mutos_as`'s 80186/V30 features, `-F`/`-H` and L-05 kept. **F4b chosen the same day, done 2026-12-03**: `-1` reduced to the 80186/V30 words and forms, its shift counts 0 to 31 and known in pass 1; the bugs of `as` corrected in the corrected mode but AS-01 and AS-02 - AS-03 to AS-18, each a rule with its triggers (AS-06 with AS-10), AS-17 by leaving no object after an error; measured on the way: AS-13's limit is 126 characters, AS-18 checks `*n` alone (`#n` in a byte form is the compiler's conversion to a char, in the kernel's `amx.c`, `dlock.c`, `slp.c`), and the far jump with its segment exists (`jmpi off,#seg`) - the three confirmed by the owner on 2026-12-03. **F5 done 2026-12-03**: the corrected mode is the default of `cc`, `as` and `ld` (`-H` or `MUTOS_MODE=original` the original's behaviour); every check against the goldens and the originals runs in the original mode itself, the checks of the modes test the default; `check_v30.py` in the corrected mode too; the kernel's sources through its makefile in each mode, `kcmp.py -t -l` accounting for each difference (`check_kernel_mode.py`). Open: the corrected kernel booted on the A7100 (`docs/KERNEL_BUILD_CORRECTED.md`) | "The corrected mode and `-1`"; "Step F4"; "Step AS"; "Step F4b"; "Step F5" |
 | Afterwards | `make install` and the manual pages | `docs/TOOLCHAIN_PLAN.md`, sections 3 and 7.5 |
 
 ---
@@ -285,7 +285,8 @@ behaviour, the deltas and what the port refuses: `src/mutos_ld/README.md`; how i
 went: `docs/devlog/originals_and_ports.md`, "The port of `ld`". Since 2026-11-08 it
 takes `-F` and `-H`; in the corrected mode it corrects LD-06, LD-08 and LD-09 ("Step
 F2", 2026-11-09) and `-lX` takes the corrected copy of `libc.a` (LIBC-F, "Step F3b");
-without a switch it is the original still.
+since step F5 (2026-12-03) the corrected mode is its default, and with `-H` or
+`MUTOS_MODE=original` it is the original still.
 
 ### The port (verified 2026-10-22)
 
@@ -877,7 +878,8 @@ hand-written `mutos_c0`/`mutos_c1` before them are in
 `mutos_cc` takes `-F`, `-H` and `-1` and passes them on, and `mutos_c1` holds rules: the
 corrections C1-01, C1-02, C1-03, C1-06 ("Step F1") and L-01, L-03, L-04, L-05, L-11 ("Step
 F3b", part 2) in the corrected mode, V30-SHIFT and V30-IMUL under `-1` ("Step V2", "Step V3");
-without a switch every output is the original's ("The corrected mode and `-1`" below).
+since step F5 (2026-12-03) the corrected mode is the default, and with `-H` or
+`MUTOS_MODE=original` every output is the original's ("The corrected mode and `-1`" below).
 
 ### `mutos_cc` is the port of the real `cc` (verified 2026-10-24)
 
@@ -1386,10 +1388,12 @@ The order of [`docs/TOOLCHAIN_PLAN.md`](docs/TOOLCHAIN_PLAN.md), section 3 (deci
    **F4b done 2026-12-03** ("Step F4b" below): `-1` reduced to the 80186/V30's words
    and forms, its shift counts 0 to 31 and known in pass 1; the original `as`'s bugs
    AS-03 to AS-18 corrected in the corrected mode (AS-06 with AS-10), each a rule with
-   its triggers, every source of the tree assembling with `-F` as without. **Next by
-   the plan** (section 7.5): F5, the change of default (the corrected mode what `cc`,
-   `as` and `ld` do without a switch, the kernel built in it and booted). Then `make
-   install` and the manual pages.
+   its triggers, every source of the tree assembling with `-F` as without. **F5 done
+   2026-12-03** ("Step F5" below): the corrected mode is what `cc`, `as` and `ld` do
+   without a switch; every check against the goldens and the originals runs in the
+   original mode itself; the kernel in the corrected mode has its guide
+   (`docs/KERNEL_BUILD_CORRECTED.md`). **Next**: that kernel booted on the owner's
+   A7100, then `make install` and the manual pages.
 
 With steps 0 to 9 done, the MUTOS kernel was built with the cross toolchain on
 2026-11-07 - its original makefile unchanged, all 61 objects the real-hardware goldens,
@@ -1934,7 +1938,9 @@ refused.**
 ## The corrected mode and `-1` (`docs/TOOLCHAIN_PLAN.md`, section 7)
 
 Decided by the project owner on 2026-11-08: the bugs of the originals are corrected
-in a corrected mode that becomes the default at the end (decision 13), and `c1`/`c2`
+in a corrected mode that becomes the default at the end (decision 13; done with step
+F5, 2026-12-03 - the step records before it say "without a switch" for the original
+mode, then the default), and `c1`/`c2`
 write 80186/V30 code behind `-1` (decision 15), each change a rule of its own, listed
 in [`docs/RULES.md`](docs/RULES.md).
 
@@ -3769,6 +3775,10 @@ switch. In the plan's order, (a) the wrong output without a message:
   Triggers: `jmpi 5` (the `nop` after it at byte 7), `calli _f`; as the original:
   `jmpi /20,#/fffb`, `calli _f,*0`.
 
+**Confirmed by the owner, 2026-12-03**: the three points where the measurement
+changed the plan's wording - AS-13's limit of 126 characters, AS-18 for `*n` alone,
+and AS-12's error naming the original's `jmpi off,#seg`.
+
 **Not corrected**, as decided: AS-01 (the manual pages will describe the binary's
 options) and AS-02 (a name alone is a statement).
 
@@ -3786,6 +3796,85 @@ options) and AS-02 (a name alone is a statement).
   mix` and `--gen mix --mutate 0.5`: no serious difference. The accounting (`make
   test`): every difference of the corrected mode in the compiler's output accounted
   for - none of `as`'s rules is applied there.
+
+### Step F5: the corrected mode the default (done 2026-12-03, but the kernel's boot; verified 2026-12-03)
+
+Decision 13's change (`docs/TOOLCHAIN_PLAN.md`, step F5), as a series of patches:
+the checks first, then the one line, then the kernel.
+
+**1. Every check names its mode** (no change of behaviour). Each check that compares
+the tools with the goldens or with the emulated originals runs them in the original
+mode itself: `MUTOS_MODE=original` in the environment it gives them (a switch on a
+command line still wins), whatever the default - the shell scripts of the goldens,
+`check_driver.py`, `check_corpus.py`, `check_editors.py`, `check_tools.py`,
+`check_root.py`, `check_v30.py`, `check_v30report.py`, `check_x86sim_v30.py`,
+`fuzz_c.py` without `--mode`, the runners of the ports in `tests/realbin/` (`c0cmp`,
+`c1trees`, `c1fuzz`, `c2fuzz`'s generator, `cccmp`, `ascmp`, `ldcmp`, `utilcmp`),
+`check_rflag.py`, the runtime checks and kits (`rtcheck`, `linkcheck`, `foldcheck`,
+`hwkit`, `v30kit`), and `src/libc_fixed/`'s build (`fix_archive.py`, `objsrc.py`,
+`check_copy.py`: the reconstructed sources are written for the original `as`). Found
+with a build of the tools whose default logged every run without a switch or
+`MUTOS_MODE` (command line, directory, calling script) and `make all`, `make test` and
+the parts of `make check-realbin` that run a ported `c0`, `c1`, `cc`, `as` or `ld`. The
+checks of the modes run the original mode by name as their reference and compare the
+run with neither switch nor variable with the default mode's, which
+`tests/rules/modes.py` names: `check_corrected.py`'s triggers of `c1`, `ld` and `as`
+(five runs each), `check_root.py`'s `-lc`. `check_accounting.py`'s base is the original
+mode by name, its `-1` configuration `-H -1` (with it only V30 rules may apply).
+Two checks outside `make test` had been broken since the port of `as` (step AS), both
+writing a word the original `as` gets wrong in the original mode: `rtcheck.py`'s
+harness `hlt` (AS-05: a data word naming an undefined `hlt`, the link failed) and
+`v30time.py`'s unit `aam` (AS-04: D6 0A, its loop decoded without the jump). Both
+write the bytes now (`.byte /f4` as the kernel's `mch.s`; `.byte /d4,/0a`, what the
+kit had on the A7100).
+
+**2. The default** (`src/h/mutos_mode.h`: `MUTOS_MODE_DEFAULT` is `MUTOS_CORRECTED`;
+`tests/rules/modes.py`). Without `-F`, `-H` and `MUTOS_MODE`, `cc` (with `c0`, `c1` and
+`as` through it), `as` and `ld` are in the corrected mode: `c1` corrects what
+`docs/RULES.md` lists, `as` too (AS-17: no object after an error), `ld` takes
+`lib/fixed/libc.a` for `-lc` (LIBC-F). `-1` without `-H` builds corrected 80186/V30
+code; `check_v30.py` has `--mode` and runs in `make test` in the corrected mode too (60
+programs of each kind; `make check-realbin`: its triggers linked and run).
+
+**3. The kernel.** From the repository's sources the corrected kernel differs from the
+original by the corrected `arith.a` alone: of the 13 kernel C sources only `amx.c`
+applies a rule (C1-03, twice, with and without `-1`), and the 7100 configuration does
+not link `amx.o`; no kernel assembler source changes (`check_corrected.py`'s tree
+check); the kernel's link meets none of `ld`'s corrections and names `arith.a` by path
+(no LIBC-F). With the copy put in place by hand the text is 50,560 bytes instead of
+50,496. New: `scripts/kcmp.py -t CONF REFCONF -l LOG` - every object that differs
+accounted for by an `applied` entry of `c1` or `c2` for its source, the kernel by its
+objects and by `conf/arith.a` when that is the corrected copy; exit status 0 only then.
+`tests/rules/check_kernel_mode.py` (in `make test`): `main.c`, `sys.c`, `tty.c`,
+`v30ide.c`, the AMX driver and `mch` through the kernel's makefile with
+`MUTOS_MODE=original`, `=corrected` and unset - unset the default's build byte for
+byte; `kcmp.py -t -l`: `amx.o` accounted for by C1-03 2, the rest the same, with the
+original build's log not accounted for; the kernel's row with each `arith.a`. The
+guide for the owner's tree: [`docs/KERNEL_BUILD_CORRECTED.md`](docs/KERNEL_BUILD_CORRECTED.md)
+(build with the rule log, `kcmp.py -t -l` against the reference build, test medium,
+boot; optionally the same with `-1`). The original kernel is built with
+`MUTOS_MODE=original` since (`docs/KERNEL_BUILD.md`, step 5; `KERNEL_BUILD_V30.md`,
+step 1). **Open: the corrected kernel booted on the A7100** - the owner's.
+
+- **Verified** (2026-12-03), the five patches `stepF5_01` to `stepF5_05` against
+  `6cf3bce`, each on its predecessor on a fresh clone: `make` without a warning,
+  `scripts/check_rules.py`, `make check-docs` (the new files staged); `make test` exit 0
+  after 02 (the original default), after 03 (the corrected default: `aam` without a
+  switch D4 0A) and after 05 (with `check_kernel_mode.py`: 37 checks). The audit build
+  (the default logging every run without a mode) after 03: `make all` nothing, `make
+  test` only `check_corrected.py`'s 234 runs without a switch, `check_root.py`'s one and
+  `check_kernel_mode.py`'s 23 - the runs that test the default. On the end state, the
+  parts of `make check-realbin` that run a ported tool, with small counts: `c1trees.py`
+  depth 4 (131/132, one refused on purpose), `c1fuzz.py`, `c0cmp.py goldens`, `c0fuzz.py`,
+  `ldcmp.py goldens` 1572/1572 and `cases` (both modes), `ldfuzz.py` (both modes),
+  `check_rflag.py`, `cctrace.py goldens`, `cccmp.py` cases/run/programs/goldens,
+  `ccfuzz.py`, `c2fuzz.py` (both generators), `ascmp.py goldens` and `cases` as pinned,
+  `asfuzz.py` (cc, mix), `astables.py --check-c`/`--check-v30`, `utilcmp.py`,
+  `ranlibcmp.py`, `makecmp.py`, `check_root.py --realbin`, `check_corrected.py --realbin`,
+  `check_v30.py --realbin` in both modes, `v30kit.py --check`, `v30time.py --check`,
+  `rtcheck.py` (the four runs of `check-runtime`), `linkcheck.py`, `foldcheck.py`,
+  `hwkit.py`: all as before; `make fuzz` (500 programs against the real `c0` and `c1`):
+  499 correct, 1 as the real compiler.
 
 ## `mutos_as` opcode coverage
 
@@ -3990,8 +4079,8 @@ far.
    `mutos_ranlib` (Milestone 6, step 6), `mutos_make` (step 7) and `mutos_nm`, `mutos_size`,
    `mutos_strip`, `mutos_tsort`, `mutos_lorder` (step 8) and `mutos_ed`, `mutos_em` (step 9);
    what follows the owner ordered on 2026-11-08 (`docs/TOOLCHAIN_PLAN.md`, section 7):
-   stages F and V - F0 to F3b and V1 to V3 done, V4's kits run on the hardware, F4 and F5
-   next; see "Next up".
+   stages F and V - F0 to F5 (with AS and F4b) and V1 to V4 done, the corrected
+   kernel's boot open; see "Next up".
 5. ~~`mutos_cpp`'s documented simplifications~~ - **closed 2026-10-22**: the port of
    `cpp` does what the original does in each (a formal inside a string of a macro body,
    a macro with parameters named without `(` - CPP-11 -, a macro call across lines -

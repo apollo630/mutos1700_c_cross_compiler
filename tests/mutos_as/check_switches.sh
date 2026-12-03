@@ -42,6 +42,12 @@
 # Exit status 0 if everything holds.
 
 set -u
+
+# What is pinned here is the original's behaviour: as runs in the
+# original mode, whatever their default (src/h/mutos_mode.h; docs/TOOLCHAIN_PLAN.md,
+# step F5). A switch on a command line below still counts.
+MUTOS_MODE=original
+export MUTOS_MODE
 cd "$(dirname "$0")/v30_speculative"
 MUTOS_AS="${MUTOS_AS:-mutos_as}"
 tmp="$(mktemp -d)"

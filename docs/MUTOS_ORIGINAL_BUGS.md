@@ -7,11 +7,13 @@ This file collects every bug found in the original MUTOS 1700 binaries
 (`docs/TOOLCHAIN_PLAN.md`) - in one place, so that they can be corrected. The
 corrections are planned (decided 2026-11-08, `docs/TOOLCHAIN_PLAN.md`, section 7.3):
 a corrected mode, chosen by a switch while the corrections are made and the default
-once they are done, the original's behaviour still selectable; for the runtime bugs
-of `libc.a`, a corrected copy of the archive in the corrected mode, the original
-archive unchanged. Until a correction is made, the project's tools reproduce the original's
-behaviour wherever it can be reproduced, bugs included, and refuse where it cannot
-(see each entry).
+once they are done - since step F5, 2026-12-03 -, the original's behaviour still
+selectable (`-H`, `MUTOS_MODE=original`); for the runtime bugs of `libc.a`, a
+corrected copy of the archive in the corrected mode, the original archive unchanged.
+In the original mode, and for a bug not corrected, the project's tools reproduce the
+original's behaviour wherever it can be reproduced, bugs included, and refuse where it
+cannot (see each entry). The entries written before step F5 say "without a switch" for
+the original mode, then the default.
 `CLAUDE.md`'s Workflow Guideline 9 makes keeping this file current part of
 the change that finds a bug.
 
