@@ -168,6 +168,7 @@ assign(uint16_t sym, uint16_t val)
 		return;
 	}
 	if (sym != DOT) {
+		rule_as_08(val);	/* AS-08: name = sym, sym not defined yet */
 		WI(sym + S_TYPE, rw(val + V_TYPE));
 		WI(sym + S_VAL, rw(val + V_VAL));
 		return;
@@ -190,6 +191,19 @@ static int16_t
 ixreg(int16_t reg)
 {
 	return rb((uint16_t)(IXRM + REGNO(reg)));
+}
+
+/*
+ * EXTENSION (the rule AS-18, asrules/as_18.c): the immediate written as a
+ * byte by the actions of the forms that do - lo..hi the range of the form
+ * (rules 17, 21, 42, 44, 72). Without the rule it is emit_vbyte().
+ */
+static void
+imm8(int16_t lo, int16_t hi)
+{
+	if (rule_as_18(rw(IMMED), lo, hi))	/* AS-18: out of the form's range */
+		return;
+	emit_vbyte(rw(IMMED));
 }
 
 /* a new value from the pool */
@@ -216,6 +230,8 @@ action(int16_t rule, uint16_t pvt)
 	uint16_t p, f;
 	uint16_t args[1];
 
+	if (rule_as_11(rule, pvt))	/* AS-11: a branch to @m, @reg (asrules/) */
+		return 0;
 	switch (rule) {
 	case 2:
 	case 3:
@@ -273,7 +289,7 @@ action(int16_t rule, uint16_t pvt)
 		if (RI(WBIT))
 			emit_vword(rw(IMMED));
 		else
-			emit_vbyte(rw(IMMED));
+			imm8(-128, 255);	/* EXTENSION: emit_vbyte(), AS-18 */
 		break;
 	case 18:
 		emit_seg(0, 0, V(4), 0, REGNO(V(0)));
@@ -297,7 +313,7 @@ action(int16_t rule, uint16_t pvt)
 		if (RI(WBIT))
 			emit_vword(rw(IMMED));
 		else
-			emit_vbyte(rw(IMMED));
+			imm8(-128, 255);	/* EXTENSION: emit_vbyte(), AS-18 */
 		break;
 	case 22:
 		emit_seg(1, 0, 0, RI(pvt - 4), REGNO(V(0)));
@@ -382,7 +398,7 @@ action(int16_t rule, uint16_t pvt)
 		break;
 	case 38:
 		as_v30_word(V(0));		/* EXTENSION: -1's report */
-		emit_byte(OPC(V(0)));
+		emit_byte(rule_as_04(V(0)));	/* AS-04: aam's opcode (asrules/) */
 		if (OPX(V(0)) != 0)
 			emit_byte(OPX(V(0)));
 		break;
@@ -420,8 +436,8 @@ action(int16_t rule, uint16_t pvt)
 		emit_modrm(V(4), OPX(V(6)) & 7);
 		if (RI(WBIT) == 1)
 			emit_vword(rw(IMMED));
-		else
-			emit_vbyte(rw(IMMED));
+		else			/* EXTENSION: emit_vbyte(), AS-18 */
+			imm8(-128, RI(WBIT) == 3 ? 127 : 255);
 		break;
 	case 43:
 		w = wreg(V(6), RI(pvt - 4));
@@ -453,8 +469,8 @@ action(int16_t rule, uint16_t pvt)
 		}
 		if (RI(WBIT) == 1)
 			emit_vword(rw(IMMED));
-		else
-			emit_vbyte(rw(IMMED));
+		else			/* EXTENSION: emit_vbyte(), AS-18 */
+			imm8(-128, RI(WBIT) == 3 ? 127 : 255);
 		break;
 	case 45:
 		w = wreg(V(6), RI(pvt - 4));
@@ -565,6 +581,8 @@ action(int16_t rule, uint16_t pvt)
 		emit_vword(rw(IMMED));
 		break;
 	case 59:
+		if (rule_as_12())	/* AS-12: jmpi, calli without a segment */
+			break;
 		emit_byte(OPC(V(2)) == 1 ? 0x9a : 0xea);
 		emit_vword(V(0));
 		emit_byte(0);
@@ -647,7 +665,7 @@ action(int16_t rule, uint16_t pvt)
 			emit_byte(0xcc);
 		else {
 			emit_byte(0xcd);
-			emit_vbyte(rw(IMMED));
+			imm8(0, 255);	/* EXTENSION: emit_vbyte(), AS-18 */
 		}
 		break;
 	case 73:
@@ -796,7 +814,8 @@ action(int16_t rule, uint16_t pvt)
 		break;
 	case 117:
 		wb(IMMKIND, 0);
-		SETVAL(mkmodrm(rw(LASTVAL), RI(pvt)));
+		/* AS-10, AS-06: (bp)'s displacement in a value of its own (asrules/) */
+		SETVAL(mkmodrm(rule_as_10(RI(pvt)), RI(pvt)));
 		break;
 	case 118:
 		SETVAL(mkmodrm(rw(IMMED), RI(pvt)));

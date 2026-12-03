@@ -327,3 +327,19 @@ of `as` and the shape of `-1` on 2026-12-02, the table above.)
   programs, which `git add -A` had taken). The same evening the owner chose
   step F4b (the table above); AS-18 found while measuring for it. Next:
   F4b, then F5.
+- 2026-12-03, step F4b (patches 01 to 17, against `7de0c03`; `STATUS.md`,
+  "Step F4b"): `-1` without the eight spellings, its shift counts 0 to 31 and
+  known in pass 1 (`shift_rotate_imm_count_test.s` lost its count of 33);
+  AS-03 to AS-18 corrected in the corrected mode, a rule and a patch each
+  (AS-06 with AS-10), in the plan's order. `check_corrected.py` has
+  triggers of `as` now (original and corrected ends pinned, `--realbin`
+  against the emulated original) and assembles every `.s` of the tree with
+  `-H` and `-F`. Measured on the way and decided within the plan - for the
+  owner to confirm: AS-13's limit is the buffer's (more than 126 characters
+  is the error; a statement of 127 already makes the original drop the rest
+  of the file); AS-18 checks `*n` only, because `c1` writes `#n` in byte
+  forms as C's conversion to a char (the kernel's `amx.c`: `orb
+  *23.(bx),#16384.`; `dlock.c`, `slp.c`); the original has the far jump with
+  its segment (`jmpi off,#seg`, rule 58), so AS-12's error names it. AS-17's
+  correction (no object after an error) turned on the trigger check that a
+  corrected assembly ends as an assembly must. Next: F5.

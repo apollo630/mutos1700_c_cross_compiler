@@ -181,6 +181,7 @@ as_main(int16_t argc, uint16_t argv)
 	c_unlink(rw(TMPNAME));
 	as_report();				/* EXTENSION: -1's report (asrules/) */
 	if (RI(NERR) != 0) {
+		rule_as_17(out);	/* AS-17: no object after an error (asrules/) */
 		a[0] = in;
 		a[1] = rw(NERR);
 		c_fprintf(STDERR, 0x322c, a, 2);	/* "%s: %d errors.\n" */
@@ -884,7 +885,7 @@ pass2(uint16_t outname)
 					c_putw(si, cur);
 			}
 		} else if (c & 0x10) {		/* a byte */
-			as_v30_range(c, si, rtype);	/* EXTENSION: -1 */
+			as_byte_checked(c, si, rtype);	/* EXTENSION: -1, AS-18 */
 			INCW(curloc);
 			if (seg != 6)
 				PUTC(si, cur);
@@ -906,6 +907,7 @@ pass2(uint16_t outname)
 			base = rw(curloc) & ~1;
 		}
 	}
+	seg = rule_as_07(seg);		/* AS-07: padded after .bss (asrules/) */
 	if (rw(TSIZE) & 1) {
 		if (seg != 6)
 			PUTC(0, txt);
@@ -1042,9 +1044,13 @@ eval(uint16_t node, uint16_t pval, uint16_t ptype)
 		break;
 	case '/':
 	case '^':
-		if (rv == 0 || (lv == -0x8000 && rv == -1))
+		if (rv == 0 || (lv == -0x8000 && rv == -1)) {
+			/* AS-09: the division the 8086 traps on (asrules/) */
+			if (rule_as_09(op, rv, pval, ptype))
+				return -1;
 			astrap("a division by zero (or of -32768 by -1) in an "
 			    "expression: the original dies (AS-09)");
+		}
 		WI(pval, op == '/' ? lv / rv : lv % rv);
 		WI(ptype, 0);
 		break;

@@ -5,11 +5,14 @@
  * The original as has none of them: it reads pusha as a symbol, push *5
  * as an error. With -1 the port has
  *
- *   - seventeen words more (lookop(), as3.c, finds them after the table):
- *     pusha, popa, leave, insb, insw, outsb, outsw (no operands), bound
- *     (as lea), enter - the 80186's -, and mutos_as's spellings inb, outb
- *     (in and out of a byte), movsw, scas, scasb, repe, repne, bloss (blos);
- *     imul has a token of its own (IMUL) for its forms with a constant;
+ *   - nine words more (lookop(), as3.c, finds them after the table) - the
+ *     80186's: pusha, popa, leave, insb, insw, outsb, outsw (no operands),
+ *     bound (as lea), enter; imul has a token of its own (IMUL) for its
+ *     forms with a constant. (Until step F4b, 2026-12-02, eight spellings
+ *     of the re-implementation came with them - inb, outb, movsw, scas,
+ *     scasb, repe, repne, bloss -; the original has each of those
+ *     instructions under its own name, and nothing in the tree writes
+ *     them, so -1 has the 80186/V30's words alone);
  *   - the grammar's rules after 152 (the parser's tables v30tab.c, made by
  *     tests/realbin/astables.py --v30 and checked to take the original's
  *     steps on everything else), their actions here:
@@ -19,10 +22,16 @@
  *         enter n,m (each n, *n or #n)           C8 iw ib (an operand
  *                                                of its own, eop)
  *   - a shift or rotate by a constant other than 1 (rules 50 and 52, which
- *     refuse it without -1): C0, C1 /x ib;
+ *     refuse it without -1): C0, C1 /x ib - the count an absolute value
+ *     known in pass 1 (else "Value error", as without -1: the length of
+ *     the instruction is decided there) and 0 to 31, the counts with which
+ *     the 80186, which masks the count to five bits, and the V30, which
+ *     does not, give the same result (step F4b, decided 2026-12-02; c1
+ *     writes 3 to 15) - another count is an error;
  *   - a byte constant *n of push and imul must be -128 to 127 (the 80186
  *     extends it; decided 2026-11-14): an error, checked in pass 1 for a
- *     number and in pass 2 for a value known only then (as_v30_range());
+ *     number and in pass 2 for a value known only then (as_byte_check(),
+ *     asrules/, which the rule AS-18 uses too);
  *   - the report (decision 16): one line on stderr at the end, the 80186/
  *     V30 instructions written outside .bss, by kind.
  *
@@ -31,6 +40,7 @@
  */
 #include "v30.h"
 #include "../as.h"
+#include "../asrules/asrules.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -55,21 +65,12 @@ static const struct {
 	{ "outsw", 282, 0x6f, 0 },
 	{ "popa", 282, 0x61, 0 },
 	{ "pusha", 282, 0x60, 0 },
-	/* mutos_as's spellings of the 8086's */
-	{ "bloss", 258, 0x77, 0 },
-	{ "inb", 261, 1, 0 },
-	{ "movsw", 282, 0xa5, 0 },
-	{ "outb", 274, 1, 0 },
-	{ "repe", 282, 0xf3, 0 },
-	{ "repne", 282, 0xf2, 0 },
-	{ "scas", 282, 0xaf, 0 },
-	{ "scasb", 282, 0xae, 0 },
 };
 #define	NWORDS	(sizeof(WORDS) / sizeof(WORDS[0]))
 
 static uint16_t entry[NWORDS];	/* their entries in the image */
 static uint16_t imul_entry;
-static uint16_t s_range, s_empty;
+static uint16_t s_range, s_shift, s_empty;
 
 static uint16_t
 ro_word(uint16_t name, int16_t tok, int16_t op, int16_t x)
@@ -106,6 +107,7 @@ as_v30_setup(void)
 		    WORDS[i].op, WORDS[i].x);
 	imul_entry = ro_word(ro_str("imul"), IMUL, 2, 5);
 	s_range = ro_str("Value out of range for a byte constant *n (-128 to 127)");
+	s_shift = ro_str("Value out of range for a shift count (0 to 31)");
 	s_empty = ro_str("");
 }
 
@@ -254,10 +256,21 @@ as_report(void)
 #define	V(o)	rw((uint16_t)(pvt - (o)))
 #define	REGNO(r) rb((uint16_t)(G_REGNO + (r)))
 
+/* the check of pass 2 (as_byte_check()): a byte constant out of range */
+static void
+range_error(int16_t v, int16_t lo, int16_t hi)
+{
+	(void)v;
+	(void)lo;
+	(void)hi;
+	error(s_range, s_empty);
+}
+
 /*
  * A byte constant *n of push or imul: emit_vbyte(), the number checked now,
- * a value known only in pass 2 flagged (0x40) for as_v30_range(). Returns
- * 0 if a number out of range was found (the error given).
+ * a value known only in pass 2 flagged for its check there
+ * (as_byte_check(), asrules/). Returns 0 if a number out of range was
+ * found (the error given).
  */
 static int
 emit_s8(uint16_t v)
@@ -274,25 +287,11 @@ emit_s8(uint16_t v)
 		return 1;
 	}
 	if ((t & 0xff) == 1 || (t & 0xff) == 3) {
-		/* emit_vbyte()'s record, flagged */
-		PUTC(t | 0x50, rw(TMPF));
-		c_putw(val, rw(TMPF));
-		lbyte(0);
-		INCW(LOC);
+		as_byte_check(v, range_error, -128, 127);
 		return 1;
 	}
 	emit_vbyte(v);		/* a relocatable value: its error */
 	return 1;
-}
-
-/* the flagged byte in pass 2 */
-void
-as_v30_range(int16_t c, int16_t v, int16_t rtype)
-{
-	if (!(c & 0x40) || !as_v30 || rtype != 0)
-		return;
-	if (v < -128 || v > 127)
-		error(s_range, s_empty);
 }
 
 /* push of a constant: rule 153 */
@@ -388,23 +387,34 @@ as_v30_action(int16_t rule, uint16_t pvt)
 }
 
 /*
- * Rules 50 and 52, a count other than 1: with -1 C0/C1 /x ib, the count's
- * low byte (mutos_as's form: any count). mrm is the memory operand (rule
- * 50), or 0 and reg the register (rule 52); w is in WBIT.
+ * Rules 50 and 52, a count other than 1: with -1 C0/C1 /x ib. mrm is the
+ * memory operand (rule 50), or 0 and reg the register (rule 52); w is in
+ * WBIT. The count must be an absolute value known in pass 1 - a symbol
+ * defined further down, an expression of one, a relocatable value: 0
+ * returned, the original's "Value error" as without -1 - and 0 to 31: any
+ * other is an error, the instruction written all the same (its length is
+ * that of the form) and not counted for the report, as push's and imul's
+ * byte constant out of range.
  */
 int
 as_v30_shift(uint16_t opc, uint16_t mrm, int16_t reg)
 {
 	int16_t x = RI(opc + 6);
+	uint16_t v = rw(IMMED);
+	int16_t n;
 
-	if (!as_v30)
+	if (!as_v30 || RI(v + V_TYPE) != 0)
 		return 0;
+	n = RI(v + V_VAL);
+	if (n < 0 || n > 31)
+		error(s_shift, s_empty);
 	emit_byte(RI(WBIT) ? 0xc1 : 0xc0);
 	if (mrm != 0)
 		emit_modrm(mrm, x);
 	else
 		emit_byte(REGNO(reg) | (x << 3) | 0xc0);
-	emit_vbyte(rw(IMMED));
-	counted(RI(WBIT) ? 0xc1 : 0xc0);
+	emit_vbyte(v);
+	if (n >= 0 && n <= 31)
+		counted(RI(WBIT) ? 0xc1 : 0xc0);
 	return 1;
 }

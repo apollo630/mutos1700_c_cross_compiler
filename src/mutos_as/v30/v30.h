@@ -17,8 +17,8 @@ extern	int	as_v30;
 /* with -1: the port's word table and messages put into the image */
 void		as_v30_setup(void);
 
-/* lookop() found nothing: with -1 a word of the 80186/V30 or one of
-   mutos_as's spellings, an entry of the port's table; else 0 */
+/* lookop() found nothing: with -1 a word of the 80186/V30, an entry of
+   the port's table; else 0 */
 uint16_t	as_lookop_ext(uint16_t name);
 
 /* lookop() found p: with -1, imul's entry of the port's table (a token of
@@ -36,17 +36,14 @@ int		as_v30_tables(const int16_t **exca, const int16_t **act,
 int		as_v30_action(int16_t rule, uint16_t pvt);
 
 /* rules 50 and 52 with a count other than 1: with -1, a shift by a
-   constant (mrm the memory operand, or reg the register when mrm is 0);
-   1 if written */
+   constant known in pass 1 (mrm the memory operand, or reg the register
+   when mrm is 0), a count outside 0..31 an error; 1 if written, 0 for the
+   original's "Value error" */
 int		as_v30_shift(uint16_t opc, uint16_t mrm, int16_t reg);
 
 /* rules 38 and 39 (a word without operands, lea's kind): with -1, a word
    of the 80186/V30 counted for the report */
 void		as_v30_word(uint16_t opc);
-
-/* pass 2, a byte of a value: one -1 wrote for a byte constant *n (a
-   record flagged 0x40) must be -128 to 127 */
-void		as_v30_range(int16_t c, int16_t v, int16_t rtype);
 
 /* the report of -1 (decision 16): one line on stderr, at the end */
 void		as_report(void);

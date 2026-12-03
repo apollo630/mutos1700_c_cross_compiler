@@ -27,13 +27,10 @@
 | memory destinations, word AND byte width (word register /
 | byte register / explicit -b mnemonic for a byte memory dest),
 | several addressing-mode shapes for the memory-destination case
-| (mod00/01/10, plus a symbol-forced mod=10), and one deliberately
-| out-of-range count to document that the ASSEMBLER does not (and
-| per this project's division of concerns should not) perform the
-| 80186's runtime "AND 01Fh" count masking itself - that masking
-| is a CPU EXECUTION-time behavior, not a static ENCODING rule;
-| the assembler's only job is to emit the literal ib byte the
-| source line asked for.
+| (mod00/01/10, plus a symbol-forced mod=10). Until step F4b
+| (2026-12-02) also one deliberately out-of-range count, emitted
+| as the literal ib byte; since then a count outside 0..31 is an
+| error of the assembler (see the end of the file).
 | ============================================================
 
 .text
@@ -95,14 +92,13 @@ _shift_test:
 	shl	_shifttable(bx),*10.
 	rorb	_shifttable(si),*4.
 
-	| ---- deliberately out-of-range count (>31): documents that
-	| the assembler emits the literal ib byte unmasked. The 80186
-	| would mask this to (33 AND 01Fh)=1 at EXECUTION time; the
-	| STATIC byte this assembler must emit is the literal value
-	| 33 (021h), not the pre-masked runtime-equivalent 1. If this
-	| ever disagrees with a real vendor assembler's behavior, that
-	| is exactly the kind of thing a golden reference would catch. ----
-	sal	ax,*33.
+	| ---- (until step F4b, 2026-12-02, here a deliberately out-of-
+	| range count, "sal ax,*33." - written then as the literal byte
+	| 021h. Since F4b a count of -1 must be 0 to 31, the counts with
+	| which the 80186, which masks the count to five bits at
+	| EXECUTION time, and the V30, which does not, give the same
+	| result; 32 and more are an error of the assembler, checked in
+	| ../check_switches.sh.) ----
 
 	ret
 

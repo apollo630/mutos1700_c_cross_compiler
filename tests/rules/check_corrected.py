@@ -36,6 +36,25 @@ right. Two parts:
     and then as long as its header says. With --realbin the emulated
     original ld runs each trigger too, and must end as mutos_ld does
     without a switch (tests/realbin/ldcmp.py's compare()).
+  * The triggers of as's corrections (since step F4b): sources assembled by
+    mutos_as without a switch, with -H, with -F and with
+    MUTOS_MODE=corrected. Without a switch and with -H the assembly must
+    end as the original's does, as pinned here (its exit status, the
+    object's bytes or no object, its messages), with -F and
+    MUTOS_MODE=corrected as pinned for the corrected mode; once AS-17 is
+    active, every corrected run must also end as an assembly must: exit
+    status 0 exactly when no error is reported, and an object left exactly
+    then. With --realbin the emulated original as assembles each trigger
+    too, and must end as mutos_as does without a switch
+    (tests/realbin/ascmp.py's compare()). Then every assembler source of
+    the tree (the tracked .s and .s.golden files), assembled with -H and
+    with -F, plain, with -gC and with -1: the same exit status, object and
+    messages, but where L-05 converts a floating constant on the copy's
+    runtime (the files of tests/mutos_as/float_coverage/ that are there for
+    it), in the probes of a bug the corrected mode corrects
+    (tests/mutos_as/float_open/fltsig.s: AS-03), and the object that an
+    assembly with errors leaves without a switch is not left with -F (AS-17)
+    - no correction of as may change what the tree assembles to otherwise.
   * A fuzz run: tests/mutos_cc/fuzz/fuzz_c.py --mode corrected on fixed
     seeds, once with arrays, once with longs and once with longs and two
     register variables (--regs, where c1 is short of registers: C1-09) -
@@ -43,11 +62,13 @@ right. Two parts:
     compute what C says unless it fails through a bug of the original the
     corrected mode does not correct yet (fuzz_c.py tallies those by bug).
 
-Every rule of docs/RULES.md that is active and corrects a bug of c1 or
-ld must have a trigger here, one at least that the correction changes.
+Every rule of docs/RULES.md that is active and corrects a bug of c1, ld or
+as must have a trigger here, one at least that the correction changes (as's
+L-05, a bug of libc.a's that as re-enacts, is checked with the copy's
+conversions: tests/libc_runtime/foldcheck.py, make check-libcatof).
 
 Usage:
-    check_corrected.py [--cc PATH] [--realbin] [--fuzz N]
+    check_corrected.py [--cc PATH] [--ld PATH] [--as PATH] [--realbin] [--fuzz N]
 
 Exit status 1 if anything differs. Python 3; --realbin needs unicorn.
 """
@@ -1371,6 +1392,651 @@ def ld_triggers(ld, realbin):
     return problems, lines
 
 
+# ---- as's corrections ------------------------------------------------------
+#
+# An assembly ends right when its exit status is 0 exactly if it reported no
+# error, and the object is left exactly then (AS-17: no object after an
+# error). Each trigger is a source assembled by mutos_as ("as -o x.o x.s")
+# without a switch, with -H, with -F and with MUTOS_MODE=corrected, and pins
+# how the original's assembly ends - (exit status, the object's bytes in hex
+# or None if none is left, the messages: stdout and stderr) - and how the
+# corrected mode's does. The rule log: a trigger the correction changes meets
+# the rule without a switch and applies it with -F; one it does not change
+# does neither - unless the case says so (a sixth element, True: the rule
+# is met where the original's output happens to come out right). With
+# --realbin the emulated original as assembles each trigger too, and must
+# end as mutos_as does without a switch (tests/realbin/ascmp.py's compare())
+# - or not finish, or depend on state the port does not model, where
+# mutos_as refuses.
+#
+# A rule of as named after a bug of libc.a (L-05) is checked where the
+# copy's conversions are: tests/libc_runtime/foldcheck.py and
+# tests/mutos_as/float_coverage/libcatof.py copy (make check-libcatof).
+
+AS = os.path.join(REPO, 'src', 'mutos_as', 'mutos_as')
+AS_ARGS = ['-o', 'x.o', 'x.s']
+
+
+def hx(text):
+    """Bytes from hex digits, blanks and newlines ignored."""
+    return bytes.fromhex(''.join(text.split()))
+
+
+def errs(*errors):
+    """The messages of an assembly with the errors [(text, line)]: each on
+    the standard output (the listing), then each on the standard error and
+    their count."""
+    e = b''.join(b'***ERROR*** %s, line %d\n' % (t, n) for t, n in errors)
+    return e + e + b'x.s: %d errors.\n' % len(errors)
+
+
+def as_triggers_cases():
+    """[(rule, name, source, the original's end, the corrected mode's end
+    [, logs])], an end (exit status, the object or None, the messages)."""
+    LONG = b'Line too long (more than 126 characters)'
+    Z = b'z' + b's' * 25
+    SX = b'Value out of range for a byte constant *n (-128 to 127)'
+    BYTE = b'Value out of range for a byte constant (-128 to 255)'
+    INT = b'Value out of range for a byte constant (0 to 255)'
+
+    REFUSED09 = (b'as: a division by zero (or of -32768 by -1) in an expression: the original '
+                 b'dies (AS-09) - the original depends on state the port does not model here; '
+                 b'refused\n')
+    DIV0 = b'Division by zero in an expression'
+    HIGH = b'Illegal character (0200 or more) in code'
+    EMPTY = b'Empty character constant'
+    FAR = b'Far jump or call without its segment (jmpi off,#seg)'
+    REFUSED16 = (b"as: an empty character constant (the original's value is the stack's "
+                 b"leftover) - the original depends on state the port does not model here; "
+                 b"refused\n")
+    REFUSED14 = (b"as: a system call through crt0's far pointer, written over - the original "
+                 b"depends on state the port does not model here; refused\n")
+    DIVOVF = b'Division overflow in an expression (-32768 by -1)'
+
+    def FPE(text, line):
+        e = b'***ERROR*** floating point over/under flow- assembly aborted\n%s, line %d\n' % (
+            text, line)
+        return e + e
+    return [
+        ('AS-04', 'aam (and aad, right)',
+         b'.text\n\taam\n\taad\n',
+         (0, hx('07010400000000000000000000000000d60ad50a00000000'), b''),
+         (0, hx('07010400000000000000000000000000d40ad50a00000000'), b'')),
+        ('AS-04', 'aam between two nops',
+         b'.text\n\tnop\n\taam\n\tnop\n',
+         (0, hx('0701040000000000000000000000000090d60a9000000000'), b''),
+         (0, hx('0701040000000000000000000000000090d40a9000000000'), b'')),
+        ('AS-04', 'aad alone (as the original)',
+         b'.text\n\taad\n',
+         (0, hx('07010200000000000000000000000000d50a0000'), b''),
+         (0, hx('07010200000000000000000000000000d50a0000'), b'')),
+        ('AS-07', "an odd .data, then .bss: the data's pad and its relocation word",
+         b'.data\n\t.byte 1\n.bss\n\t.blkb 4.\n',
+         (0, hx('0701000002000400000000000000000001'), b''),
+         (0, hx('0701000002000400000000000000000001000000'), b'')),
+        ('AS-07', 'an odd .data, then .bss with a label: the symbols two bytes early',
+         b'.data\n\t.byte 1\n.bss\nb:\t.blkb 4.\n',
+         (0, hx('07010000020004000c000000000000000100620000000000000004000000'), b''),
+         (0, hx('07010000020004000c0000000000000001000000620000000000000004000000'), b'')),
+        ('AS-07', 'an odd .text alone, then .bss',
+         b'.text\n\tnop\n.bss\n\t.blkb 2\n',
+         (0, hx('0701020000000200000000000000000090'), b''),
+         (0, hx('0701020000000200000000000000000090000000'), b'')),
+        ('AS-07', 'three bytes of .data, .bss, .text, .data, .bss',
+         b'.data\n\t.byte 1,2,3\n.bss\n\t.blkb 2\n.text\n\tnop\n.data\n.bss\n',
+         (0, hx('0701020004000200000000000000000090000102030000000000'), b''),
+         (0, hx('07010200040002000000000000000000900001020300000000000000'), b'')),
+        ('AS-07', 'an odd .text, then .bss, a symbol after it (as the original)',
+         b'.text\n\tnop\nL:\tnop\n\tnop\n.bss\n\t.blkb 2\n',
+         (0, hx('''
+            07010400000002000c0000000000000090909000000000004c00000000000000
+            02000100'''), b''),
+         (0, hx('''
+            07010400000002000c0000000000000090909000000000004c00000000000000
+            02000100'''), b'')),
+        ('AS-07', 'an odd .data, then .text (as the original)',
+         b'.data\n\t.byte 1\n.text\n\tnop\n',
+         (0, hx('070102000200000000000000000000009000010000000000'), b''),
+         (0, hx('070102000200000000000000000000009000010000000000'), b'')),
+        ('AS-08', 'foo = bar, then bar = 5',
+         b'foo = bar\nbar = 5\n.text\n\tmov ax,#foo\n',
+         (0, hx('''
+            07010400000000001800000000000000b800000008800000666f6f0000000000
+            20006e76626172000000000001000500'''), b''),
+         (0, hx('''
+            07010400000000001800000000000000b805000000000000666f6f0000000000
+            01000500626172000000000001000500'''), b'')),
+        ('AS-08', 'foo = bar, then the label bar',
+         b'foo = bar\n.text\n\tmov ax,#foo\nbar:\tnop\n',
+         (0, hx('''
+            07010400000000001800000000000000b800009008800000666f6f0000000000
+            20006e76626172000000000002000300'''), b''),
+         (0, hx('''
+            07010400000000001800000000000000b803009002800000666f6f0000000000
+            02000300626172000000000002000300'''), b'')),
+        ('AS-08', 'foo = bar, bar never defined: a reference to bar',
+         b'foo = bar\n.text\n\tmov ax,#foo\n',
+         (0, hx('''
+            07010400000000001800000000000000b800000008800000666f6f0000000000
+            20006e76626172000000000020000000'''), b''),
+         (0, hx('''
+            07010400000000001800000000000000b800000018800000666f6f0000000000
+            00000000626172000000000020000000'''), b'')),
+        ('AS-08', '.globl foo, foo = bar, then the label bar',
+         b'.globl foo\nfoo = bar\n.text\n\tmov ax,#foo\nbar:\tnop\n',
+         (0, hx('''
+            07010400000000001800000000000000b800009008800000666f6f0000000000
+            20007078626172000000000002000300'''), b''),
+         (0, hx('''
+            07010400000000001800000000000000b803009002800000666f6f0000000000
+            22000300626172000000000002000300'''), b'')),
+        ('AS-08', 'bar = 5, then foo = bar (as the original)',
+         b'bar = 5\nfoo = bar\n.text\n\tmov ax,#foo\n',
+         (0, hx('''
+            07010400000000001800000000000000b8050000000000006261720000000000
+            01000500666f6f000000000001000500'''), b''),
+         (0, hx('''
+            07010400000000001800000000000000b8050000000000006261720000000000
+            01000500666f6f000000000001000500'''), b'')),
+        ('AS-10', '(bp) with an immediate after a displacement: the immediate as the displacement',
+         b'.text\n\tmov ax,10(bx)\n\tsub (bp),#16.\n',
+         (0, hx('070108000000000000000000000000008b470a816e1010000000000000000000'), b''),
+         (0, hx('070108000000000000000000000000008b470a816e0010000000000000000000'), b'')),
+        ('AS-10', '(bp) with an immediate twice: the second gets its immediate',
+         b'.text\n\tsub (bp),#16.\n\tsub (bp),#17.\n',
+         (0, hx('''
+            07010a00000000000000000000000000816e001000816e111100000000000000
+            00000000'''), b''),
+         (0, hx('''
+            07010a00000000000000000000000000816e001000816e001100000000000000
+            00000000'''), b'')),
+        ('AS-10', 'mov (bp) of an immediate after a displacement',
+         b'.text\n\tmov ax,10(bx)\n\tmov (bp),#16.\n',
+         (0, hx('070108000000000000000000000000008b470ac7461010000000000000000000'), b''),
+         (0, hx('070108000000000000000000000000008b470ac7460010000000000000000000'), b'')),
+        ('AS-10', '(bp) before any value, then a .float (AS-06: the original crashes)',
+         b'.text\n\tmov ax,(bp)\n.data\n\t.float 1.5\n',
+         (2, None, b"as: the stack grown through crt0's far pointer, written over by (bp) before any value (AS-06): the original jumps to its start - the original depends on state the port does not model here; refused\n"),
+         (0, hx('070104000400000000000000000000008b460000000040810000000000000000'), b'')),
+        ('AS-10', '(bp) with an immediate after a nop (as the original, the rule met)',
+         b'.text\n\tnop\n\tsub (bp),#16.\n',
+         (0, hx('0701060000000000000000000000000090816e001000000000000000'), b''),
+         (0, hx('0701060000000000000000000000000090816e001000000000000000'), b''), True),
+        ('AS-10', '0(bp) with an immediate after a displacement (as the original)',
+         b'.text\n\tmov ax,10(bx)\n\tsub 0(bp),#16.\n',
+         (0, hx('070108000000000000000000000000008b470a816e0010000000000000000000'), b''),
+         (0, hx('070108000000000000000000000000008b470a816e0010000000000000000000'), b'')),
+        ('AS-11', 'ble @cx',
+         b'.text\n\tble @cx\n',
+         (0, hx('070104000000000000000000000000007f02eae100000000'), b''),
+         (0, hx('070104000000000000000000000000007f02ffe100000000'), b'')),
+        ('AS-11', 'ble @(bx)',
+         b'.text\n\tble @(bx)\n',
+         (0, hx('070104000000000000000000000000007f02ea2700000000'), b''),
+         (0, hx('070104000000000000000000000000007f02ff2700000000'), b'')),
+        ('AS-11', 'ble @10(bx)',
+         b'.text\n\tble @10(bx)\n',
+         (0, hx('070106000000000000000000000000007f03ea670a00000000000000'), b''),
+         (0, hx('070106000000000000000000000000007f03ff670a00000000000000'), b'')),
+        ('AS-11', 'ble @x, x a label after it',
+         b'.text\n\tble @x\nx:\tnop\n',
+         (0, hx('''
+            07010800000000000c000000000000007f04ea26060090000000000002000000
+            780000000000000002000600'''), b''),
+         (0, hx('''
+            07010800000000000c000000000000007f04ff26060090000000000002000000
+            780000000000000002000600'''), b'')),
+        ('AS-11', 'bgt cx (rule 71)',
+         b'.text\n\tbgt cx\n',
+         (0, hx('070104000000000000000000000000007e02eae100000000'), b''),
+         (0, hx('070104000000000000000000000000007e02ffe100000000'), b'')),
+        ('AS-11', 'jmp @cx (as the original)',
+         b'.text\n\tjmp @cx\n',
+         (0, hx('07010200000000000000000000000000ffe10000'), b''),
+         (0, hx('07010200000000000000000000000000ffe10000'), b'')),
+        ('AS-11', 'beq to a label (as the original)',
+         b'.text\n\tbeq x\nx:\tnop\n',
+         (0, hx('''
+            07010600000000000c000000000000007503e900009000000000000078000000
+            0000000002000500'''), b''),
+         (0, hx('''
+            07010600000000000c000000000000007503e900009000000000000078000000
+            0000000002000500'''), b'')),
+        # the buffer holds 126 characters and the linefeed
+        ('AS-13', 'a statement of 127 characters: the rest of the file dropped',
+         b'.text\n\tmov ax,bx' + b' ' * 117 + b'\n\tnop\n',
+         (2, hx('070100000000000000000000000000000000'), errs((b'syntax error', 2))),
+         (2, None,
+         errs((LONG, 2)))),
+        ('AS-13', 'a comment of 128 characters: its last a name',
+         b'.text\n|' + b'c' * 126 + b'T\n\tnop\n',
+         (0, hx('''
+            07010400000000000c0000000000000000009000080000005400000000000000
+            20000000'''), b''),
+         (2, None,
+         errs((LONG, 2)))),
+        ('AS-13', 'a statement and a comment of 130 characters: its tail an instruction',
+         b'.text\n\tnop\t|' + b'c' * 121 + b'nop\n',
+         (0, hx('0701020000000000000000000000000090900000'), b''),
+         (2, None,
+         errs((LONG, 2)))),
+        ('AS-13', 'a comment of 127 characters: right, as two lines (the error a line late)',
+         b'.text\n|' + b'c' * 126 + b'\n\tnop\n\tfoo bar\n',
+         (2, hx('''
+            070104000000000018000000000000009000000008800000666f6f0000000000
+            20000000626172000000000020000000'''), errs((b'syntax error', 5))),
+         (2, None,
+         errs((LONG, 2), (b'syntax error', 4)))),
+        ('AS-13', 'a statement of 126 characters (as the original)',
+         b'.text\n\tmov ax,bx' + b' ' * 116 + b'\n\tnop\n',
+         (0, hx('070104000000000000000000000000008bc3900000000000'), b''),
+         (0, hx('070104000000000000000000000000008bc3900000000000'), b'')),
+        # sums whose bucket below the table is a global of the original's:
+        # -24 the line number, -25 the location counter, -2 the word of "."'s name
+        ('AS-15', 'a name hashed onto the line number: a later message',
+         b'.text\n\tnop\n' + Z + b':\tnop\n\tjmp\t' + Z + b'\n\tfoo bar\n',
+         (2, hx('''
+            070108000000000030000000000000009090e9fbff0000000000198028800000
+            7a73737373737373020001007a7373737373737320000000666f6f0000000000
+            20000000626172000000000020000000'''),
+         errs((b'syntax error', 30857))),
+         (2, None,
+         errs((b'syntax error', 5)))),
+        ('AS-15', 'a name hashed onto the location counter, in .bss',
+         b'.bss\n\t.blkb 2\n_' + b't' * 27 + b':\t.blkb 2\n',
+         (0, hx('07010000000060780c000000000000005f7474747474747404000200'), b''),
+         (0, hx('07010000000004000c000000000000005f7474747474747404000200'), b'')),
+        ('AS-15', 'a name hashed onto the word of "."s name (as the original, the rule met)',
+         b'.text\n\tnop\na' + b'l' * 26 + b':\tnop\n\tjmp\ta' + b'l' * 26 + b'\n',
+         (0, hx('''
+            07010600000000000c000000000000009090e9fcff00000000000000616c6c6c
+            6c6c6c6c02000100'''), b''),
+         (0, hx('''
+            07010600000000000c000000000000009090e9fcff00000000000000616c6c6c
+            6c6c6c6c02000100'''), b''), True),
+        ('AS-18', 'add bx,*200.: add bx,-56',
+         b'.text\n\tadd bx,*200.\n',
+         (0, hx('0701040000000000000000000000000083c3c80000000000'), b''),
+         (2, None,
+          errs((SX, 2)))),
+        ('AS-18', 'add bx,*-129., cmp cx,*128.',
+         b'.text\n\tadd bx,*-129.\n\tcmp cx,*128.\n',
+         (0, hx('0701060000000000000000000000000083c37f83f980000000000000'), b''),
+         (2, None,
+          errs((SX, 2), (SX, 3)))),
+        ('AS-18', 'mov al,*300.: mov al,44',
+         b'.text\n\tmov al,*300.\n',
+         (0, hx('07010200000000000000000000000000b02c0000'), b''),
+         (2, None,
+          errs((BYTE, 2)))),
+        ('AS-18', 'int *300.: int 44',
+         b'.text\n\tint *300.\n',
+         (0, hx('07010200000000000000000000000000cd2c0000'), b''),
+         (2, None,
+          errs((INT, 2)))),
+        ('AS-18', 'add bx,*N, N = 200. defined after it (pass 2)',
+         b'.text\n\tadd bx,*N\nN = 200.\n',
+         (0, hx('''
+            07010400000000000c0000000000000083c3c800000000004e00000000000000
+            0100c800'''), b''),
+         (2, None,
+          errs((SX, 2)))),
+        ('AS-18', 'int *N, N = -1 defined after it (pass 2)',
+         b'.text\n\tint *N\nN = -1\n',
+         (0, hx('07010200000000000c00000000000000cdff00004e000000000000000100ffff'), b''),
+         (2, None,
+          errs((INT, 2)))),
+        ('AS-18', 'movb (bx),*256. and *-129.; *255. and *-128. right',
+         b'.text\n\tmovb (bx),*256.\n\tmovb (bx),*-129.\n\tmovb (bx),*255.\n\tmovb (bx),*-128.\n',
+         (0, hx('''
+            07010c00000000000000000000000000c60700c6077fc607ffc6078000000000
+            0000000000000000'''), b''),
+         (2, None,
+          errs((BYTE, 2), (BYTE, 3)))),
+        ('AS-18', 'the ends of each range (as the original)',
+         b'.text\n\tadd bx,*127.\n\tadd bx,*-128.\n\tmov al,*255.\n\tandb al,*-128.\n\tint *255.\n\tint *0\n',
+         (0, hx('''
+            07010e0000000000000000000000000083c37f83c380b0ff2480cdffcd000000
+            000000000000000000000000'''), b''),
+         (0, hx('''
+            07010e0000000000000000000000000083c37f83c380b0ff2480cdffcd000000
+            000000000000000000000000'''), b'')),
+        ('AS-18', 'a constant #n in a byte form, cut as C converts (as the original)',
+         b'.text\n\torb *23.(bx),#16384.\n\tandb *7.(bx),#-129.\n\tmov al,#300.\n',
+         (0, hx('''
+            07010a00000000000000000000000000804f17008067077fb02c000000000000
+            00000000'''), b''),
+         (0, hx('''
+            07010a00000000000000000000000000804f17008067077fb02c000000000000
+            00000000'''), b'')),
+        # onfpe()'s message, the second string atof()'s frame from the
+        # overflowed operand on (the original) or empty (the correction)
+        ('AS-03', '.float 1e300',
+         b'.data\n\t.float 1e300\n',
+         (4, None, FPE(b'\xb6p+\xa8\xad\xc5\x1d\xcb]\xea{\xce2~\x0f\xe7', 2)),
+         (4, None, FPE(b'', 2))),
+        ('AS-03', '.double 2e305 on a later line',
+         b'.data\n\t.word 1\n\t.double 2e305\n',
+         (4, None, FPE(b'\xb6p+\xa8\xad\xc5\x1d\xcb|\xd4QF\xf0\xf3Z\xf2', 3)),
+         (4, None, FPE(b'', 3))),
+        ('AS-03', '.double 1e40 (as the original: no overflow)',
+         b'.data\n\t.double 1e40\n',
+         (0, hx('0701000008000000000000000000000027e51a8e4f196b050000000000000000'), b''),
+         (0, hx('0701000008000000000000000000000027e51a8e4f196b050000000000000000'), b'')),
+        ('AS-09', '.word 7/0 (and a .word after it)',
+         b'.data\n\t.word 7/0\n\t.word 3\n',
+         (2, None, REFUSED09),
+         (2, None,
+          errs((DIV0, 2)))),
+        ('AS-09', '.word 5^0: the remainder',
+         b'.data\n\t.word 5^0\n',
+         (2, None, REFUSED09),
+         (2, None,
+          errs((DIV0, 2)))),
+        ('AS-09', '.word /8000/-1: the quotient out of range',
+         b'.data\n\t.word /8000/-1\n',
+         (2, None, REFUSED09),
+         (2, None,
+          errs((DIVOVF, 2)))),
+        ('AS-09', '.word 7/N, N = 0 defined after it (pass 2)',
+         b'.data\n\t.word 7/N\nN = 0\n',
+         (2, b'', REFUSED09),
+         (2, None,
+          errs((DIV0, 2)))),
+        ('AS-09', 'divisions that do not trap (as the original)',
+         b'.data\n\t.word 7/2, 7^2, /8000/2\n',
+         (0, hx('070100000600000000000000000000000300010000c0000000000000'), b''),
+         (0, hx('070100000600000000000000000000000300010000c0000000000000'), b'')),
+        ('AS-14', 'a byte 0200 alone: the end of the input, both nops gone',
+         b'.text\n\tnop\n\t\x80\n\tnop\n',
+         (0, hx('070100000000000000000000000000000000'), b''),
+         (2, None,
+          errs((HIGH, 3)))),
+        ('AS-14', 'a byte 0377 before std',
+         b'.text\n\tnop\n\t\xff\n\tstd\n',
+         (0, hx('070100000000000000000000000000000000'), b''),
+         (2, None,
+          errs((HIGH, 3)))),
+        ('AS-14', 'a byte 0351 alone (AS-15: the original crashes)',
+         b'.text\n\tnop\n\t\xe9\n\tnop\n',
+         (2, None,
+          REFUSED14),
+         (2, None,
+          errs((HIGH, 3)))),
+        ('AS-14', 'a byte 0341 in a label',
+         b'a\xe1b:\tnop\n',
+         (0, hx('07010200000000000c000000000000009000000061e162000000000002000000'), b''),
+         (2, None,
+          errs((HIGH, 1), (b'syntax error', 1)))),
+        ('AS-14', 'a byte 0346 in a hexadecimal number',
+         b'.data\n\t.word /1\xe6\n',
+         (2, hx('07010000020000000c0000000000000001000000e60000000000000020000000'),
+          errs((b'syntax error', 2))),
+         (2, None,
+          errs((HIGH, 2)))),
+        ('AS-14', 'in a comment, a string and a character constant (as the original)',
+         b".text\n\tnop\t| caf\xe9\n\t.asciz *caf\xe9*\n\t.word '\xe9'\n",
+         (0, hx('0701080000000000000000000000000090636166e900e9ff0000000000000000'), b''),
+         (0, hx('0701080000000000000000000000000090636166e900e9ff0000000000000000'), b'')),
+        ('AS-16', ".word '' (the original's value is the stack's)",
+         b".data\n\t.word ''\n\t.word 1\n",
+         (2, None, REFUSED16),
+         (2, None,
+          errs((EMPTY, 2)))),
+        ('AS-16', "mov al,*'' in code",
+         b".text\n\tmov al,*''\n",
+         (2, None, REFUSED16),
+         (2, None,
+          errs((EMPTY, 2)))),
+        ('AS-16', ".word 'a' and 'ab' (as the original)",
+         b".data\n\t.word 'a', 'ab'\n",
+         (0, hx('070100000400000000000000000000006100626100000000'), b''),
+         (0, hx('070100000400000000000000000000006100626100000000'), b'')),
+        ('AS-17', 'a sum of two relocatable values in pass 2: the stale type 6752',
+         b'.data\n\t.word _a+_b\n.text\n_a:\tnop\n_b:\tnop\n',
+         (2, hx('''
+            0701020002000000180000000000000090900100000052675f61000000000000
+            020000005f6200000000000002000100'''),
+          errs((b'Illegal relocatable expression', 2))),
+         (2, None,
+          errs((b'Illegal relocatable expression', 2)))),
+        ('AS-17', 'a difference of two segments after a sum: its type',
+         b'.data\nx:\t.word y+2\n\t.word y-x\n.text\ny:\tnop\n',
+         (2, hx('''
+            0701020004000000180000000000000090000200000000000200020078000000
+            0000000003000000790000000000000002000000'''),
+          errs((b'Illegal relocatable expression', 3))),
+         (2, None,
+          errs((b'Illegal relocatable expression', 3)))),
+        ('AS-17', 'a syntax error',
+         b'.text\n\tfoo bar\n\tnop\n',
+         (2, hx('''
+            070104000000000018000000000000000000900008000000666f6f0000000000
+            20000000626172000000000020000000'''),
+          errs((b'syntax error', 2))),
+         (2, None,
+          errs((b'syntax error', 2)))),
+        ('AS-17', 'no error (as the original)',
+         b'.text\n\tnop\n',
+         (0, hx('0701020000000000000000000000000090000000'), b''),
+         (0, hx('0701020000000000000000000000000090000000'), b'')),
+        ('AS-05', 'hlt',
+         b'.text\n\thlt\n',
+         (0, hx('07010200000000000c0000000000000000000800686c74000000000020000000'), b''),
+         (0, hx('07010200000000000000000000000000f4000000'), b'')),
+        ('AS-05', 'hlt between two nops',
+         b'.text\n\tnop\n\thlt\n\tnop\n',
+         (0, hx('''
+            07010400000000000c000000000000009000009008800000686c740000000000
+            20000000'''), b''),
+         (0, hx('0701040000000000000000000000000090f4900000000000'), b'')),
+        ('AS-05', 'fcomsp of a word in memory',
+         b'.text\n\tfcomsp (bx)\n',
+         (2, hx('07010200000000000c000000000000000000080066636f6d7370000020000000'),
+          errs((b'syntax error', 2))),
+         (0, hx('07010200000000000000000000000000d81f0000'), b'')),
+        ('AS-05', 'fstsp and fcoms, found by the original (as the original)',
+         b'.text\n\tfstsp (bx)\n\tfcoms (bx)\n',
+         (0, hx('07010400000000000000000000000000d91fd81700000000'), b''),
+         (0, hx('07010400000000000000000000000000d91fd81700000000'), b'')),
+        ('AS-05', '.byte /f4, as mch.s writes hlt (as the original)',
+         b'.text\n\t.byte /f4\n',
+         (0, hx('07010200000000000000000000000000f4000000'), b''),
+         (0, hx('07010200000000000000000000000000f4000000'), b'')),
+        ('AS-12', 'jmpi 5, then nop: the nop at byte 7',
+         b'.text\n\tjmpi 5\n\tnop\n',
+         (0, hx('07010800000000000000000000000000ea050000000000900000000000000000'), b''),
+         (2, None,
+          errs((FAR, 2)))),
+        ('AS-12', 'calli _f, then nop: two zero bytes executed after the call',
+         b'.text\n\tcalli _f\n\tnop\n',
+         (0, hx('''
+            07010800000000000c000000000000009a000000000000900880000000000000
+            5f6600000000000020000000'''), b''),
+         (2, None,
+          errs((FAR, 2)))),
+        ('AS-12', 'jmpi /20,#/fffb, the jump mch.s writes as five .bytes (as the original)',
+         b'.text\n\tjmpi /20,#/fffb\n',
+         (0, hx('07010600000000000000000000000000ea2000fbff00000000000000'), b''),
+         (0, hx('07010600000000000000000000000000ea2000fbff00000000000000'), b'')),
+        ('AS-12', 'calli _f,*0 (as the original)',
+         b'.text\n\tcalli _f,*0\n\tnop\n',
+         (0, hx('''
+            07010600000000000c000000000000009a00000000900880000000005f660000
+            0000000020000000'''), b''),
+         (0, hx('''
+            07010600000000000c000000000000009a00000000900880000000005f660000
+            0000000020000000'''), b'')),
+    ]
+
+
+def as_run(as_, src, opts=(), mode=None):
+    """mutos_as <opts> -o x.o x.s in a scratch directory with its own MUTOS
+    root: ((exit status, the object or None, stdout + stderr), the rule
+    log)."""
+    with tempfile.TemporaryDirectory(prefix='corras') as tmp:
+        root = os.path.join(tmp, 'root')
+        os.makedirs(os.path.join(root, 'tmp'))
+        with open(os.path.join(tmp, 'x.s'), 'wb') as f:
+            f.write(src)
+        env = {k: v for k, v in os.environ.items()
+               if k not in ('MUTOS_MODE', 'MUTOS_RULELOG')}
+        env['MUTOS_ROOT'] = root
+        env['MUTOS_RULELOG'] = os.path.join(tmp, 'log')
+        if mode:
+            env['MUTOS_MODE'] = mode
+        r = subprocess.run([as_] + list(opts) + AS_ARGS, cwd=tmp, capture_output=True,
+                           env=env)
+        obj = check_accounting.read(os.path.join(tmp, 'x.o'))
+        return ((r.returncode, obj, r.stdout + r.stderr),
+                check_accounting.readlog(os.path.join(tmp, 'log')))
+
+
+def as_ends_right(end):
+    """Why the assembly does not end as an assembly must, or None."""
+    st, obj, msgs = end
+    if (st == 0) != (b'***ERROR***' not in msgs):
+        return 'exit status %d with%s an error message' % (st, '' if b'***ERROR***' in msgs
+                                                            else 'out')
+    if (obj is not None) != (st == 0):
+        return 'exit status %d, %s object left' % (st, 'an' if obj is not None else 'no')
+    return None
+
+
+def as_emulated(src):
+    """The emulated original as against mutos_as without a switch, on the
+    trigger: its kind ('same' or another, with the detail) - 'refused'
+    where the port refuses because the original does not finish (it
+    crashes or loops: AS-06, AS-09, AS-14's byte 0351) or its result
+    depends on state the port does not model (AS-16's stack byte)."""
+    sys.path.insert(0, os.path.join(REPO, 'tests', 'realbin'))
+    import ascmp
+    with tempfile.TemporaryDirectory(prefix='corras') as tmp:
+        with open(os.path.join(tmp, 'x.s'), 'wb') as f:
+            f.write(src)
+        old = os.environ.pop('MUTOS_MODE', None)
+        try:
+            res = ascmp.compare(AS_ARGS, tmp, port=AS)
+        finally:
+            if old is not None:
+                os.environ['MUTOS_MODE'] = old
+        kind, _ = ascmp.classify(res)
+        if kind != 'same' and res.pst == 2 and \
+                b'the original depends on state the port does not model here; refused' \
+                in res.perr:
+            return 'refused'
+        return kind if kind == 'same' else '%s: %s' % (kind, ascmp.detail(res))
+
+
+def show_end(end):
+    st, obj, msgs = end
+    return '(%d, %s, %r)' % (st, 'None' if obj is None else obj.hex(), msgs)
+
+
+def as_triggers(as_, realbin):
+    problems, lines = [], []
+    ends_right = 'AS-17' in active_corrections('as')
+    for case in as_triggers_cases():
+        rule, name, src, want_orig, want_corr = case[:5]
+        changes = want_orig != want_corr
+        logs = case[5] if len(case) > 5 else changes
+        runs, logs_of = {}, {}
+        for tag, opts, mode in (('none', [], None), ('-H', ['-H'], None),
+                                ('-F', ['-F'], None), ('MUTOS_MODE', [], 'corrected')):
+            runs[tag], logs_of[tag] = as_run(as_, src, opts, mode)
+        what = '%s %s' % (rule, name)
+        for tag, kind in (('none', 'met'), ('-F', 'applied')):
+            has = any(x[0] == 'as' and x[1] == rule and x[2] == kind for x in logs_of[tag])
+            if has != logs:
+                problems.append('%s, %s: the rule log %s "%s %s"'
+                                % (what, tag, 'lacks' if logs else 'has', rule, kind))
+        if any(x[2] == 'applied' for x in logs_of['none'] + logs_of['-H']):
+            problems.append('%s: an applied rule without -F' % what)
+        for tag in ('none', '-H'):
+            if runs[tag] != want_orig:
+                problems.append('%s, %s: %s, the original\'s pinned %s'
+                                % (what, tag, show_end(runs[tag]), show_end(want_orig)))
+        for tag in ('-F', 'MUTOS_MODE'):
+            if runs[tag] != want_corr:
+                problems.append('%s, %s: %s, pinned %s'
+                                % (what, tag, show_end(runs[tag]), show_end(want_corr)))
+            why = as_ends_right(runs[tag]) if ends_right else None
+            if why:
+                problems.append('%s, %s: %s' % (what, tag, why))
+        line = '%s %s: original exit %d, -F exit %d%s' % (
+            rule, name, want_orig[0], want_corr[0],
+            '' if changes else ' (as the original)')
+        if realbin:
+            kind = as_emulated(src)
+            if kind not in ('same', 'refused'):
+                problems.append('%s: the emulated original against mutos_as: %s' % (what, kind))
+            line += '; the emulated original %s' % (
+                'the same' if kind == 'same' else
+                'crashes, loops or reads what is not modelled: the port refuses')
+        lines.append(line)
+    return problems, lines
+
+
+# the tree's probes of a bug the corrected mode corrects: their ends may
+# differ with -F where that rule applies (and only there)
+AS_PROBES = {'tests/mutos_as/float_open/fltsig.s': {'AS-03'}}
+
+
+def as_tree(as_):
+    """Every assembler source of the tree (the tracked .s and .s.golden
+    files: the kernel's, libc_recon, the compiler's goldens and outputs, the
+    80186/V30 tests) assembled with -H and with -F, plain and with cc's -gC,
+    with and without -1: the same exit status, object and messages but where
+    the corrected mode's L-05 applies (the floating constants of the
+    copy's runtime) and in a probe of a corrected bug (AS_PROBES) - and
+    where an assembly reports an error, no object with -F (AS-17). Returns
+    (problems, lines, {rule: sources it applied in})."""
+    problems, applied = [], {}
+    names = subprocess.run(['git', 'ls-files'], cwd=REPO, capture_output=True,
+                           text=True).stdout.split()
+    srcs = [n for n in names if n.endswith('.s') or n.endswith('.s.golden')]
+    runs = 0
+    with tempfile.TemporaryDirectory(prefix='corrtree') as tmp:
+        root = os.path.join(tmp, 'root')
+        os.makedirs(os.path.join(root, 'tmp'))
+        env = {k: v for k, v in os.environ.items()
+               if k not in ('MUTOS_MODE', 'MUTOS_RULELOG')}
+        env['MUTOS_ROOT'] = root
+        obj, log = os.path.join(tmp, 'x.o'), os.path.join(tmp, 'log')
+        for src in srcs:
+            for opts in ([], ['-gC'], ['-1'], ['-gC', '-1']):
+                ends = {}
+                for mode in ('-H', '-F'):
+                    for f in (obj, log):
+                        if os.path.exists(f):
+                            os.unlink(f)
+                    e = dict(env, MUTOS_RULELOG=log)
+                    r = subprocess.run([as_, mode] + opts + ['-o', obj, os.path.join(REPO, src)],
+                                       capture_output=True, env=e)
+                    ends[mode] = (r.returncode, check_accounting.read(obj), r.stdout, r.stderr)
+                    rules = {x[1] for x in check_accounting.readlog(log)
+                             if x[0] == 'as' and x[2] == 'applied'}
+                runs += 1
+                for rule in rules:
+                    applied.setdefault(rule, set()).add(src)
+                if 'AS-17' in rules:
+                    # no object after an error: the rest of the end the same
+                    st, _, out, err = ends['-H']
+                    ends['-H'] = (st, None, out, err)
+                    rules = rules - {'AS-17'}
+                if ends['-H'] != ends['-F'] and \
+                        not rules <= {'L-05'} | AS_PROBES.get(src, set()):
+                    problems.append('the tree\'s %s (as %s): -F gives another end, '
+                                    'applied: %s' % (src, ' '.join(opts) or '(no option)',
+                                                     ', '.join(sorted(rules)) or 'none'))
+    line = '%d assemblies of the tree\'s %d assembler sources with -H and -F: the same but ' \
+        'where L-05 converts a constant, in the probes of corrected bugs and (AS-17) no ' \
+        'object after an error; applied: %s' % (
+            runs, len(srcs), '; '.join('%s in %s' % (r, ', '.join(sorted(s)))
+                                       for r, s in sorted(applied.items())) or 'none')
+    return problems, [line], applied
+
+
 def active_corrections(tool):
     """The rules of docs/RULES.md's register that are active corrections of
     tool (c1, ld)."""
@@ -1403,9 +2069,11 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--cc', default=CC)
     ap.add_argument('--ld', default=LD)
+    ap.add_argument('--as', dest='as_', default=AS)
     ap.add_argument('--realbin', action='store_true',
                     help='also link the triggers and run them under mutosemu.py, '
-                    'and run ld\'s triggers through the emulated original ld')
+                    'and run ld\'s and as\'s triggers through the emulated original '
+                    'ld and as')
     ap.add_argument('--fuzz', type=int, default=1000, metavar='N',
                     help='programs per fuzz run (0: none)')
     ap.add_argument('-v', '--verbose', action='store_true')
@@ -1413,6 +2081,12 @@ def main():
 
     problems, lines = triggers(args.cc, args.realbin)
     p, ln = ld_triggers(os.path.abspath(args.ld), args.realbin)
+    problems += p
+    lines += ln
+    p, ln = as_triggers(os.path.abspath(args.as_), args.realbin)
+    problems += p
+    lines += ln
+    p, ln, tree = as_tree(os.path.abspath(args.as_))
     problems += p
     lines += ln
     rules = active_corrections('c1')
@@ -1433,6 +2107,16 @@ def main():
         if rule not in ld_rules:
             problems.append('%s has a trigger here but is no active correction of ld in '
                             'docs/RULES.md' % rule)
+    as_rules = [r for r in active_corrections('as') if not r.startswith('L-')]
+    as_cases = as_triggers_cases()
+    for rule in as_rules:
+        if not any(c[0] == rule and c[3] != c[4] for c in as_cases):
+            problems.append('%s is active in docs/RULES.md but has no trigger here that '
+                            'it changes' % rule)
+    for rule in sorted({c[0] for c in as_cases}):
+        if rule not in as_rules:
+            problems.append('%s has a trigger here but is no active correction of as in '
+                            'docs/RULES.md' % rule)
     if args.fuzz:
         p, ln = fuzz(args.fuzz)
         problems += p
@@ -1446,11 +2130,17 @@ def main():
         return 1
     print('check_corrected: %d trigger(s) of %d correction(s) of c1 (%s): the original\'s '
           'values without a switch, C\'s with -F%s; %d trigger(s) of %d of ld (%s): the original\'s '
-          'end without a switch, a link\'s with -F%s; fuzz_c.py --mode corrected: %s'
+          'end without a switch, a link\'s with -F%s; %d trigger(s) of %d of as (%s): the '
+          'original\'s object and messages without a switch, the corrected ones with -F%s; '
+          'fuzz_c.py --mode corrected: %s'
           % (len(CASES), len(rules), ', '.join(rules),
              ', linked and emulated with and without c2' if args.realbin else '',
              len(ld_cases), len(ld_rules), ', '.join(ld_rules),
              ', the emulated original\'s the same' if args.realbin else '',
+             len(as_cases), len(as_rules), ', '.join(as_rules) or 'none',
+             (', the emulated original\'s the same' if args.realbin else '') +
+             '; the tree\'s assembler sources the same with -F but for L-05\'s constants, '
+             'the probe of AS-03 and the object after an error (AS-17)',
              '%d + %d + %d programs (arrays, longs, longs and register variables), every '
              'failure a bug not corrected yet' % (args.fuzz, args.fuzz, args.fuzz)
              if args.fuzz else 'not run'))

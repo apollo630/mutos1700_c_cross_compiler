@@ -11,7 +11,7 @@ the project applies to any unverified claim. The plan for the work ahead is
 held until 2026-10-20 are in [`docs/history/`](docs/history/), the narrative behind
 them in [`docs/DEVLOG.md`](docs/DEVLOG.md).
 
-Last updated: 2026-12-02.
+Last updated: 2026-12-03.
 
 ## At a glance (2026-12-02)
 
@@ -27,7 +27,7 @@ the dates of each check.
 | 5 - `mutos_c2` and 80186/V30 code | `c2` a port of the original (2026-10-25); the three rules of `-1` done (V1 to V3, 2026-11-14 and 2026-11-15); the kit's run on the owner's A7100 (NEC V30) and the timing kit's (V4, V4b, 2026-11-21): every value as predicted; the kit's timing programs set for the V30's 15 MHz (2026-11-28); the kernel built with `-1` booted and worked on the A7100, the kit of 2026-11-28 ran under it with every value as predicted (V4, 2026-11-28). **Done**; the optional boot with the corrected `arith.a` not run (the owner's decision) | Milestone 5; "Step V1" to "Step V4b"; "The kernel with `-1`" |
 | 6 - `make`, `ar`, `ranlib`, `nm`, `size`, `strip`, `tsort`, `lorder`, `ed`, `em` | ports of the originals (steps 6 to 9, 2026-10-26 and 2026-11-02; `lorder` the original script) | Milestone 6 |
 | The MUTOS kernel | built with its unchanged makefile through the cross toolchain: the original kernel byte for byte (2026-11-07); with `-1` for the NEC V30: its text 2.7% smaller, booted and run on the owner's A7100 (2026-11-28) | "The MUTOS kernel, built with the cross toolchain"; "The kernel with `-1`" |
-| The corrected mode (stage F) | F0 to F3b done (2026-11-08 to 2026-11-11; F3b's check on the hardware passed 2026-11-14). **F4 done 2026-12-02** (the owner's choice of 2026-11-30: the bugs of `c1` that make wrong code without a message, then valid C that `c1` refuses): C1-14, C1-16 (found with it), C1-15 and C1-05 done (2026-11-30) - group A complete; of group B, C1-09's documented form (an unsigned converted to floating) and C1-07 done (2026-11-30), C1-09's other forms - a shortage of registers - done 2026-12-01 (the tree compiled again with a higher register where the original would print one outside `regname[]`), and three bugs found with them corrected: C1-17, C1-19, C1-20 (wrong code without a message); C1-18 found, listed. With C1-11's triggers four more bugs found, all wrong code without a message: all four corrected (a field's `+=`, `-=`, `++`, `--` carrying into the bits above it; a field assignment's value popped into the address's register; a field's `&=` clearing the word; `y = (*p += 1)` never loading `p`); C1-11 done (a field's `*=` .. `>>=`, the address pinned in SI or DI where it has a side effect); C1-12 with C1-13 (relations of two constants folded), C1-04 (an assignment pushed as a floating argument keeps its value) and C1-08 (`xzero` restored after `longrel()`) done 2026-12-02 - group B complete. **AS done 2026-12-02**: `as` ported from its binary (decided 2026-12-01), `mutos_as`'s 80186/V30 features, `-F`/`-H` and L-05 kept. **F4b chosen the same day**: the bugs of `as` corrected in the corrected mode but AS-01 and AS-02, and `-1` reduced to the 80186/V30 words and forms, its shift counts 0 to 31 and known in pass 1 - not started. Next: F4b, then F5 (the corrected mode becomes the default) | "The corrected mode and `-1`"; "Step F4"; "Step AS" |
+| The corrected mode (stage F) | F0 to F3b done (2026-11-08 to 2026-11-11; F3b's check on the hardware passed 2026-11-14). **F4 done 2026-12-02** (the owner's choice of 2026-11-30: the bugs of `c1` that make wrong code without a message, then valid C that `c1` refuses): C1-14, C1-16 (found with it), C1-15 and C1-05 done (2026-11-30) - group A complete; of group B, C1-09's documented form (an unsigned converted to floating) and C1-07 done (2026-11-30), C1-09's other forms - a shortage of registers - done 2026-12-01 (the tree compiled again with a higher register where the original would print one outside `regname[]`), and three bugs found with them corrected: C1-17, C1-19, C1-20 (wrong code without a message); C1-18 found, listed. With C1-11's triggers four more bugs found, all wrong code without a message: all four corrected (a field's `+=`, `-=`, `++`, `--` carrying into the bits above it; a field assignment's value popped into the address's register; a field's `&=` clearing the word; `y = (*p += 1)` never loading `p`); C1-11 done (a field's `*=` .. `>>=`, the address pinned in SI or DI where it has a side effect); C1-12 with C1-13 (relations of two constants folded), C1-04 (an assignment pushed as a floating argument keeps its value) and C1-08 (`xzero` restored after `longrel()`) done 2026-12-02 - group B complete. **AS done 2026-12-02**: `as` ported from its binary (decided 2026-12-01), `mutos_as`'s 80186/V30 features, `-F`/`-H` and L-05 kept. **F4b chosen the same day, done 2026-12-03**: `-1` reduced to the 80186/V30 words and forms, its shift counts 0 to 31 and known in pass 1; the bugs of `as` corrected in the corrected mode but AS-01 and AS-02 - AS-03 to AS-18, each a rule with its triggers (AS-06 with AS-10), AS-17 by leaving no object after an error; measured on the way: AS-13's limit is 126 characters, AS-18 checks `*n` alone (`#n` in a byte form is the compiler's conversion to a char, in the kernel's `amx.c`, `dlock.c`, `slp.c`), and the far jump with its segment exists (`jmpi off,#seg`). Next: F5 (the corrected mode becomes the default) | "The corrected mode and `-1`"; "Step F4"; "Step AS"; "Step F4b" |
 | Afterwards | `make install` and the manual pages | `docs/TOOLCHAIN_PLAN.md`, sections 3 and 7.5 |
 
 ---
@@ -1382,10 +1382,14 @@ The order of [`docs/TOOLCHAIN_PLAN.md`](docs/TOOLCHAIN_PLAN.md), section 3 (deci
    (C1-14, C1-15, C1-05, and C1-16 found with them), and group B, valid C that `c1`
    refuses (C1-09, C1-07, C1-11, C1-12 with C1-13, C1-04, C1-08) -, and the bugs of
    the original `c1` found on the way and corrected (C1-17, C1-19 to C1-24); C1-18
-   listed. **Next by the plan** (section 7.5): AS, the port of `as` (decided
-   2026-12-01), then F5, the change of default (the corrected mode what `cc` and `ld`
-   do without a switch, the kernel built in it and booted). Then `make install` and
-   the manual pages.
+   listed. **AS done 2026-12-02** ("Step AS" below): `as` ported from its binary.
+   **F4b done 2026-12-03** ("Step F4b" below): `-1` reduced to the 80186/V30's words
+   and forms, its shift counts 0 to 31 and known in pass 1; the original `as`'s bugs
+   AS-03 to AS-18 corrected in the corrected mode (AS-06 with AS-10), each a rule with
+   its triggers, every source of the tree assembling with `-F` as without. **Next by
+   the plan** (section 7.5): F5, the change of default (the corrected mode what `cc`,
+   `as` and `ld` do without a switch, the kernel built in it and booted). Then `make
+   install` and the manual pages.
 
 With steps 0 to 9 done, the MUTOS kernel was built with the cross toolchain on
 2026-11-07 - its original makefile unchanged, all 61 objects the real-hardware goldens,
@@ -3599,6 +3603,189 @@ of range stays as it is; a shift count of `-1` must be 0 to 31 (`sal ax,*300.` i
 which does not, differ) and known in pass 1 ("Value error" for a symbol defined
 after it, as without `-1`). Found while measuring it: AS-18 - the original writes a
 byte constant out of range without a message (`add bx,*200.` is `add bx,-56`).
+
+### Step F4b: the corrections of `as` and `-1`'s shape (done; verified 2026-12-03)
+
+The owner's choice of 2026-12-02 (`docs/TOOLCHAIN_PLAN.md`, step F4b; "Step AS"
+above), a patch for each part.
+
+**1. `-1` in both modes** (an extension of the language, `src/mutos_as/v30/v30.c`,
+not a rule):
+
+- The eight spellings of the re-implementation (`inb`, `outb`, `movsw`, `scas`,
+  `scasb`, `repe`, `repne`, `bloss`) are out of `-1`'s table: `-1` is the nine words
+  of the 80186/V30 (`pusha`, `popa`, `leave`, `insb`, `insw`, `outsb`, `outsw`,
+  `bound`, `enter`) and its forms. With `-1` too each of the eight is a name, as in
+  the original (AS-02): one word of data, an undefined external.
+- A shift or rotate by a constant other than 1 (`C0`/`C1 /x ib`) takes a count from
+  0 to 31, the counts on which the 80186, which masks the count to five bits, and the
+  V30, which does not, agree; any other is an error, "Value out of range for a shift
+  count (0 to 31)" (the instruction is written all the same and not counted in the
+  report, as `push`'s byte constant out of range). `c1` writes 3 to 15.
+- The count must be an absolute value known in pass 1, where the length of the
+  instruction is decided: a symbol defined further down, an expression of one, or a
+  relocatable value is "Value error" with `-1`, as without it (until now with `-1`
+  `C1 /x ib` with the count of pass 2, even for 1).
+- `tests/mutos_as/v30_speculative/shift_rotate_imm_count_test.s` lost its count of
+  33, written to show that the assembler does not mask; its recorded object and
+  report follow (`shift 20`). `tests/mutos_as/check_switches.sh` checks the counts 0,
+  31 and `/1f` taken, 32, 33, 300, -1 and `/20` refused (also behind a symbol), four
+  counts not known in pass 1, and the eight spellings as names.
+
+**2. The corrections of the corrected mode**, each a rule of `src/mutos_as/asrules/`
+with its row in `docs/RULES.md`, its entry in `docs/MUTOS_ORIGINAL_BUGS.md` and its
+triggers in `tests/rules/check_corrected.py` - new there: the triggers of `as`, each
+a source assembled without a switch, with `-H`, `-F` and `MUTOS_MODE=corrected`, the
+original's end (exit status, the object's bytes, the messages) and the corrected
+mode's pinned, the rule log `met` and `applied` where the correction changes the
+output, and with `--realbin` the emulated original the same as the port without a
+switch. In the plan's order, (a) the wrong output without a message:
+
+- **AS-04** (`as_04.c`, rule 38): `aam` is `D4 0A`. Triggers: `aam` before `aad`,
+  between two `nop`s; `aad` alone as the original.
+- **AS-07** (`as_07.c`, `pass2()`): the odd text and data padded, with their
+  relocation words, whatever segment came last. Read in the port: the original pads
+  under the test its writes are under (the last segment not `.bss`); the text's pads
+  become holes where something is written further on, the data's relocation word is
+  missing from the FILE that writes the symbols, which then start two bytes early -
+  so an odd text alone before `.bss` is short as well (17 bytes for `nop` / `.bss`).
+  The rule logs where the object differs. Triggers: odd data then `.bss`, with a
+  label (the symbols), an odd text alone, three bytes of data among segment
+  switches; as the original: an odd text with a symbol after it, odd data then
+  `.text`.
+- **AS-08** (`as_08.c`, `assign()`): `name = sym` with `sym` not defined yet is made
+  `name = sym+0` by the original's `expr()`, kept as a node and evaluated in pass 2.
+  The value `0x7870` of the bug list is the address of `sym`'s symbol on the heap,
+  which `assign()` copies with its type 3. Triggers: `bar = 5` after, the label
+  `bar` after, `bar` never defined (a reference to `bar`'s external, as `foo =
+  bar+0` gives), `.globl foo` (a global text symbol); `bar = 5` before as the
+  original. A loop (`foo = bar`, `bar = foo`) is an error now ("Reference loop in
+  definition of symbol bar"), where the original wrote two externals.
+- **AS-10 with AS-06** (`as_10.c`, rule 117): `(bp)` alone gets a value of its own
+  from the pool for its displacement 0, not the last value made; with that nothing
+  is written over crt0's far pointer either, and the `.float` after `(bp)` assembles
+  (AS-06). The rule logs every `(bp)` without a displacement: whether the stale
+  value is made again later in the statement is decided after the hook. Triggers:
+  `sub (bp),#16.` after `mov ax,10(bx)`, twice in a row, `mov (bp),#16.`, `(bp)`
+  before any value and then a `.float` (the emulated original crashes, the port
+  refuses without a switch); as the original: after a `nop` (met), `0(bp)`.
+- **AS-11** (`as_11.c`, before `action()`'s switch): a branch to an indirect address
+  (rules 69 to 71) writes the `jmp` it skips to as `FF /4`; the three actions are
+  made in the rule with `FF` for `EA`, the rest the original's. Triggers: `ble @cx`,
+  `@(bx)`, `@10(bx)`, `@x` (with its relocation), `bgt cx`; as the original: `jmp
+  @cx`, `beq` to a label.
+- **AS-13** (`as_13.c`, `getch()`): measured first - the buffer keeps a line's
+  linefeed only up to 126 characters; a piece without one ends in the 0, which the
+  lexer returns as token 0, the end of the input, so a *statement* of 127 characters
+  or more is a syntax error after which the rest of the file is dropped, and a
+  *comment* of 127 comes out right as two lines (later line numbers one too high).
+  So the limit of the correction is the buffer's, not the plan's "longer than 127":
+  a line of more than 126 characters is an error ("Line too long (more than 126
+  characters)"), its rest dropped, the statement ended where the buffer ends - the
+  comment of 127 characters too, which the original took. Triggers: a statement of
+  127 characters, a comment of 128 ending in a name, a statement and a comment of
+  130 ending in `nop`, the comment of 127; a statement of 126 as the original.
+- **AS-15** (`as_15.c`, `lookup()`): the sum of a name taken unsigned for its
+  bucket. The known cases (`ascmp.py cases`) come out the same in both modes - their
+  words below the table are harmless -, so the triggers aim at the original's
+  globals just below it: bucket -24, the line number (a later message says "line
+  30857"), -25, the location counter (a `.bss` of 30,816 bytes); -2, `.`'s name, as
+  the original with the rule met. The rule logs every name hashed below the table.
+- **AS-18** (`as_18.c`, `imm8()` in `as1.c`): a byte constant `*n` that a form writes
+  as a byte is checked against the form's range - -128..127 sign-extended into a word
+  (`83 /x ib`), -128..255 with a byte operand (`mov` of a byte, the arithmetic and
+  `test` of a byte), 0..255 for `int` -, in pass 1 or, for a value known only then,
+  in pass 2; out of range an error. The five actions call `imm8()` with their form's
+  range instead of `emit_vbyte()`; the pass-2 check is the one `-1`'s `push` and
+  `imul` had (`as_v30_range()`), made a shared check of `asrules.c` - a byte's
+  record flagged, its check queued (`as_byte_check()`, `as_byte_checked()`).
+  **Found with it**: a constant `#n` in a byte form is cut the same way, and the
+  compiler relies on it - `c1` writes the int value of an expression assigned to a
+  char, whose low byte is C's conversion: `parm |= 040000` of a char in the kernel's
+  `amx.c` is `orb *23.(bx),#16384.` (C's no-op), `&= ~0200` in `dlock.c` and `slp.c`
+  is `andb *7.(bx),#-129.`. A first version that checked `#n` too refused those
+  three kernel sources; the rule checks `*n` alone. Triggers: `add bx,*200.`,
+  `*-129.`, `cmp cx,*128.`, `mov al,*300.`, `int *300.`, `add bx,*N` and `int *N`
+  with `N` defined after (pass 2), `movb (bx),*256.` and `*-129.`; as the original:
+  the ends of each range, `#n` in a byte form. New in `check_corrected.py`: every
+  assembler source of the tree (369 files, plain, `-gC`, `-1`) with `-H` and `-F`
+  - the same objects and messages but where L-05 converts a constant.
+
+(b) a crash or garbage instead of a message:
+
+- **AS-03** (`as_03.c`, `c_atof()`): an overflow of `atof()` (L-07) prints `onfpe()`'s
+  message with an empty second string - the original's text and linefeed, then `,
+  line n` -, exit status 4; the port no longer refuses where the original's text
+  would run past `atof()`'s frame. Triggers: `.float 1e300`, `.double 2e305` on line
+  3; `.double 1e40` as the original. The tree's check allows the one source made to
+  meet it, the probe `tests/mutos_as/float_open/fltsig.s`.
+- **AS-09** (`as_09.c`, `eval()`): `/` or `^` by 0, and -32768 by -1, are an error of
+  the expression ("Division by zero in an expression", "Division overflow in an
+  expression (-32768 by -1)"), the value 0, as an illegal relocatable expression is
+  handled (`eval()` returns -1: the statement dropped in pass 1, 0 written in pass 2).
+  Triggers: `.word 7/0`, `5^0`, `/8000/-1`, `7/N` with `N = 0` after (the emulated
+  original dies, the port refuses without a switch); as the original: divisions that
+  do not trap.
+- **AS-14** (`as_14.c`, `yylex()` where a token starts): a byte of 0200 or more there,
+  or in the name or number the token is (the run `getname()` would read), is an
+  error ("Illegal character (0200 or more) in code"), once for each run; at a token's
+  start it is skipped with the blanks after it, inside a name or a number it is made
+  a blank, so the name ends there. Comments, strings and character constants are not
+  lexed and keep their bytes; no source of the tree has such a byte. Triggers: `0200`
+  alone (its class is NUL's - token 0, the end of the input: the original's object is
+  empty), `0377` before `std`, `0351` (the emulated original crashes, AS-15), `0341`
+  in a label, `0346` in a hexadecimal number; as the original: the bytes in a comment,
+  an `.asciz` and a character constant.
+- **AS-16** (`as_16.c`, `yylex()`): an empty character constant `''` is an error ("Empty
+  character constant"), its value 0; without a switch the port refuses as before (the
+  original's value is a byte its stack holds). Triggers: `.word ''` before `.word 1`,
+  `mov al,*''`; `'a'` and `'ab'` as the original. With `--realbin`, `check_corrected.py`
+  accepts the port's refusal where the original's result depends on what the port does
+  not model, as `ascmp_cases.txt` pins it.
+- **AS-17** (`as_17.c`, `main()` after pass 2): no object after an error - the output
+  is removed when an error was reported, so that nothing (`make`) takes it for current
+  and the stale relocation type reaches no file. From this patch on every corrected
+  run of `check_corrected.py` must end as an assembly must (status 0 exactly without
+  an error, an object exactly then), and the earlier triggers' corrected pins with an
+  error have no object; the tree's check takes an assembly with errors (the
+  `v30_speculative` files without `-1`, `v7/cc/table.s`, ...) to end the same with
+  `-F` but for the object. Triggers: a sum of two relocatable values in pass 2 (the
+  original relocates by `6752`), a difference of two segments after a sum (by the
+  sum's type), a syntax error; no error as the original.
+
+(c) worked around by Robotron in the kernel's `mch.s`:
+
+- **AS-05** (`as_05.c`, `lookop()`): a word the original's search misses is looked for
+  in the whole table - `hlt` is `F4`, `fcomsp m` `D8 /3` -, the table untouched.
+  Triggers: `hlt`, between two `nop`s, `fcomsp (bx)` (the original: a syntax error);
+  as the original: `fstsp` and `fcoms`, which the search finds, and `.byte /f4`, the
+  way `mch.s` writes `hlt`.
+- **AS-12** (`as_12.c`, rule 59): `jmpi` and `calli` of a plain expression are an error
+  ("Far jump or call without its segment (jmpi off,#seg)"), nothing written. **Found
+  on the way**: the original has the far jump with its segment - rule 58, `jmpi
+  off,#seg` (or `*seg`), five bytes, right: `jmpi /20,#/fffb` is the `EA 20 00 FB FF`
+  that `mch.s` writes as five `.byte`s; the bug entry had called the plain expression
+  the only direct form. So the plan's "no new syntax for far jumps" needs none.
+  Triggers: `jmpi 5` (the `nop` after it at byte 7), `calli _f`; as the original:
+  `jmpi /20,#/fffb`, `calli _f,*0`.
+
+**Not corrected**, as decided: AS-01 (the manual pages will describe the binary's
+options) and AS-02 (a name alone is a statement).
+
+- **Verified** (2026-12-03), the seventeen patches `stepF4b_01` to `stepF4b_17`
+  against `7de0c03`, each on its predecessor on a fresh clone: `make` without a
+  warning, `scripts/check_rules.py`, `make check-docs`, `check_corrected.py --fuzz 0`
+  and `tests/mutos_as/check_switches.sh` after each; `make test` exit 0 on the last.
+  With all applied: `check_corrected.py --realbin` (74 triggers of 15 corrections of
+  `as`, the emulated original the same as the port without a switch, or crashing,
+  looping or reading what the port does not model where the port refuses), the tree's
+  369 assembler sources the same with `-F` but for L-05's constants, the probe of AS-03
+  and the object after an error; against the emulated original - the original mode
+  unchanged -: `astables.py --check-c` and `--check-v30`, `ascmp.py goldens` 432/432
+  `same`, `ascmp.py cases` as pinned, `asfuzz.py -n 300 -s 1` with `--gen cc`, `--gen
+  mix` and `--gen mix --mutate 0.5`: no serious difference. The accounting (`make
+  test`): every difference of the corrected mode in the compiler's output accounted
+  for - none of `as`'s rules is applied there.
 
 ## `mutos_as` opcode coverage
 

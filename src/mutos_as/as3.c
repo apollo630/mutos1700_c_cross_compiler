@@ -40,6 +40,7 @@ yylex(void)
 		return T_SCHAR;
 	}
 	c = skipblank();
+	c = rule_as_14(c);	/* AS-14: a byte of 0200 or more in code (asrules/) */
 	switch (rb((uint16_t)(CCLASS + (c & 0x7f)))) {
 	case 0:			/* a name */
 		if (getname(c) != ':' && rb(BOL)) {
@@ -142,9 +143,8 @@ yylex(void)
 		}
 		if (c != '\'')
 			yyerror(0x55f9);	/* "illegal character constant" */
-		if (n == 0)
-			astrap("an empty character constant (the original's value "
-			    "is the stack's leftover)");
+		if (n == 0)	/* AS-16: an empty constant (asrules/) */
+			rule_as_16(buf);
 		if (n == 1)
 			t = rb(buf);
 		else
@@ -281,6 +281,8 @@ lookop(void)
 		if (r < 0)
 			lo = (uint16_t)(p + 8);
 	} while (n != 0);
+	if ((p = rule_as_05()) != 0)	/* AS-05: hlt, fcomsp (asrules/) */
+		return p;
 	return as_lookop_ext(NAME);	/* EXTENSION: -1's words (asrules/) */
 }
 
@@ -336,6 +338,7 @@ getch(void)
 		}
 		wb(NEEDLINE, 0);
 		WI(LP, LINE);
+		rule_as_13();	/* AS-13: a line longer than the buffer (asrules/) */
 	}
 	p = rw(LP);
 	WI(LP, p + 1);
@@ -448,7 +451,7 @@ lookup(uint16_t name)
 		h = (int16_t)((uint16_t)h + (uint16_t)((i + 1) * rb((uint16_t)(name + i))));
 		i++;
 	}
-	h = (int16_t)(h % NHASH);
+	h = rule_as_15(h);	/* AS-15: h % 419, a bucket below the table */
 	for (p = rw((uint16_t)(HASHTAB + 2 * h)); p != 0; p = rw(p + S_HNEXT))
 		if (c_strcmp(name, (uint16_t)(p + S_NAME)) == 0)
 			return p;

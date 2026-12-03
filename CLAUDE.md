@@ -36,9 +36,11 @@ sandboxes without SSH keys configured, e.g. `git clone https://github.com/apollo
   `/src/mutos_ld/ldrules/`, (since 2026-11-11) `/src/mutos_as/asrules/` and (since
   2026-11-14, step V1) `/src/mutos_cc/c2rules/` - one file
   per rule of the corrected mode or of `-1`, each reached through one hook line in the
-  ported code (`c1port/`, `ld.c`, `aslib.c`, `c2port/`), and a file of what the rules share
-  (`c1rules.c`: the mode, `-1`, the rule log with its output ranges; `ldrules.c`,
-  `asrules.c`: the mode; `c2rules.c`: the rule log of `c2`, by node and by
+  ported code (`c1port/`, `ld.c`, `as1.c`/`as2.c`/`as3.c`/`aslib.c`, `c2port/`), and a
+  file of what the rules share
+  (`c1rules.c`: the mode, `-1`, the rule log with its output ranges; `ldrules.c`: the
+  mode; `asrules.c`: the mode and, since step F4b, the bytes checked in pass 2 that
+  `-1` and AS-18 share; `c2rules.c`: the rule log of `c2`, by node and by
   function). Taking a rule out is deleting its file, its hook and
   its row in `docs/RULES.md`; `scripts/check_rules.py` checks that they agree.
 * `/src/mutos_ld/`: Source code for the Mutos Linker - since 2026-10-22 a port of the

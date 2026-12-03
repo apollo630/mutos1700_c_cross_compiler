@@ -1442,8 +1442,10 @@ c_atof(uint16_t buf, int16_t nbuf, uint8_t out[8])
 	}
 	t[n] = '\0';
 	st = rule_l_05(t, n, out, &fault);	/* RULE L-05 */
-	if (st == FLT_RANGE)
+	if (st == FLT_RANGE) {
+		rule_as_03();	/* AS-03: the overflow message alone (asrules/) */
 		atof_range(nbuf, &fault);
+	}
 	if (st != FLT_OK)
 		astrap("a floating constant whose bytes are not known "
 		    "(fltconst.h)");

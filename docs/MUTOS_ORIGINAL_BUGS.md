@@ -40,7 +40,7 @@ output depends on state that is not modelled; "linked unchanged" (a
 routine of `libc.a` that no tool of the project re-enacts) that every
 program linked with `libc.a` gets the original routine, bug and all.
 
-Last updated: 2026-12-02.
+Last updated: 2026-12-03.
 
 ## Overview
 
@@ -1727,10 +1727,11 @@ integers of every length). L-08 to L-14 were found with it.
   `-1` every word above is an expression, the 80186 forms of `push`,
   `imul` and the shifts are the original's errors ("Value error" for a
   count other than 1 or `cl`). With `-1` - `mutos_as`'s extension,
-  `src/mutos_as/v30/` - the 80186/V30 words and the eight 8086 spellings
-  (`inb`, `outb`, `movsw`, `scas`, `scasb`, `repe`, `repne`, `bloss`) are
-  instructions and the forms assemble. Until step AS, `mutos_as` took the
-  8086 spellings without `-1` too.
+  `src/mutos_as/v30/` - the 80186/V30 words are instructions and the forms
+  assemble. The eight 8086 spellings of the re-implementation (`inb`,
+  `outb`, `movsw`, `scas`, `scasb`, `repe`, `repne`, `bloss`) were
+  instructions without `-1` until step AS and with it until step F4b
+  (2026-12-03); since then they are names with `-1` too.
 - **Fix idea.** Report an unknown mnemonic in operator position - but a
   name alone is a statement of the language: `c1` writes `_esc30` and
   `L10004` alone as data words (a table of functions, a switch's table), so
@@ -1769,7 +1770,10 @@ integers of every length). L-08 to L-14 were found with it.
   calls left there (a constant whose doubles have no 0 byte: 17
   significant digits and more), and for an overflow anywhere else (none
   is known). Until step AS `mutos_as` printed its own message and exited
-  with 1, not 4.
+  with 1, not 4. **Corrected** in the corrected mode since step F4b
+  (2026-12-03; the rule AS-03, `docs/RULES.md`): the message with an empty
+  second string, as `error(msg, "")` prints it - the original's text, its
+  linefeed, then `, line n` -, exit status 4 as before; nothing is refused.
 - **Fix idea.** Pass the message alone (`error(msg, "")`).
 
 ### AS-04 `aam` assembles to `D6 0A`
@@ -1781,7 +1785,10 @@ integers of every length). L-08 to L-14 were found with it.
   of the 8086 set whose object differs from `mutos_as`'s, which writes
   `D4 0A`).
 - **This project.** Reproduced since step AS (the table is the
-  original's); nothing in the corpus uses `aam`.
+  original's); nothing in the corpus uses `aam`. **Corrected** in the
+  corrected mode since step F4b (2026-12-03; the rule AS-04,
+  `docs/RULES.md`): `aam` is `D4 0A`; the table stays the original's, the
+  opcode is changed where rule 38 writes it.
 - **Fix idea.** Correct the table entry's opcode byte.
 
 ### AS-05 `hlt` is not found in the keyword table
@@ -1799,7 +1806,11 @@ integers of every length). L-08 to L-14 were found with it.
 - **Evidence.** Emulator (`asfuzz.py --words`, 2026-10-25), the table read
   from the binary's data segment.
 - **This project.** Reproduced since step AS (`lookop()` is the
-  original's on its table); until then `mutos_as` wrote `F4`.
+  original's on its table); until then `mutos_as` wrote `F4`. **Corrected**
+  in the corrected mode since step F4b (2026-12-03; the rule AS-05,
+  `docs/RULES.md`): a word the search missed is looked for in the whole
+  table, as if its entries stood in their places - `hlt` is `F4`, `fcomsp m`
+  is `D8 /3`. The table stays the original's.
 - **Fix idea.** Put the entries in their places.
 
 ### AS-06 `(bp)` followed by the first `.float` or `.double` crashes
@@ -1827,7 +1838,10 @@ integers of every length). L-08 to L-14 were found with it.
   `atof()` when crt0's words 2 and 4 are not the pointer
   (`src/mutos_as/aslib.c`, `c_atof()`). Until then it assembled the
   source. Nothing in the corpus has `(bp)` without a displacement; the
-  compiler writes `*n.(bp)`.
+  compiler writes `*n.(bp)`. **Corrected** in the corrected mode since step
+  F4b (2026-12-03) with AS-10 (the rule AS-10, `docs/RULES.md`): `(bp)`'s
+  displacement is a value of its own, nothing outside the pool is written,
+  and the `.float` assembles.
 - **Fix idea.** Give an operand without a displacement a value of its
   own instead of the last one made.
 
@@ -1843,17 +1857,27 @@ integers of every length). L-08 to L-14 were found with it.
   `.data`, an odd `.text` before `.bss`, an odd `.data` that is last or is
   followed by `.text`, and an odd `.data` made even by `.even` are written
   whole. The odd data followed by `.bss` is the trigger.
-- **Why.** Not read in the code. It looks as if the pad byte of the
-  data segment and the padding of its relocation table, which the assembler
-  adds when it closes the segments, are lost when the `.bss` has been
-  opened after an odd `.data`.
+- **Why.** `pass2()` (text 2f88) pads an odd text and an odd data -
+  a byte of the segment and a word of its relocation table - under the
+  test its writes are under, that the segment pass 2 ended in is not
+  `.bss`. After a `.bss` the four pads are missing: the text's byte and
+  its relocation word become holes where something is written further on
+  (each part of the object is written through a FILE of its own put at
+  its offset), but the data's relocation word is missing from the FILE that
+  writes the symbols after it, so they start two bytes early; with nothing
+  written further on the object ends short. So an odd text with `.bss`
+  last is short too when there is no data and no symbol (`nop` / `.bss`:
+  17 bytes); an odd text before data or a symbol is written whole. (Read
+  in the port, step F4b, 2026-12-03.)
 - **Evidence.** Emulator: found by `asfuzz.py --gen prog` (2026-10-25),
   `ascmp.py cases` ("odd .data then .bss"). The compiler's output does not
   trigger it: the 1,284 programs of `asfuzz.py --gen cc` the original
   assembles give the same objects.
 - **This project.** Reproduced since step AS (`ascmp.py cases`, "odd .data
   then .bss"); until then `mutos_as` wrote the padded data and the
-  complete relocation table.
+  complete relocation table. **Corrected** in the corrected mode since
+  step F4b (2026-12-03; the rule AS-07, `docs/RULES.md`): the pads are
+  written whatever segment came last.
 - **Fix idea.** Pad the data segment and its relocation table when the
   segments are closed whatever segment was opened last.
 
@@ -1869,8 +1893,19 @@ integers of every length). L-08 to L-14 were found with it.
   this order is right too. No message.
 - **Evidence.** Emulator: found while measuring the assignments for
   `asfuzz.py` (2026-10-25); the value is the same in every run.
+- **Why.** A plain name is a value of type 3 (undefined) whose value is
+  the address of its symbol (rule 132), and `assign()` (rules 7 and 8)
+  copies both into `name`: an undefined symbol with that address for a
+  value, which pass 2 makes an external of `name`'s own. An expression -
+  `bar+0` - is kept as a node and evaluated in pass 2. (Read in the port,
+  step F4b; the value is the address of `bar`'s symbol on the heap.)
 - **This project.** Reproduced since step AS. Until then `mutos_as`
-  evaluated the assignment in both passes.
+  evaluated the assignment in both passes. **Corrected** in the corrected
+  mode since step F4b (2026-12-03; the rule AS-08, `docs/RULES.md`): the
+  plain symbol is made `sym+0` by the original's `expr()` and evaluated in
+  pass 2 - `name` gets `sym`'s value and type, and for a `sym` that stays
+  undefined a reference to `name` is one to `sym`'s external (as `foo =
+  bar+0` gives).
 - **Fix idea.** Evaluate a plain symbol on the right in the second pass like
   any other expression.
 
@@ -1887,7 +1922,12 @@ integers of every length). L-08 to L-14 were found with it.
 - **This project.** Refused since step AS: `mutos_as` stops in `eval()`
   (`src/mutos_as/as2.c`) where the original's `idiv` faults, with exit
   status 2; until then it printed `division by zero in an expression (the
-  original crashes)` and exited with 1.
+  original crashes)` and exited with 1. **Corrected** in the corrected mode
+  since step F4b (2026-12-03; the rule AS-09, `docs/RULES.md`): an error of
+  the expression, as an illegal relocatable one is - "Division by zero in
+  an expression", "Division overflow in an expression (-32768 by -1)" -,
+  the value 0: in pass 1 the statement is dropped, in pass 2 (a divisor
+  defined later) the word written is 0.
 - **Fix idea.** Test the divisor before the `idiv`.
 
 ### AS-10 `(bp)` with an immediate gets a stale displacement byte
@@ -1919,7 +1959,11 @@ integers of every length). L-08 to L-14 were found with it.
   to the lines above.
 - **This project.** Reproduced since step AS (`ascmp.py cases`, "(bp) after a
   displacement"); until then `mutos_as` wrote the 0. The compiler never
-  writes `(bp)` without a displacement (`*n.(bp)`).
+  writes `(bp)` without a displacement (`*n.(bp)`). **Corrected** in the
+  corrected mode since step F4b (2026-12-03; the rule AS-10,
+  `docs/RULES.md`, at rule 117): for `(bp)` alone the displacement 0 is put
+  into a value of its own from the pool, as rule 129 makes one - which ends
+  AS-06 too.
 - **Fix idea.** Clear the displacement when an operand has none.
 
 ### AS-11 A conditional branch to an indirect address writes `EA` for `FF`
@@ -1937,12 +1981,16 @@ integers of every length). L-08 to L-14 were found with it.
   `bgt @*1000.(bx)`, `blo @cx`, `bhis @bx`), then by hand over the branch words.
 - **This project.** Reproduced since step AS; until then `mutos_as` refused
   the form. Nothing in the corpus or in the compiler's output has one.
+  **Corrected** in the corrected mode since step F4b (2026-12-03; the rule
+  AS-11, `docs/RULES.md`): the three actions (rules 69 to 71: `@m`, `@reg`,
+  `reg`) write the `jmp` as `FF` with its ModRM byte (`ble @cx` is `7F 02 FF
+  E1`).
 - **Fix idea.** Use the `jmp` encoder's `FF /4` for the indirect forms.
 
 ### AS-12 `jmpi X` and `calli X` are seven bytes
 
-- **Symptom.** The only direct form the original has for the far jump and call is a
-  plain expression (`jmpi 5`; `jmpi 5,6` and `jmpi 5:6` are syntax errors). It writes
+- **Symptom.** `jmpi` and `calli` of a plain expression (`jmpi 5`; `jmpi 5,6` and
+  `jmpi 5:6` are syntax errors - but see below for `jmpi 5,#6`). It writes
   the opcode (`EA` for `jmpi`, `9A` for `calli`), the expression as a word, and four
   zero bytes: `jmpi 5` followed by `nop` is `EA 05 00 00 00 00 00 90`, the `nop` at byte
   7. For a symbol the word is relocated (`calli _f`: `9A`, the address, `00 00 00 00`).
@@ -1953,10 +2001,23 @@ integers of every length). L-08 to L-14 were found with it.
 - **Evidence.** Emulator: `asfuzz.py --gen prog` (2026-10-25, `jmpi L2`), then by hand
   with a `nop` after the instruction to see where the next one starts;
   `ascmp_cases.txt` pins `jmpi of an address` and `calli of an address`.
+- **The form with a segment.** The grammar has one more rule for `jmpi`
+  and `calli` (rule 58, `JMPI e ',' imm`): the offset, then the segment
+  as an immediate - `jmpi /20,#/fffb` is `EA 20 00 FB FF`, the jump to
+  FFFB:0020 that Robotron's `mch.s` writes as five `.byte`s, and `calli
+  _f,*0` is `9A`, the relocated address, `00 00`. Both are right: five
+  bytes (measured under the emulator, step F4b, 2026-12-03). An earlier
+  note here called the plain expression the only direct form.
 - **This project.** Reproduced since step AS; until then `mutos_as` refused
   the form. Nothing in the corpus or in the compiler's output has it.
+  **Corrected** in the corrected mode since step F4b (2026-12-03; the rule
+  AS-12, `docs/RULES.md`): `jmpi` and `calli` of a plain expression are an
+  error ("Far jump or call without its segment (jmpi off,#seg)"), nothing is
+  written; the form with the segment, the original's own, is unchanged.
 - **Fix idea.** If the form is ever wanted: emit `EA`/`9A`, the offset and a
   segment word of 0 (five bytes), and keep the relocation on the offset.
+  (Not wanted, the owner, 2026-12-02: an error; and the far jump has its
+  form, `jmpi off,#seg`.)
 
 ### AS-13 A line of 128 characters or more is cut, a comment too
 
@@ -1978,11 +2039,25 @@ integers of every length). L-08 to L-14 were found with it.
   could be of any length; that was tried with tails that read as nothing.)
 - **Why.** `getch()` (text 3fa0) reads the source with `fgets()` into a
   buffer of 128 characters (data 6e48): a longer line comes in pieces, and
-  each piece is a line to the lexer.
+  each piece is a line to the lexer. The buffer holds 127 characters and
+  the 0, so a line keeps its linefeed only up to 126 characters: a piece
+  without one ends in the 0, which the lexer returns as a token of its own
+  - token 0, the end of the input. So a *statement* of 127 characters or
+  more is a `syntax error` after which the parser gives up: the rest of the
+  file is not assembled (the object has what came before). A *comment* of
+  127 characters comes out right but counts as two lines (its linefeed is
+  the next piece): the line numbers of later messages are one too high.
+  (Measured in the port and under the emulator, step F4b, 2026-12-03.)
 - **This project.** Reproduced since step AS; until then `mutos_as` read the
   whole line. Nothing in the corpus (no line of the kernel sources,
-  `libc_recon` or the compiler's output has more than 127 characters) has
-  the problem.
+  `libc_recon` or the compiler's output has more than 125 characters) has
+  the problem. **Corrected** in the corrected mode since step F4b
+  (2026-12-03; the rule AS-13, `docs/RULES.md`): a line longer than the
+  buffer holds - more than 126 characters, the comment of 127 too - is an
+  error ("Line too long (more than 126 characters)"); its rest is read and
+  dropped and the statement ends where the buffer ends, so that the next
+  line is the file's next line. (The plan said "longer than 127"; the
+  limit is the buffer's.)
 - **Fix idea.** Read the rest of a long line and report it (or skip a
   comment's rest).
 
@@ -2015,7 +2090,15 @@ integers of every length). L-08 to L-14 were found with it.
 - **This project.** Reproduced since step AS but for `0351`, which is
   refused at the first system call through the far pointer written over
   (`src/mutos_as/aslib.c`); until then `mutos_as` refused every such byte
-  in code. Nothing in the corpus has one.
+  in code. Nothing in the corpus has one. (`0200` empties the object
+  because its class is NUL's, whose token is 0, the end of the input: the
+  parse stops in the middle of the file, before the size of `.text` is
+  kept.) **Corrected** in the corrected mode since step F4b (2026-12-03;
+  the rule AS-14, `docs/RULES.md`, where a token starts): such a byte where
+  a token starts, or in the name or number the token is, is an error
+  ("Illegal character (0200 or more) in code"), once for each run of them;
+  where a token starts it is skipped, in a name or a number it is made a
+  blank. Comments, strings and character constants keep their bytes.
 - **Fix idea.** Class the upper half as an error (and AS-15's fix).
 
 ### AS-15 A name with a negative hash sum is hashed below the table
@@ -2040,7 +2123,15 @@ integers of every length). L-08 to L-14 were found with it.
   writes the word; the segment between the break and the port's own data
   below its frames is zero, as the original's (its stack goes 0x2b6 bytes
   below the argument words at most, `src/mutos_as/aslib.c`). Nothing in
-  the corpus has a name that long.
+  the corpus has a name that long. The words just below the table are the
+  original's globals: a name hashed to -24 writes its symbol's address over
+  the line number (`z` and 25 `s`: a later message says "line 30857"), -25
+  over the location counter (`_` and 27 `t` in `.bss`: a `.bss` of 30,816
+  bytes), -23 over the count of symbols (AS-14's crash); the word of -2,
+  `.`'s name, does no harm (step F4b, 2026-12-03). **Corrected** in the
+  corrected mode since step F4b (the rule AS-15, `docs/RULES.md`): the sum
+  is taken unsigned, every bucket is one of the table's; a name whose sum
+  is not negative keeps its bucket.
 - **Fix idea.** Hash with an `unsigned` sum.
 
 ### AS-16 An empty character constant takes a byte of the stack
@@ -2054,7 +2145,9 @@ integers of every length). L-08 to L-14 were found with it.
 - **Evidence.** Code reading (the port, step AS, 2026-12-02); `ascmp.py
   cases` ("character constant, empty") pins the refusal.
 - **This project.** Refused: `mutos_as` does not model the stack's
-  leftovers.
+  leftovers. **Corrected** in the corrected mode since step F4b
+  (2026-12-03; the rule AS-16, `docs/RULES.md`): an error, "Empty character
+  constant", and the value 0.
 - **Fix idea.** Report an empty character constant.
 
 ### AS-17 After an error in an expression pass 2 writes a stale type
@@ -2071,7 +2164,12 @@ integers of every length). L-08 to L-14 were found with it.
 - **Evidence.** Code reading (the port, step AS, 2026-12-02); the objects
   of such cases compared with the original's under the emulator.
 - **This project.** Reproduced (`src/mutos_as/as2.c`, `pass2()`: the two
-  words set as the stack held them).
+  words set as the stack held them). **Corrected** in the corrected mode
+  since step F4b (2026-12-03; the rule AS-17, `docs/RULES.md`) the way the
+  owner chose: no object is left after an error - the output is removed
+  after pass 2 when an error was reported, so that nothing (`make`) takes
+  it for current, and the stale type reaches no file. The listing of `-l`
+  stays.
 - **Fix idea.** Set the type to absolute with the error (or write no
   object after an error).
 
@@ -2091,17 +2189,35 @@ integers of every length). L-08 to L-14 were found with it.
   value - or, for a value known only in pass 2, pass 2 does - without a
   check.
 - **Evidence.** Emulator (2026-12-02, while choosing what `-1` should do with
-  a constant out of range). Nothing in the tree meets it: the values of
-  `*n` outside -128..127 in the kernel's and the compiler's sources are
-  displacements (whose size `as` chooses by the value) or bytes of a byte
-  register (`movb al,*/84`).
+  a constant out of range). Nothing in the tree meets it with `*n`: the
+  values of `*n` outside -128..127 in the kernel's and the compiler's
+  sources are displacements (whose size `as` chooses by the value) or bytes
+  of a byte register (`movb al,*/84`). A constant `#n` in a byte form is cut
+  the same way, and there the compiler relies on it (step F4b, 2026-12-03,
+  every source of the tree assembled with the correction): `c1` writes the
+  int value of a C expression assigned to a char, and the low byte is what
+  C's conversion gives - `parm |= 040000` of the char `parm` in the
+  kernel's `amx.c` is `orb *23.(bx),#16384.` (the low byte 0: nothing
+  happens, as in C), `&= ~0200` of a char in `dlock.c` and `slp.c` is
+  `andb *7.(bx),#-129.` (the low byte `7F`).
 - **This project.** Reproduced (the port of `as`). `-1`'s `push *n` and
   `imul ...,*n` - forms the original does not have - are checked since
   2026-11-14 ("Value out of range for a byte constant *n (-128 to 127)", an
-  error). The correction is planned (`docs/TOOLCHAIN_PLAN.md`, step F4b).
+  error). **Corrected** in the corrected mode since step F4b (2026-12-03;
+  the rule AS-18, `docs/RULES.md`): a byte constant `*n` of the five forms
+  that write an immediate as a byte (`mov` of a byte, rules 17 and 21; the
+  arithmetic and `test`, rules 42 and 44; `int`, rule 72) is checked
+  against the form's range - -128..127 where it is sign-extended into a
+  word, -128..255 with a byte operand, 0..255 for `int` - in pass 1, or in
+  pass 2 for a value known only then; out of range it is an error ("Value
+  out of range for a byte constant *n (-128 to 127)", "... (-128 to 255)",
+  "... (0 to 255)"). `#n` is not checked: it is the compiler's way to
+  write C's conversion to a char. `.byte` and the port of `in` and `out`
+  take an expression, not `*n`, and are cut as before.
 - **Fix idea.** Check the value against the form's range - -128..127 where
   it is sign-extended into a word, -128..255 for a byte operand, 0..255 for
-  `int` - and report it as an error.
+  `int` - and report it as an error (for `*n`; `#n` is C's conversion to a
+  char in the compiler's output).
 
 ## `c0`
 

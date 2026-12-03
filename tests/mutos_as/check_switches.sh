@@ -22,6 +22,12 @@
 #      one in v30_speculative/v30_with_1.report - its counts checked on
 #      2026-11-08 against objdump -m i8086 on the objects' text, by opcode.
 #
+# Since step F4b (2026-12-02) -1 has the 80186/V30's words alone (the eight
+# spellings of the re-implementation - inb, outb, movsw, scas, scasb, repe,
+# repne, bloss - are names, as in the original), and a shift count of -1
+# must be 0 to 31 and known in pass 1 (shift_rotate_imm_count_test.s lost
+# its count of 33, its recorded object and report with it).
+#
 # -C (found 2026-10-25 by running the original, tests/realbin/ascmp.py): a
 # symbol that is defined, not .globl and starts with a capital L is left out
 # of the symbol table; the others stay. The original's own runs are pinned by
@@ -116,19 +122,54 @@ if ! "$MUTOS_AS" -1 "$tmp/l.s" -o "$tmp/l.o" >"$tmp/log" 2>&1 || \
     bad=$((bad + 1))
 fi
 # a count that is a symbol defined before: its value (the port, like the
-# original, knows it in pass 1); one defined after takes C1 whatever it is
+# original, knows it in pass 1); one defined after, or an expression of
+# one, is the original's "Value error", as without -1 (step F4b: the
+# length of the instruction is decided in pass 1)
 printf 'N=3\n.text\n\tsal\tax,*N\n' > "$tmp/p.s"
 if ! "$MUTOS_AS" -1 "$tmp/p.s" -o "$tmp/p.o" >"$tmp/log" 2>&1 || \
    [ "$(od -An -tx1 -j16 -N3 "$tmp/p.o" | tr -d ' \n')" != "c1e003" ]; then
     echo "FAIL  sal ax,*N with N=3: $(od -An -tx1 -j16 -N3 "$tmp/p.o" 2>/dev/null) $(head -n 1 "$tmp/log")"
     bad=$((bad + 1))
 fi
-printf '.text\n\tsal\tax,*N\nN=1\n' > "$tmp/p.s"
-if ! "$MUTOS_AS" -1 "$tmp/p.s" -o "$tmp/p.o" >"$tmp/log" 2>&1 || \
-   [ "$(od -An -tx1 -j16 -N3 "$tmp/p.o" | tr -d ' \n')" != "c1e001" ]; then
-    echo "FAIL  sal ax,*N with N=1 after: $(od -An -tx1 -j16 -N3 "$tmp/p.o" 2>/dev/null) $(head -n 1 "$tmp/log")"
-    bad=$((bad + 1))
-fi
+for c in 'sal ax,*N|N=1' 'sal ax,*N|N=3' 'shr (bx),*N+1|N=2' 'rol cl,*L1|L1: nop'; do
+    printf '.text\n\t%s\n\t%s\n' "${c%%|*}" "${c#*|}" > "$tmp/p.s"
+    if "$MUTOS_AS" -1 "$tmp/p.s" -o "$tmp/p.o" >"$tmp/log" 2>&1 || \
+       ! grep -q 'Value error' "$tmp/log"; then
+        echo "FAIL  ${c%%|*} with ${c#*|} after it: not \"Value error\": $(head -n 1 "$tmp/log")"
+        bad=$((bad + 1))
+    fi
+done
+# the count 0 to 31 (step F4b): the range in which the 80186, which masks
+# the count to five bits, and the V30, which does not, give the same
+# result; any other count is an error, also behind a symbol defined before
+for c in 'sal ax,*0' 'sar bp,*31.' 'rolb (si),*/1f' 'N=31.|shl dx,*N'; do
+    case "$c" in *'|'*) printf '%s\n.text\n\t%s\n' "${c%%|*}" "${c#*|}" ;;
+                  *) printf '.text\n\t%s\n' "$c" ;; esac > "$tmp/p.s"
+    if ! "$MUTOS_AS" -1 "$tmp/p.s" -o "$tmp/p.o" >"$tmp/log" 2>&1; then
+        echo "FAIL  $c: refused: $(head -n 1 "$tmp/log")"
+        bad=$((bad + 1))
+    fi
+done
+for c in 'sal ax,*32.' 'sal ax,*33.' 'sal ax,*300.' 'shr bx,*-1' 'rcrb 4(bp),*/20' 'N=32.|shl dx,*N'; do
+    case "$c" in *'|'*) printf '%s\n.text\n\t%s\n' "${c%%|*}" "${c#*|}" ;;
+                  *) printf '.text\n\t%s\n' "$c" ;; esac > "$tmp/p.s"
+    if "$MUTOS_AS" -1 "$tmp/p.s" -o "$tmp/p.o" >"$tmp/log" 2>&1 || \
+       ! grep -q 'Value out of range for a shift count (0 to 31)' "$tmp/log"; then
+        echo "FAIL  $c: not refused as out of range: $(head -n 1 "$tmp/log")"
+        bad=$((bad + 1))
+    fi
+done
+# the eight spellings of the re-implementation are gone (step F4b): with
+# -1 too each is a name, as in the original (AS-02) - a word of data
+for w in inb outb movsw scas scasb repe repne bloss; do
+    printf '.text\n\t%s\n' "$w" > "$tmp/p.s"
+    if ! "$MUTOS_AS" -1 "$tmp/p.s" -o "$tmp/p.o" >"$tmp/log" 2>&1 || \
+       [ "$(od -An -tu2 -j2 -N2 "$tmp/p.o" | tr -d ' ')" != 2 ] || \
+       [ "$(cat "$tmp/log")" != "as: -1: no 80186/V30 instructions" ]; then
+        echo "FAIL  $w with -1: not a name: $(od -An -tx1 -j16 -N4 "$tmp/p.o" 2>/dev/null) $(head -n 1 "$tmp/log")"
+        bad=$((bad + 1))
+    fi
+done
 printf 'N=1\n.text\n\tsal\tax,*N\n' > "$tmp/p.s"
 if ! "$MUTOS_AS" -1 "$tmp/p.s" -o "$tmp/p.o" >"$tmp/log" 2>&1; then
     echo "FAIL  sal ax,*N with N=1: refused: $(head -n 1 "$tmp/log")"
@@ -200,7 +241,7 @@ if [ "$(syms "$tmp/c0.o")" != 48 ] || [ "$(syms "$tmp/c1.o")" != 24 ] || \
 fi
 
 if [ "$bad" -eq 0 ]; then
-    echo "switches: -1 gives the recorded object and report of $n/$n sources (not without it), an error for push of and imul by a byte constant outside -128 to 127, and puts the labels after a shift by a constant where the code is; a short jump that does not reach is an error; -C leaves out the local L symbols"
+    echo "switches: -1 gives the recorded object and report of $n/$n sources (not without it), an error for push of and imul by a byte constant outside -128 to 127 and for a shift count outside 0 to 31 or not known in pass 1, no word but the 80186/V30's, and puts the labels after a shift by a constant where the code is; a short jump that does not reach is an error; -C leaves out the local L symbols"
     exit 0
 fi
 echo "switches: $bad failures"

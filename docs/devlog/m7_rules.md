@@ -1738,3 +1738,225 @@ program in 4,000, whose row (a long `^=` tested) has no branch through
 The second trigger hit a gap of `x86sim.py`: `#_a +2(di)`, the second word of a
 long element of an external array, which `c1` writes for `#1+2(IJ)` and
 `mutos_as` assembles as `_a+2` indexed by DI. The simulator reads it now.
+
+## Step F4b: the corrections of `as` (2026-12-03)
+
+The owner's choice of 2026-12-02: the corrected mode corrects AS-03 to AS-18
+but AS-01 and AS-02, and `-1` keeps only the 80186/V30's words and forms. A
+patch for `-1`, then one for each correction, in the plan's order.
+
+### `-1` first
+
+The eight spellings were a line each in `v30.c`'s table; with them gone
+`asfuzz.py --words`, which reads the table, counts nine words of the port's
+own. The shift count needed one decision beyond the plan: what "known in pass
+1" means for a relocatable value. Without `-1` rule 50 and rule 52 compare the
+count's value with 1 whatever its type, so a text label whose address is 3 is
+"Value error" there; `-1` now gives the same "Value error" for anything but an
+absolute value - the original's message for a count it cannot take, and no
+new one. A count out of range writes the instruction anyway and is not counted
+in the report, as `push`'s byte constant out of range already did.
+`shift_rotate_imm_count_test.s` had been written to show that the assembler
+does not mask a count (`sal ax,*33.`); that line is now an error, so it went,
+and the file's recorded object and report with it.
+
+### The triggers of `as`
+
+`check_corrected.py` had triggers for `c1` (programs run by `x86sim.py`) and
+`ld` (links); `as` gets its own kind, modelled on `ld`'s: a source, the
+original's end and the corrected mode's pinned as exit status, the object's
+bytes and the messages, the rule log both ways, and with `--realbin` the
+emulated original against the port without a switch. Once AS-17 is active
+every corrected run must also end as an assembly must - status 0 exactly
+without an error, an object exactly then. `as`'s L-05 has no trigger here: it
+is a bug of `libc.a` that `as` re-enacts, checked with the copy's conversions.
+
+### AS-04
+
+The table entry stays the original's (`astables.py --check-c` compares the
+image's data with the binary); the rule changes the byte where rule 38 writes
+it, for the entry whose name is `aam` and whose opcode is `D6`.
+
+### AS-07: holes and a shift
+
+The bug list had not read the code. `pass2()` writes the four parts of the
+object through four FILEs, each put at its offset, and pads the text and the
+data under `if (seg != 6)` - the test that guards its writes in `.bss`, where
+`seg` is wherever pass 2 ended. So a source that ends in `.bss` loses all four
+pads; which of them shows depends on what follows. A pad in the middle of the
+file is a hole, zero on the file system - but the data's relocation word is the
+last write of the FILE `symout()` then writes the symbols through, so they move
+up two bytes. That makes an odd text alone before `.bss` (`nop` / `.bss`) a short
+object too, which the entry did not say. The rule logs exactly where the object
+differs (`.bss` last and an odd data, or an odd text with nothing after it), and
+returns `.text` as the segment the pads are decided under.
+
+### AS-08: the original's own expression
+
+`0x7870` turned out to be the address of `bar`'s symbol: rule 132 makes a value
+of type 3 whose value is the symbol pointer, and `assign()` copies both. The fix
+idea, "evaluate a plain symbol in pass 2 like any other expression", is in the
+original already: `bar+0` is kept as a node by `expr()` and evaluated by `eval()`
+in pass 2. So the rule calls `expr('+', val, 0)` on the value before `assign()`
+copies it - the node is the original's, and so is everything pass 2 then does
+with it, including "Reference loop in definition of symbol" for `foo = bar` /
+`bar = foo`, which the original wrote as two externals.
+
+### AS-10 and AS-06: one value
+
+Both are the same line of `mkmodrm()`: the displacement 0 of `(bp)` written into
+`LASTVAL`, the last value made. The rule gives rule 117 a value of its own for
+`(bp)` alone, made from the pool as rule 129 makes one, so `mkmodrm()` itself is
+untouched. Logging cannot be exact at the hook: whether the stale slot is made
+again depends on how many values the rest of the statement makes. So the rule
+logs every `(bp)` without a displacement (`null=1` before the first value, AS-06),
+and `check_corrected.py` learned a case that is met without a difference (a
+sixth element) - and to accept, with `--realbin`, a trigger whose original
+crashes where the port refuses.
+
+### AS-10 and AS-06: one value
+
+Both are the same line of `mkmodrm()`: the displacement 0 of `(bp)` written into
+`LASTVAL`, the last value made. The rule gives rule 117 a value of its own for
+`(bp)` alone, made from the pool as rule 129 makes one, so `mkmodrm()` itself is
+untouched. Logging cannot be exact at the hook: whether the stale slot is made
+again depends on how many values the rest of the statement makes. So the rule
+logs every `(bp)` without a displacement (`null=1` before the first value, AS-06),
+and `check_corrected.py` learned a case that is met without a difference (a
+sixth element) - and to accept, with `--realbin`, a trigger whose original
+crashes where the port refuses.
+
+### AS-11: three actions, one hook
+
+The `EA` is written in three actions (rules 69, 70, 71), and a rule has one hook.
+So the hook sits before `action()`'s switch and the rule makes the three actions
+itself in the corrected mode - the original's code with `FF` for `EA` - and
+returns, or logs `met` and lets the original's run. The skip distance and the
+ModRM byte (`/4`) were right already.
+
+### AS-13: the limit is 126
+
+The entry said that a line of 127 characters is read as written. For a comment
+that is true but for the count of lines; a *statement* of 127 characters is not:
+`fgets()` into the 128 bytes of `line[]` leaves its linefeed for the next piece,
+the piece ends in the 0, and the 0 is a character of its own to the lexer -
+token 0, the end of the input. The parser reports a syntax error and, in its
+recovery, gives up at token 0: the rest of the file is not assembled. So the
+correction's limit is the buffer's, 126 characters and the linefeed; a comment of
+127, which the original took (as two lines), is an error in the corrected mode
+too - nothing in the tree has a line of more than 125. The rest of a long line is
+read with `getc()` and dropped, and the piece's last character becomes the
+linefeed, so the lexer ends the statement and never reaches the 0.
+
+### AS-15: what lies below the table
+
+The two cases of `ascmp.py` that meet AS-15 give the same object in both modes:
+the words their names land on are harmless there. To show the correction a
+trigger has to land on something that matters, and the 418 words below `hash[]`
+end in the original's globals - `nsym` at -23 (AS-14's crash), the line number at
+-24, the location counter at -25. A search over names of one letter repeated
+(the sum of each signed character times its place, wrapped to 16 bits, modulo
+419 as C's `%` takes it) gave `z` and 25 `s` for -24 and `_` and 27 `t` for -25.
+The rule logs every name hashed below the table, harmful or not.
+
+### AS-18: what the compiler writes
+
+The bug entry said that nothing in the tree meets AS-18, and for `*n` that is so.
+The first version checked every immediate a byte form writes, `#n` too, and an
+assembly of every `.s` of the tree with `-F` (now part of `check_corrected.py`)
+found it in the kernel: `orb *23.(bx),#16384.` in `amx.c`'s output, `andb
+*7.(bx),#-129.` in `dlock.c`'s and `slp.c`'s. `c1` compiles `c |= 040000` of a char
+to a byte instruction with the int constant, and the low byte the assembler
+takes is what C's conversion to a char gives - 0 for 040000, `7F` for `~0200`.
+(That `parm |= 040000` does nothing is a bug of the Robotron source, not of the
+tools.) So `#n` in a byte form is part of the compiler's language, and the rule
+checks `*n` alone, as the entry's title says.
+
+The ranges are given where the forms are: five actions wrote `emit_vbyte(rw(IMMED))`
+for an immediate byte, and now call `imm8(lo, hi)`, which calls the rule and then
+`emit_vbyte()`. For a value known only in pass 2 the check has to run there;
+`-1` had that already for `push` and `imul` (`as_v30_range()`, the record flagged
+0x40). That became a shared check in `asrules.c`: the flagged record written and
+a check queued, pass 2 running the checks in turn - `-1`'s with its message, the
+rule's with its log.
+
+### AS-03
+
+The hook sits where the port lays out `atof()`'s frame for the message
+(`atof_range()`): in the corrected mode the rule calls `onfpe()` itself with an
+empty string for the second `%s`, so the frame is never laid out and the refusal
+for a text past it cannot happen. The message keeps the original's linefeed
+before `, line n` - the fix idea is `error(msg, "")`, and the string is the
+binary's.
+
+### AS-09
+
+`eval()` has one way to fail, the jump to "Illegal relocatable expression", which
+writes the message and returns -1; its callers drop the statement in pass 1 and
+write the value left in pass 2. The rule takes the same way with its own message
+and the value 0, so nothing else had to learn a new failure.
+
+### AS-14: where the lexer looks
+
+A byte of 0200 or more is an ordinary character in a comment, a string and a
+character constant, which the lexer never classes, so the check cannot be made
+on the line as it is read. It is made where a token starts, in `yylex()`: the
+byte there, and the run of characters `getname()` (or `decnum()`, `hexnum()`)
+would take for the token, by the same class of the low seven bits. In the
+corrected mode a byte at the start is skipped and one in the run becomes a blank
+in the line buffer, so the name ends there and the lexer goes on as for any two
+tokens. `0377` cannot be told from the end of the input by its value (-1, a
+signed char), so the rule looks at the byte before the line pointer instead.
+`0200`'s empty object, which the entry noted without a reason, is token 0: its
+class is NUL's, and yyparse takes token 0 for the end of the input.
+
+### AS-16
+
+The port's refusal moved into the rule, which makes the original mode's path
+(log `met`, refuse) and the corrected mode's (log `applied`, an error, the two
+bytes of the buffer 0) one hook. With `--realbin` the trigger's original
+finishes with a byte of its stack for a value, the port refuses - the same pin
+`ascmp_cases.txt` has - so the trigger check now takes the port's refusal for
+"the original depends on state the port does not model" as its answer, not
+only where the original crashes.
+
+### AS-17: no object
+
+The owner chose the general correction over the narrow one (an absolute type
+for the failed expression): after an error the object is removed, in `main()`
+after pass 2, where the original counts the errors before its exit status 2.
+That changes the corrected end of every trigger with an error, so this patch
+also turns on `check_corrected.py`'s rule that a corrected assembly ends as an
+assembly must, and sets the object of those pins to none; the tree's check
+learned the one way AS-17 may change an assembly of the tree - the object of a
+source with errors (the 80186 tests without `-1`, v7's PDP-11 `table.s`, ...).
+
+### AS-05
+
+The fix idea is to put the entries in their places, but the table is the
+binary's data (`astables.py --check-c` compares the image with it). Sorting a
+copy would change nothing else - the search only ever compares names - so the
+rule gives the same result the simple way: when the search finds nothing, the
+whole table is looked through, and only `hlt` and `fcomsp` can be found there.
+
+### AS-12: the form was there
+
+Before choosing the message, the grammar: rule 58 is `JMPI e ',' imm`, and its
+action writes the opcode, the offset and the immediate as a word - the 8086's
+five bytes. `jmpi 5,6` is a syntax error because the segment is an immediate,
+`#6` or `*6`; nobody had tried that. `jmpi /20,#/fffb` assembles to exactly the
+five `.byte`s of Robotron's `mch.s`. So the correction makes rule 59, the plain
+expression, an error whose message names the form, and the bug entry, which
+had called the plain expression the only direct form, says what the original
+has.
+
+### F4b, the end
+
+Sixteen patches: `-1`, then fifteen rules for sixteen bugs. Three findings changed
+what the plan said without changing what it wanted: the buffer's limit for
+AS-13, `#n` for AS-18 and the far jump's form for AS-12. The check that mattered
+most was the one added for AS-18 - every assembler source of the tree with `-H`
+and `-F` -, which caught a correction that would have refused the kernel; it
+stays in `check_corrected.py`, with the three ways a correction may change the
+tree's assemblies listed: L-05's constants, the probe of AS-03, and no object
+after an error.

@@ -90,6 +90,21 @@ A rule is in one of two states:
 | L-04 | c1 | `-F` | active | `src/mutos_cc/c1rules/l_04.c` | `src/mutos_cc/c1port/c12.c`, `lconst()`: a long constant expression folded (`/`, `%`) | [L-04](MUTOS_ORIGINAL_BUGS.md) |
 | L-05 | c1 | `-F` | active | `src/mutos_cc/c1rules/l_05.c` | `src/mutos_cc/c1port/c1lib.c`, `c1_atof()`: a floating constant's text converted (`getree()`) | [L-05](MUTOS_ORIGINAL_BUGS.md) |
 | L-05 | as | `-F` | active | `src/mutos_as/asrules/l_05.c` | `src/mutos_as/aslib.c`, `c_atof()`: the text of a `.float` or `.double` converted (`do_float()`) | [L-05](MUTOS_ORIGINAL_BUGS.md) |
+| AS-03 | as | `-F` | active | `src/mutos_as/asrules/as_03.c` | `src/mutos_as/aslib.c`, `c_atof()`: `atof()` of a `.float`'s or `.double`'s text overflowed - `onfpe()`'s message with an empty second string, not `atof()`'s frame | [AS-03](MUTOS_ORIGINAL_BUGS.md) |
+| AS-04 | as | `-F` | active | `src/mutos_as/asrules/as_04.c` | `src/mutos_as/as1.c`, `action()`, rule 38 (a word without operands): the word's opcode written - `aam`'s `D4`, not the table's `D6` | [AS-04](MUTOS_ORIGINAL_BUGS.md) |
+| AS-05 | as | `-F` | active | `src/mutos_as/asrules/as_05.c` | `src/mutos_as/as3.c`, `lookop()`: a word the search missed looked for in the whole table - `hlt` and `fcomsp`, whose entries stand out of order | [AS-05](MUTOS_ORIGINAL_BUGS.md) |
+| AS-07 | as | `-F` | active | `src/mutos_as/asrules/as_07.c` | `src/mutos_as/as2.c`, `pass2()`: the odd text and data padded, with their relocation words, whatever segment came last | [AS-07](MUTOS_ORIGINAL_BUGS.md) |
+| AS-08 | as | `-F` | active | `src/mutos_as/asrules/as_08.c` | `src/mutos_as/as1.c`, `assign()` (rules 7 and 8): a plain symbol not defined yet on the right of `name =` made `sym+0`, evaluated in pass 2 | [AS-08](MUTOS_ORIGINAL_BUGS.md) |
+| AS-09 | as | `-F` | active | `src/mutos_as/asrules/as_09.c` | `src/mutos_as/as2.c`, `eval()`: `/` or `^` by 0, or -32768 by -1, which the 8086's `idiv` traps on - an error of the expression, the value 0 | [AS-09](MUTOS_ORIGINAL_BUGS.md) |
+| AS-10 | as | `-F` | active | `src/mutos_as/asrules/as_10.c` | `src/mutos_as/as1.c`, `action()`, rule 117 (an operand of index registers alone): `(bp)`'s displacement 0 in a value of its own, not the last one made - which also ends AS-06 | [AS-10](MUTOS_ORIGINAL_BUGS.md) |
+| AS-11 | as | `-F` | active | `src/mutos_as/asrules/as_11.c` | `src/mutos_as/as1.c`, `action()`, before its switch: rules 69 to 71, a branch to an indirect address - the `jmp` it skips to written `FF /4`, not `EA` | [AS-11](MUTOS_ORIGINAL_BUGS.md) |
+| AS-12 | as | `-F` | active | `src/mutos_as/asrules/as_12.c` | `src/mutos_as/as1.c`, `action()`, rule 59 (`jmpi` or `calli` of a plain expression): an error, nothing written - the far jump with its segment is rule 58's `jmpi off,#seg` | [AS-12](MUTOS_ORIGINAL_BUGS.md) |
+| AS-13 | as | `-F` | active | `src/mutos_as/asrules/as_13.c` | `src/mutos_as/as3.c`, `getch()`: a line read - one longer than the buffer holds (126 characters and the linefeed) an error, its rest dropped, the statement ended where the buffer ends | [AS-13](MUTOS_ORIGINAL_BUGS.md) |
+| AS-14 | as | `-F` | active | `src/mutos_as/asrules/as_14.c` | `src/mutos_as/as3.c`, `yylex()`: a token's start - a byte of 0200 or more there, or in the name or number the token is, an error (skipped, or made a blank) | [AS-14](MUTOS_ORIGINAL_BUGS.md) |
+| AS-15 | as | `-F` | active | `src/mutos_as/asrules/as_15.c` | `src/mutos_as/as3.c`, `lookup()`: a name's sum made its bucket - unsigned, so that no bucket is below the table | [AS-15](MUTOS_ORIGINAL_BUGS.md) |
+| AS-16 | as | `-F` | active | `src/mutos_as/asrules/as_16.c` | `src/mutos_as/as3.c`, `yylex()`: a character constant with no character - an error, the value 0 | [AS-16](MUTOS_ORIGINAL_BUGS.md) |
+| AS-17 | as | `-F` | active | `src/mutos_as/asrules/as_17.c` | `src/mutos_as/as2.c`, `main()`: an assembly with errors - its object removed, so that nothing takes it for current and no stale relocation type reaches a file | [AS-17](MUTOS_ORIGINAL_BUGS.md) |
+| AS-18 | as | `-F` | active | `src/mutos_as/asrules/as_18.c` | `src/mutos_as/as1.c`, `imm8()`: a byte constant `*n` that rules 17, 21, 42, 44 and 72 write as a byte, checked against the form's range - in pass 1, or in pass 2 for a value known only then (the byte's record flagged, `asrules.c`'s `as_byte_check()`) | [AS-18](MUTOS_ORIGINAL_BUGS.md) |
 | L-11 | c1 | `-F` | active | `src/mutos_cc/c1rules/l_11.c` | `src/mutos_cc/c1port/c1lib.c`, `c1_ftol()`: a floating constant from 2\*\*30 in magnitude converted (`doinit()`) | [L-11](MUTOS_ORIGINAL_BUGS.md) |
 | LD-06 | ld | `-F` | active | `src/mutos_ld/ldrules/ld_06.c` | `src/mutos_ld/ld.c`, `error()`: the error level set | [LD-06](MUTOS_ORIGINAL_BUGS.md) |
 | LD-08 | ld | `-F` | active | `src/mutos_ld/ldrules/ld_08.c` | `src/mutos_ld/ld.c`, `middle()`: the six bytes of `jmp $` added to the text | [LD-08](MUTOS_ORIGINAL_BUGS.md) |
@@ -143,7 +158,9 @@ where `-1` would apply it.
   5 - a branch `c2` makes short might not reach (tried: it does not). The
   code tables are generated from the binary and stay untouched; the row
   is rewritten when it is matched, as C1-06 does. `mutos_as` takes the
-  form only with `-1`, and reports it (`as: -1: ... shift n`).
+  form only with `-1`, and reports it (`as: -1: ... shift n`); since step
+  F4b its count must be known in pass 1 and 0 to 31, the counts on which
+  the 80186, which masks the count to five bits, and the V30 agree.
 
 - **V30-IMUL** (`c1`, with a half in `c2`; step V3, since 2026-11-15): `mov
   cx,*n.` / `imul cx` becomes `imul ax,*n.` (6B /r ib) or `imul ax,#n` (69

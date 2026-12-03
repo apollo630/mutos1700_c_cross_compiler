@@ -28,6 +28,13 @@ and the shifts are refused - and `tests/realbin/ascmp.py goldens` runs
 these seven files through the original (under the emulator) and `mutos_as`
 without `-1`, which treat them alike.
 
+Since step F4b (2026-12-02) a shift count of `-1` must be 0 to 31 (the
+counts on which the 80186, which masks the count to five bits, and the V30,
+which does not, agree): `shift_rotate_imm_count_test.s` lost its one count
+of 33, which it had written as the byte `21h` to show that the assembler
+does not mask; its recorded object (`v30_with_1.md5`) and report are those
+of the file without it, and `../check_switches.sh` checks the error.
+
 With `-1` the assembler reports, on one line of the standard error, the
 80186/V30 instructions of the object by kind (`docs/TOOLCHAIN_PLAN.md`,
 decision 16, since 2026-11-08); `v30_with_1.report` pins the seven

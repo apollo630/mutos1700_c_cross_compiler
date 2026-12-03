@@ -111,7 +111,8 @@ NOARG = ['ret', 'nop', 'cwd', 'cbw', 'cld', 'std', 'cli', 'sti', 'clc', 'stc',
          'aam', 'aad', 'in', 'out', 'inw', 'outw', 'rep', 'repe', 'repne',
          'repz', 'repnz']
 # the 80186 set (mutos_as -1) and spellings the original has no table entry
-# for or only mutos_as has
+# for (until step F4b mutos_as -1 took movsw, inb, outb and bloss; since
+# then they are names to both)
 I186 = ['pusha', 'popa', 'leave', 'insb', 'insw', 'outsb', 'outsw']
 ODD = ['movsw', 'inb', 'outb', 'bloss', 'lods', 'stos', 'esc', 'fld', 'fadd',
        'movw', 'addw', 'pushb', 'callf', 'retf', 'retn', 'jmpf', 'jmpi',
