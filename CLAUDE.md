@@ -278,8 +278,10 @@ sandboxes without SSH keys configured, e.g. `git clone https://github.com/apollo
   since step F5, with fewer programs in the corrected mode (`--mode corrected`).
   `check_kernel_mode.py` (in `make test`, since step F5): five real kernel sources and
   `mch` through the kernel's makefile in each mode, `scripts/kcmp.py -t -l` accounting for
-  every difference by the rule log (`docs/KERNEL_BUILD_CORRECTED.md`). `modes.py`: the
-  mode the checks expect as the default.
+  every difference by the rule log (`docs/KERNEL_BUILD_CORRECTED.md`); since 2026-12-05
+  also with `-1` in both builds, where the V30 rules account for nothing; the owner's
+  build and boot of the corrected kernel, 2026-12-05: `hwlog_2026-12-05.txt`. `modes.py`:
+  the mode the checks expect as the default.
   `check_v30report.py` (in `make test`, since 2026-11-21): four real kernel sources
   built with `-1` through the kernel's makefile (`mutos_make CFLAGS=...`), and
   `scripts/v30report.py` on the log - its sum and `--forms`.
@@ -358,7 +360,8 @@ sandboxes without SSH keys configured, e.g. `git clone https://github.com/apollo
     owner's A7100 on 2026-11-28 - it works. **`docs/KERNEL_BUILD_CORRECTED.md`** (since
     2026-12-03, step F5): the kernel in the corrected mode, the default since F5 - built
     with the corrected `arith.a` and the rule log, every difference from the original
-    build accounted for by `scripts/kcmp.py -t -l`, the boot (and the same with `-1`).
+    build accounted for by `scripts/kcmp.py -t -l`, the boot (and the same with `-1`);
+    built and booted on the owner's A7100 on 2026-12-05 - it works.
     Since F5 the original kernel is built with `MUTOS_MODE=original`.
   * **`docs/RULES.md`** (since 2026-11-08): the register of the rules of the corrected
     mode and of `-1` (`docs/TOOLCHAIN_PLAN.md`, section 7) - each rule's file, hook,

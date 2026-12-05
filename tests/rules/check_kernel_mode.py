@@ -25,7 +25,13 @@ log on (MUTOS_RULELOG):
      (an object stands in for it) and conf/arith.a: the original's
      archive (tests/mutos1700_arith/) in the original tree, the corrected
      copy (src/libc_fixed/arith.a) in the corrected one - accounted for
-     (amx.o and arith.a); another archive in the corrected tree - not.
+     (amx.o and arith.a); another archive in the corrected tree - not;
+  4. with CFLAGS="-c -O -K1024 -1" (docs/KERNEL_BUILD_CORRECTED.md, step
+     9), in the original and in the corrected mode: kcmp.py -t -l accounts
+     for amx.o by C1-03 alone - the V30 rules' entries, which both builds
+     have, account for nothing - with exit status 0; the -1 build against
+     the 8086 build of 1, whose objects with 80186/V30 code differ by the
+     V30 rules alone: not accounted for (exit status 1).
 
 Usage: check_kernel_mode.py [ROOT]   (default: $MUTOS_ROOT, else <tree>/mutos_root)
 Exit status 1 on any failure. Python 3, standard library only.
@@ -84,16 +90,19 @@ def tree(tmp):
     return conf
 
 
-def build(tmp, root, mode):
-    """The tree built in tmp with MUTOS_MODE=mode (None: unset): (conf, the
-    rule log, exit status, output)."""
+V30_CFLAGS = 'CFLAGS=-c -O -K1024 -1'
+
+
+def build(tmp, root, mode, macros=()):
+    """The tree built in tmp with MUTOS_MODE=mode (None: unset) and the
+    makefile macros given: (conf, the rule log, exit status, output)."""
     conf = tree(tmp)
     log = os.path.join(tmp, 'rules.log')
     env = dict(os.environ, MUTOS_ROOT=root, MUTOS_RULELOG=log)
     env.pop('MUTOS_MODE', None)
     if mode is not None:
         env['MUTOS_MODE'] = mode
-    r = subprocess.run([check_editors.MAKE] + TARGETS, cwd=conf, env=env,
+    r = subprocess.run([check_editors.MAKE] + list(macros) + TARGETS, cwd=conf, env=env,
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     return conf, log, r.returncode, r.stdout.decode('latin-1')
 
@@ -174,6 +183,27 @@ def main(argv):
         st, out = kcmp('-t', cconf, oconf, '-l', clog)
         check(st == 1 and 'not the corrected copy' in row(out, 'mutos'),
               'kcmp.py -l, the kernel with another arith.a: %d %r' % (st, row(out, 'mutos')))
+        # 4. with -1 in both builds: the V30 rules account for nothing
+        v30 = {}
+        for tag, mode in (('original', modes.ORIGINAL), ('corrected', modes.CORRECTED)):
+            conf, log, st, out = build(os.path.join(tmp, tag + '-1'), root, mode, [V30_CFLAGS])
+            check(st == 0 and '80186/V30 instructions' in out,
+                  'make %s (%s): exit %d %r' % (V30_CFLAGS, tag, st, out[-300:]))
+            v30[tag] = conf, log
+        o1conf, _ = v30['original']
+        c1conf, c1log = v30['corrected']
+        st, out = kcmp('-t', c1conf, o1conf, '-l', c1log)
+        amx = row(out, '../io/amx.o')
+        check(st == 0 and amx.endswith('accounted for: C1-03 2'),
+              'kcmp.py -t -l with -1: amx.o not accounted for by C1-03 alone: %d %r'
+              % (st, amx or out[-300:]))
+        for t in TARGETS:
+            if t != '../io/amx.o':
+                check(' same' in row(out, t), 'kcmp.py -t -l with -1: %r' % row(out, t))
+        st, out = kcmp('-t', c1conf, oconf, '-l', c1log)
+        tty = row(out, '../io/tty.o')
+        check(st == 1 and differs(tty) and 'accounted' not in tty,
+              'kcmp.py -t -l, the -1 build against the 8086 build: %d %r' % (st, tty))
     print('check_kernel_mode: the default the %s mode; %d checks, %d failed'
           % (modes.DEFAULT, CHECKS, len(FAILED)))
     return 1 if FAILED else 0

@@ -2082,3 +2082,46 @@ accounted), and the kernel's row with each `arith.a`. The guide for the
 owner's tree is `docs/KERNEL_BUILD_CORRECTED.md`; the original kernel now
 needs `MUTOS_MODE=original` (`KERNEL_BUILD.md`, step 5, and the V30 guide's
 step 1).
+
+### The boot (2026-12-05)
+
+The owner built the corrected kernel on his tree by the guide and booted it
+on the A7100. Every number was the one the repository's sources had
+predicted: the `size` line `50560+8288+44600`, `amx.o` 8 bytes longer and
+accounted for by C1-03, 60 objects the same, the kernel accounted for by
+`amx.o` and the corrected `arith.a`. That was not certain beforehand: the
+tree has 45 C sources the repository does not hold, and any of them could
+have met a correction of `c1`. None did: in the owner's kernel the
+corrections of F1 and F4 change the code of `amx.c` alone, which the 7100
+configuration does not link. So the kernel that booted differs from the
+original by three long routines of `arith.a` only (`aldiv.o`, `ldiv.o`,
+`lrem.o`), and the boot showed them working in the kernel, which prints
+its numbers through them: `dmesg`, `ls -l /`, a program compiled with the
+machine's `cc`, the V4 kit with every value as expected, the file system
+clean afterwards. With it F5 is done, and stage F.
+
+Step 9, the same with `-1`, gave the same differences on top of the V30
+build of 2026-11-28 (8 bytes in `amx.o`, 64 in the kernel) and the same
+`v30report.py` line as then, and was reported booting. Its `size` line,
+though, was the V30 build's of 2026-11-28 (`49152+...`), not the new
+kernel's, which `kcmp.py` read as 49,216: which of the two went onto the
+test medium is the owner's to confirm.
+
+### `kcmp.py -l` and the V30 rules (2026-12-05)
+
+The owner's step 9 - the corrected kernel with `-1`, compared with the V30
+build of the original mode - passed, but its `amx.o` line read `accounted
+for: C1-03 2, V30-IMUL 304, V30-PUSH 99, V30-SHIFT 2`. The accounting took
+every `applied` entry of `c1` and `c2`, and the V30 rules write such
+entries too: `c1`'s V30-IMUL one per product (162 in `amx.c`), `c2`'s one
+per length it measures for a branch (142). Against a reference built with
+`-1` as well those entries explain nothing - the reference has the same
+instructions - and they made the check weaker than the guide said: an
+object of the 45 with 80186/V30 code that differed by something else would
+have been accounted for by its V30 entries. Without `-1` the V30 rules are
+only `met`, so leaving them out changes nothing in step 6. `kcmp.py` now
+counts the corrections' entries alone; `check_kernel_mode.py` builds its
+tree with `-1` in both modes and checks `amx.o`'s line - `C1-03 2` and
+nothing else - and that the `-1` build against the 8086 build, which
+differs by the V30 rules alone, is not accounted for. Reproducing the
+owner's line from the repository's `amx.c` gave the same three counts.

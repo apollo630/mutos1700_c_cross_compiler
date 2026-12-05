@@ -16,8 +16,9 @@ Usage:
                                    that tree's conf/ directory)
     kcmp.py -t CONF REFCONF -l LOG the same, CONF built in the corrected mode
                                    with the rule log LOG (MUTOS_RULELOG),
-                                   REFCONF in the original mode: every
-                                   difference must be accounted for
+                                   REFCONF in the original mode with the
+                                   same CFLAGS: every difference must be
+                                   accounted for
     kcmp.py A B                    two objects or two kernels
 
 CONF is the kernel's conf/ directory after "make". An object counts as the same
@@ -28,12 +29,17 @@ without -C, so they carry the local L symbols that cc's "as -gC" leaves out.
 
 With -l (docs/KERNEL_BUILD.md, step 7; docs/TOOLCHAIN_PLAN.md, step F5) an
 object that differs is accounted for when the rule log has an "applied"
-entry of c1 or c2 for its source (src=, the source cc compiled: its name
-the object's, or the object's up to its configuration suffix - cons_M7100.o
-from cons_NOBIOS.c, intr_AC.o from intr.c); the kernel "mutos" when every
-object that differs is accounted for and something differs - an object, or
-conf/arith.a, which must then be the corrected copy the repository builds
-(src/libc_fixed/arith.a: L-04, L-08 of docs/MUTOS_ORIGINAL_BUGS.md).
+entry of a correction of c1 or c2 for its source (src=, the source cc
+compiled: its name the object's, or the object's up to its configuration
+suffix - cons_M7100.o from cons_NOBIOS.c, intr_AC.o from intr.c). The
+entries of the V30 rules (V30-PUSH, V30-SHIFT, V30-IMUL) account for
+nothing: both builds are made with the same CFLAGS, so with -1
+(docs/KERNEL_BUILD_CORRECTED.md, step 9) the reference has them too, and
+without -1 they are not applied. The kernel "mutos" is accounted for when
+every object that differs is accounted for and something differs - an
+object, or conf/arith.a, which must then be the corrected copy the
+repository builds (src/libc_fixed/arith.a: L-04, L-08 of
+docs/MUTOS_ORIGINAL_BUGS.md).
 An entry of as or ld names no source: an object that differs by one alone
 stays DIFFERENT, for a person to read the log.
 
@@ -126,13 +132,16 @@ FIXED_ARITH = os.path.join(REPO, 'src', 'libc_fixed', 'arith.a')
 
 
 def applied_by_source(log):
-    """{source stem: {rule: count}} of the log's "applied" entries of c1
-    and c2 (c2's chunk=1 entries, a function's range, left out)."""
+    """{source stem: {rule: count}} of the log's "applied" entries of the
+    corrections of c1 and c2 (the V30 rules' entries, which both builds
+    have with -1, and c2's chunk=1 entries, a function's range, left out)."""
     out = {}
     with open(log, encoding='latin-1') as f:
         for line in f:
             parts = line.split()
             if len(parts) < 3 or parts[0] not in ('c1', 'c2') or parts[2] != 'applied':
+                continue
+            if parts[1].startswith('V30-'):
                 continue
             keys = dict(p.split('=', 1) for p in parts[3:] if '=' in p)
             if keys.get('chunk') == '1' or 'src' not in keys:

@@ -317,7 +317,9 @@ clean:
 # sources and mch through the kernel's makefile with MUTOS_MODE=original,
 # =corrected and unset (the default's build), and checks that
 # scripts/kcmp.py -t -l accounts for every difference by the rule log
-# (amx.o by C1-03), the kernel's row with conf/arith.a included.
+# (amx.o by C1-03), the kernel's row with conf/arith.a included; since
+# 2026-12-05 also with CFLAGS="-c -O -K1024 -1" in both modes, where the
+# V30 rules, which both builds have, account for nothing.
 # tests/mutos_cc/fuzz/check_x86sim_v30.py pins what
 # x86sim.py does with the three 80186/V30 forms (values, flags, V30
 # clocks), which mutos_as -1 must take.

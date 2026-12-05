@@ -6,7 +6,8 @@ correct the bugs of the originals that `docs/RULES.md` lists. This guide
 builds the MUTOS 1700 kernel that way - with its original, unchanged
 `conf/Makefile`, as [`KERNEL_BUILD.md`](KERNEL_BUILD.md) does - accounts for
 every difference from the original kernel, and boots it on the A7100 from a
-test medium: the last part of step F5.
+test medium: the last part of step F5 - done on 2026-12-05, the kernel boots
+and works ("The result on the A7100", at the end).
 
 The kernel is 8086 code: it runs on the A7100's original 8086 and on the
 owner's NEC V30. The same kernel with `-1`, for the V30, is step 9
@@ -151,10 +152,12 @@ echo "Exit: $?"
 
 `kcmp.py -t` compares each of the 61 objects and the kernel `mutos` with
 the reference build; with `-l` an object that differs is accounted for when
-the rule log has an `applied` entry of `c1` or `c2` for its source, and the
-kernel when every object that differs is accounted for and something
-differs - an object, or `conf/arith.a`, which must then be the corrected
-copy. Expected, from the repository's sources:
+the rule log has an `applied` entry of a correction of `c1` or `c2` for its
+source, and the kernel when every object that differs is accounted for and
+something differs - an object, or `conf/arith.a`, which must then be the
+corrected copy. The entries of the V30 rules account for nothing: the
+reference is built with the same flags, so with `-1` (step 9) it has them
+too. Expected, from the repository's sources:
 
 ```
 ../io/amx.o              amx            header: text 7652 ...; accounted for: C1-03 2
@@ -230,11 +233,28 @@ echo "Exit: $?"
   build (it runs with the environment of the build: no `MUTOS_MODE`, the
   corrected mode) and must end as in `KERNEL_BUILD_V30.md`, step 5: each
   80186/V30 instruction a probed form, as many as the build's report.
+- The build ends with the `size` line and `Exit: 0`. When no linked
+  object differs: `49216+8288+44600 = 102104b = 0307330b` - the text of
+  the V30 kernel of `KERNEL_BUILD_V30.md` (49,152 bytes) plus the 64 of
+  `arith.a`, as in step 4.
 - `kcmp.py -t ... -l` compares with the V30 build of
   `KERNEL_BUILD_V30.md` (`~/sys_v30`, the original mode, the tree's
-  `arith.a`): the same V30 rules on both sides, so what differs must be
-  the corrections - from the repository's sources `amx.o` (C1-03) and the
-  kernel (`arith.a`), `Exit: 0`.
+  `arith.a`): the same V30 rules on both sides, which `kcmp.py` therefore
+  counts for nothing, so what differs must be the corrections. Expected,
+  from the repository's sources:
+
+  ```
+  ../io/amx.o              amx            header: text 7264 ...; accounted for: C1-03 2
+  ...
+  mutos                    mutos          header: text 49216 ...; accounted for: 1 object(s), arith.a, the corrected copy
+
+  accounted for: 2, same: 60
+  Exit: 0
+  ```
+
+  (Until 2026-12-05 `kcmp.py` also listed the V30 rules' entries for
+  `amx.c` - `V30-IMUL 304, V30-PUSH 99, V30-SHIFT 2` - and would have taken
+  them as accounting for an object that differed by something else.)
 
 Then steps 7 and 8 with `~/sys_fixv30/conf/mutos`.
 
@@ -258,7 +278,10 @@ Then steps 7 and 8 with `~/sys_fixv30/conf/mutos`.
   accounted for by C1-03, the others the same, exit status 0; with the
   original build's log not accounted for; the kernel's row with
   `conf/arith.a` the corrected copy accounted for, with another archive
-  not.
+  not. Since 2026-12-05 also with `CFLAGS="-c -O -K1024 -1"` in both
+  modes, as in step 9: `amx.o` accounted for by `C1-03 2` alone, the
+  others the same; the `-1` build against the 8086 build, whose objects
+  differ by the V30 rules alone, not accounted for.
 - `tests/rules/check_accounting.py` (in `make test`): the repository's 13
   kernel sources with `-F`, every byte that differs in an applied rule's
   range - C1-03 in `amx.c`, nothing else, with and without `-1`.
@@ -269,3 +292,28 @@ Then steps 7 and 8 with `~/sys_fixv30/conf/mutos`.
   "How this was verified" (step 8, 2026-11-21) - from the 61 objects of
   `kernel_opt/` and the owner's archive `50496+8288+44600`, with the copy
   `50560+8288+44600`.
+- **On the owner's tree and A7100** (2026-12-05): steps 1 to 9, below.
+
+## The result on the A7100 (2026-12-05)
+
+What the host and the machine printed, and the owner's report, are
+`tests/rules/hwlog_2026-12-05.txt`; the evidence in full is `STATUS.md`,
+"Step F5".
+
+- **The build** (steps 4 and 6): `50560+8288+44600 = 103448b = 0312030b`;
+  `kcmp.py -t -l` against the reference build: `amx.o` accounted for by
+  `C1-03 2`, the kernel by it and `arith.a, the corrected copy`,
+  `accounted for: 2, same: 60`, `Exit: 0` - as expected above, line for
+  line. In the owner's tree, too, the corrections changed the code of
+  `amx.c` alone.
+- **The boot** (step 8): the kernel boots; `dmesg`, `ls -l /`, a program
+  compiled with the machine's `cc`, the kit of step V4 (`v30check.sh`:
+  every value as expected); the file system check clean afterwards.
+- **Step 9**, with `-1`: `v30report.py --forms` as on 2026-11-28 (58 of 58
+  sources, 1,310 80186/V30 instructions, each a probed form); `kcmp.py -t
+  -l` against the V30 build: `amx.o` (`C1-03 2`, and the V30 rules'
+  entries the `kcmp.py` of then still listed) and the kernel (text 49,216
+  against 49,152) accounted for, `same: 60`, `Exit: 0`. Reported booting
+  with no issue. The `size` line sent with it was the reference's
+  (`49152+...`), not this build's: which kernel the test medium carried is
+  to be confirmed with step 7.3's `cmp`.
