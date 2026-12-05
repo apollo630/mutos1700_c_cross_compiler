@@ -2102,10 +2102,12 @@ clean afterwards. With it F5 is done, and stage F.
 
 Step 9, the same with `-1`, gave the same differences on top of the V30
 build of 2026-11-28 (8 bytes in `amx.o`, 64 in the kernel) and the same
-`v30report.py` line as then, and was reported booting. Its `size` line,
-though, was the V30 build's of 2026-11-28 (`49152+...`), not the new
-kernel's, which `kcmp.py` read as 49,216: which of the two went onto the
-test medium is the owner's to confirm.
+`v30report.py` line as then, and it boots too. The `size` line of the
+first report was the V30 build's of 2026-11-28 (`49152+...`), not the new
+kernel's, which `kcmp.py` had read as 49,216; asked, the owner sent the
+new kernel's - `49216+8288+44600` - and `kcmp.py`'s output again, now
+with `amx.o` accounted for by `C1-03 2` alone (the change below, on his
+tree).
 
 ### `kcmp.py -l` and the V30 rules (2026-12-05)
 

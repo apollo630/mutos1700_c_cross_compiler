@@ -73,9 +73,7 @@ Guideline 11).
 | 2026-12-03 | Confirmed, the three points where step F4b's measurement changed the plan's wording: AS-13's limit is 126 characters (the buffer's; a statement of 127 is already a syntax error after which the original drops the rest of the file, a comment of 127 counts as two lines - in the corrected mode both are the error); AS-18 checks the byte constant `*n` only, not `#n` (`c1` writes C's conversion to a char that way: the kernel's `amx.c`, `dlock.c`, `slp.c`); AS-12 needs no new syntax - the original has `jmpi off,#seg` (rule 58), and the error of the form without a segment names it. Then: step F5. | `docs/TOOLCHAIN_PLAN.md`, step F4b; `STATUS.md`, "Step F4b" |
 
 Still the owner's to do or decide (`docs/TOOLCHAIN_PLAN.md`, sections 3, 6
-and 7, and `STATUS.md`, "Next up"): to confirm which kernel the test medium
-of the corrected kernel's optional step 9 carried (`STATUS.md`, "Step F5",
-4.); `make install`; the manual pages. (The port of
+and 7, and `STATUS.md`, "Next up"): `make install`; the manual pages. (The port of
 `as` and the `.comm` difference were decided on 2026-12-01, the corrections
 of `as` and the shape of `-1` on 2026-12-02, the table above.)
 
@@ -373,10 +371,12 @@ of `as` and the shape of `-1` on 2026-12-02, the table above.)
   booted and working (`dmesg`, `ls -l /`, the machine's `cc`, the V4 kit
   as expected, the file system clean). **F5 done, and stage F.** Step 9
   (with `-1`): `v30report.py --forms` as on 2026-11-28, `kcmp.py` exit
-  status 0 with the kernel at 49,216 bytes of text, reported booting; the
-  `size` line sent with it was the reference's (`49152+...`), so which
-  kernel the medium carried is his to confirm. Found with it:
+  status 0 with the kernel at 49,216 bytes of text, booting; the `size`
+  line of the first report was the reference's (`49152+...`) - asked, he
+  sent the build's the same day, `49216+8288+44600`, and `kcmp.py` again,
+  `amx.o` by `C1-03 2` alone. Found with it:
   `kcmp.py -l` counted the V30 rules' entries as accounting (the `amx.o`
   line listed `V30-IMUL 304, V30-PUSH 99, V30-SHIFT 2`); since then it
   counts the corrections' alone, and `check_kernel_mode.py` checks step
-  9's case. Next: `make install` and the manual pages.
+  9's case. Next: `make install` and the manual pages. (Pushed as
+  `bd6fbde`; the confirmation of step 9 in a patch of its own after it.)

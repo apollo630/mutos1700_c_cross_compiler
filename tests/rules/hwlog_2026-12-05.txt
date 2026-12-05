@@ -1,8 +1,9 @@
 Step F5, the kernel built in the corrected mode (docs/KERNEL_BUILD_CORRECTED.md),
 on the owner's A7100 (NEC V30 at 15 MHz) under MUTOS 1700, reported
-2026-12-05 (STATUS.md, "Step F5"). Two parts, the guide's steps 1 to 8 and
-its optional step 9, each as the owner sent it; the lines starting "#" are
-not his.
+2026-12-05 (STATUS.md, "Step F5"). Three parts, the guide's steps 1 to 8,
+its optional step 9, and what the owner sent the same day when asked about
+step 9's size line - each as he sent it; the lines starting "#" are not
+his.
 
 # 1. Steps 1 to 8: the corrected kernel, 8086 code.
 #    The size line of step 4. Expected: 50560+8288+44600 = 103448b = 0312030b.
@@ -23,9 +24,7 @@ kernel boots, no issues (dmesg ok, ls -l / ok, test compile ok, v30check.sh log 
 #    The size line as sent. It is the reference's - the V30 kernel of
 #    2026-11-28 (KERNEL_BUILD_V30.md), built in the original mode with the
 #    tree's arith.a -, not this build's: kcmp.py below read this build's
-#    kernel header as text 49216. Expected for this build:
-#    49216+8288+44600 = 102104b = 0307330b. Which of the two kernels the
-#    test medium carried is to be confirmed (the guide's step 7.3, cmp).
+#    kernel header as text 49216. This build's line is in part 3.
 size mutos: 49152+8288+44600 = 102040b = 0307230b
 #    "v30report.py ../build.log --forms":
 v30report: 58 of 58 sources with -1 compiled again with -S: 1310 80186/V30 instructions (push 856, shift 208, imul 246), each a probed form and as many as the build's report
@@ -39,3 +38,16 @@ accounted for: 2, same: 60
 Exit: 0
 #    The owner's report:
 kernel boots, no issues detected
+
+# 3. Asked about step 9's size line, the same day: the size line of this
+#    build, and kcmp.py run again - by then the kcmp.py of 2026-12-05,
+#    which counts the corrections' entries alone. The commands' paths to
+#    the repository shortened, kcmp's 60 "same" lines left out; no "Exit:"
+#    line was sent, the summary has no DIFFERENT (exit status 0).
+$ mutos_size ~/sys_fixv30/conf/mutos
+49216+8288+44600 = 102104b = 0307330b
+$ kcmp.py -t ~/sys_fixv30/conf ~/sys_v30/conf -l /tmp/rules_v30.log
+../io/amx.o              amx            header: text 7264 data 704 bss 0, reference 7256 704 0; accounted for: C1-03 2
+mutos                    mutos          header: text 49216 data 8288 bss 44600, reference 49152 8288 44600; accounted for: 1 object(s), arith.a, the corrected copy
+
+accounted for: 2, same: 60

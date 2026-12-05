@@ -313,7 +313,8 @@ What the host and the machine printed, and the owner's report, are
   sources, 1,310 80186/V30 instructions, each a probed form); `kcmp.py -t
   -l` against the V30 build: `amx.o` (`C1-03 2`, and the V30 rules'
   entries the `kcmp.py` of then still listed) and the kernel (text 49,216
-  against 49,152) accounted for, `same: 60`, `Exit: 0`. Reported booting
-  with no issue. The `size` line sent with it was the reference's
-  (`49152+...`), not this build's: which kernel the test medium carried is
-  to be confirmed with step 7.3's `cmp`.
+  against 49,152) accounted for, `same: 60`, `Exit: 0`; the `size` line
+  `49216+8288+44600 = 102104b = 0307330b` (the first report had sent the
+  reference's), and `kcmp.py` run again after its change of 2026-12-05:
+  `amx.o` accounted for by `C1-03 2` alone - as expected above, line for
+  line. The kernel boots with no issue.

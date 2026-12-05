@@ -3877,12 +3877,13 @@ instructions (push 856, shift 208, imul 246), each a probed form; `kcmp.py -t -l
 against the V30 build of `KERNEL_BUILD_V30.md` (the original mode): `amx.o` (7,264
 against 7,256) accounted for by C1-03, the kernel (49,216 against 49,152) by it and
 `arith.a`, 60 the same, exit status 0 - the corrections change the V30 kernel exactly as
-they change the 8086 one (8 bytes in `amx.o`, 64 in the kernel). Reported booting with
-no issue. The `size` line sent with it, `49152+8288+44600 = 102040b = 0307230b`, is the
-reference's (the V30 kernel of 2026-11-28), not this build's, whose header `kcmp.py`
-read as 49,216 (`49216+8288+44600 = 102104b = 0307330b`, which the guide's step 9 now
-gives): which of the two the test medium carried is the owner's to confirm (step 7.3's
-`cmp`).
+they change the 8086 one (8 bytes in `amx.o`, 64 in the kernel). It boots with no
+issue. The `size` line of the first report, `49152+8288+44600 = 102040b = 0307230b`, was
+the reference's (the V30 kernel of 2026-11-28); asked the same day, the owner sent this
+build's, `49216+8288+44600 = 102104b = 0307330b` - the line the guide's step 9 now
+gives -, and `kcmp.py -t -l` run again with the `kcmp.py` below: `amx.o` `accounted
+for: C1-03 2` alone, the kernel as before, `accounted for: 2, same: 60`, nothing
+unaccounted for (exit status 0).
 
 **`kcmp.py -l` and the V30 rules** (2026-12-05). The accounting counts the entries of
 the corrections only, not those of V30-PUSH, V30-SHIFT and V30-IMUL: `kcmp.py -l`
@@ -3895,8 +3896,8 @@ build that differed by something else would have been accounted for by its V30 e
 - 45 of the 58 sources compiled with `-1` have some (the 45 objects the V30 rules
 shortened on 2026-11-28). `check_kernel_mode.py` now builds its tree
 with `CFLAGS="-c -O -K1024 -1"` in both modes too: `amx.o` accounted for by `C1-03 2`
-alone (the owner's line, reproduced from the repository's `amx.c` with the same counts),
-the others the same; the `-1` build against the 8086 build of the original mode - whose
+alone (the owner's line, reproduced from the repository's `amx.c` with the same counts;
+on his tree the same day the rerun gave `C1-03 2` alone), the others the same; the `-1` build against the 8086 build of the original mode - whose
 objects with 80186/V30 code differ by the V30 rules alone - not accounted for, exit
 status 1. Both checks fail with the `kcmp.py` of F5. The guide's step 9 gives what to
 expect (the `size` line `49216+8288+44600`, the `kcmp.py` lines).
