@@ -124,6 +124,16 @@
 #                   # original ld through mutos_root/ (needs the Python
 #                   # module "unicorn" and, for cc's stub, a C compiler;
 #                   # see tests/realbin/README.md)
+#   make install    # install the toolchain (scripts/install.sh;
+#                   # docs/TOOLCHAIN_PLAN.md, decision 17): the commands
+#                   # mutos_cc .. mutos_em in $(BINDIR), the MUTOS root in
+#                   # $(ROOTDIR) with the passes in its lib/, the manual
+#                   # pages of man/ in $(MANDIR)/manN/ - the tools built
+#                   # again with $(ROOTDIR) as their root; DESTDIR stages
+#                   # them for a package, e.g.
+#                   # make install PREFIX=$HOME/.local
+#   make uninstall  # remove what "make install" installed (with the same
+#                   # PREFIX, BINDIR, ROOTDIR, MANDIR and DESTDIR)
 #   make install-hooks # one-time per clone: run check-docs automatically
 #                       # before every commit (see .githooks/pre-commit)
 
@@ -143,7 +153,21 @@ endif
 MUTOS_ROOT_DEFAULT = $(CURDIR)/mutos_root
 SUBMAKE = $(MAKE) MUTOS_ROOT_DEFAULT='$(MUTOS_ROOT_DEFAULT)'
 
-.PHONY: all ld as cpp cc ar ranlib make nm size strip tsort lorder ed em libc_fixed root clean test fuzz check-docs check-libcatof check-runtime check-realbin install-hooks
+# Where "make install" puts the toolchain (docs/TOOLCHAIN_PLAN.md,
+# decision 17; scripts/install.sh): the commands in BINDIR, the installed
+# MUTOS root - the default the installed tools have compiled in - in
+# ROOTDIR, the manual pages in MANDIR/manN/. DESTDIR, empty by default,
+# is put in front of all three for staging a package; the tools still
+# look for ROOTDIR.
+PREFIX  = /usr/local
+BINDIR  = $(PREFIX)/bin
+ROOTDIR = $(PREFIX)/lib/mutos_root
+MANDIR  = $(PREFIX)/share/man
+DESTDIR =
+INSTALL_ENV = PREFIX='$(PREFIX)' BINDIR='$(BINDIR)' ROOTDIR='$(ROOTDIR)' \
+              MANDIR='$(MANDIR)' DESTDIR='$(DESTDIR)' MAKE='$(MAKE)'
+
+.PHONY: all ld as cpp cc ar ranlib make nm size strip tsort lorder ed em libc_fixed root clean test fuzz check-docs check-libcatof check-runtime check-realbin install uninstall install-hooks
 
 all: ld as cpp cc ar ranlib make nm size strip tsort lorder ed em libc_fixed root
 
@@ -323,6 +347,12 @@ clean:
 # tests/mutos_cc/fuzz/check_x86sim_v30.py pins what
 # x86sim.py does with the three 80186/V30 forms (values, flags, V30
 # clocks), which mutos_as -1 must take.
+# tests/install/check_install.py (since 2026-12-05) runs scripts/install.sh
+# into a temporary prefix, staged with DESTDIR and moved into place: the
+# files and links installed, the installed root compiled into the tools,
+# the installed tools - MUTOS_ROOT unset - giving the build tree's bytes
+# (cc, a library in the root's usr/lib/, make, lorder, nm, size, strip, ed),
+# and uninstall, which leaves a library put into the root alone.
 ACCOUNTING_ARGS =
 CORRECTED_ARGS =
 V30_ARGS =
@@ -377,6 +407,8 @@ test: all
 	@MUTOS_ROOT=$(MUTOS_ROOT_DEFAULT) python3 tests/rules/check_kernel_mode.py
 	@echo "== x86sim.py: the 80186/V30 forms of -1 and the V30 clocks =="
 	@python3 tests/mutos_cc/fuzz/check_x86sim_v30.py --as $(CURDIR)/src/mutos_as/mutos_as
+	@echo "== make install and make uninstall (scripts/install.sh), into a temporary prefix =="
+	@python3 tests/install/check_install.py
 
 # Checks every *.md file for the kind of drift a rebuild/regression run
 # can't catch: numbers restated in more than one place that disagree,
@@ -609,6 +641,21 @@ check-realbin: cc cpp as ld ar ranlib make nm size strip tsort lorder ed em libc
 FUZZ_ARGS = -n 500 -s 1
 fuzz: cpp cc as
 	@python3 tests/mutos_cc/fuzz/fuzz_c.py $(FUZZ_ARGS)
+
+# The installation (docs/TOOLCHAIN_PLAN.md, decision 17): scripts/install.sh
+# builds the commands and passes again in a temporary copy of src/, with
+# ROOTDIR compiled in, and installs them with the root's files and the
+# manual pages; the build tree's tools and mutos_root/ stay as they are.
+# It needs the corrected copy of libc.a, which "all" builds. "uninstall"
+# removes the same files, and the root's directories that are then empty.
+# No "+" and no $(MAKE) of its own on the line: "make -n install" installs
+# nothing (the script's makes do not share this make's jobs, but take its
+# -j).
+install: all
+	@$(INSTALL_ENV) sh scripts/install.sh install
+
+uninstall:
+	@$(INSTALL_ENV) sh scripts/install.sh uninstall
 
 # One-time setup per clone: points git at the tracked .githooks/ directory
 # instead of the untracked (and therefore un-shareable) .git/hooks/, so

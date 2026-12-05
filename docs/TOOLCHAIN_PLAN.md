@@ -44,8 +44,9 @@ corrected mode is the tools' default, every check against the goldens and
 the originals runs in the original mode itself, and the kernel in the
 corrected mode has its guide (`docs/KERNEL_BUILD_CORRECTED.md`); on
 2026-12-05 that kernel booted and worked on the owner's A7100 ("The result
-on the A7100" there), and so stage F is done too. Next: `make install` and
-the manual pages.
+on the A7100" there), and so stage F is done too. `make install` was
+decided and done on 2026-12-05 (section 8, decision 17). Next: the manual
+pages (section 8.3).
 
 **The test of it all (2026-11-07)**: the project owner built the MUTOS 1700
 kernel on Linux with its original, unchanged makefile, through `mutos_make` and
@@ -106,7 +107,9 @@ oracles (2026-10-20)"; the points that shape this plan are in section 5.
    | `usr/include/` | the original headers: `mutos/mutos_include/usr/include/` copied as it is, `sys/` and `local/` included (decided 2026-10-25; until then empty) |
    | `tmp/` | the temporary files the originals name under `/tmp` (`ld`'s `/tmp/ldaXXXXXX`, `cc`'s `/tmp/ctm...`) - added with step 2 (2026-10-22) |
 
-   `make install` comes later.
+   `make install` comes later - **decided and done 2026-12-05** (decision
+   17, section 8): an installed root of its own, which the installed tools
+   have compiled in.
 4. **`mutos_cpp` becomes a port** of the original `cpp` (Reiser's, SCCS
    `cpp.c 1.6 12/12/86`; the binary has its symbol table). That brings
    the `# N "file"` lines a compile without `-P` writes - the real `c0`
@@ -233,7 +236,8 @@ oracles (2026-10-20)"; the points that shape this plan are in section 5.
 Steps 6 to 9 in this order were proposed on 2026-10-25 (the archiver
 first, since `make`'s library makefiles need it; the editors last, since
 no makefile does). After step 9: the corrections and the 80186/V30 code of
-section 7 (decided 2026-11-08), then `make install` and the manual pages.
+section 7 (decided 2026-11-08), then `make install` (done 2026-12-05,
+section 8) and the manual pages.
 
 ## 4. The switch `-1` (decided 2026-10-20)
 
@@ -607,4 +611,96 @@ then AS (the port of `as`, decided 2026-12-01), then F4b (the corrections of `as
 (`make test`, `make check-realbin`, `make check-docs`, a fresh clone).
 
 Where it stands (2026-12-05): F0 to F3b and V1 to V4 done (V4b with them;
-the kernel built with `-1` booted on the A7100 on 2026-11-28); F4 done (the owner's choice of 2026-11-30; group A - C1-14, C1-16, C1-15, C1-05 - on 2026-11-30, with C1-09's documented form and C1-07 of group B; 2026-12-01 C1-09 whole, and C1-17, C1-19, C1-20 found with it; C1-11, and C1-21 to C1-24 found with it; 2026-12-02 C1-12 with C1-13, C1-04, C1-08); AS done 2026-12-02 (the port of `as`); F4b chosen the same day and done 2026-12-03 (`-1`'s tidying, AS-03 to AS-18 corrected); F5 done 2026-12-03 (the corrected mode the default), its kernel booted on the A7100 on 2026-12-05 (`docs/KERNEL_BUILD_CORRECTED.md`) - stages F and V are done. Then `make install` and the manual pages.
+the kernel built with `-1` booted on the A7100 on 2026-11-28); F4 done (the owner's choice of 2026-11-30; group A - C1-14, C1-16, C1-15, C1-05 - on 2026-11-30, with C1-09's documented form and C1-07 of group B; 2026-12-01 C1-09 whole, and C1-17, C1-19, C1-20 found with it; C1-11, and C1-21 to C1-24 found with it; 2026-12-02 C1-12 with C1-13, C1-04, C1-08); AS done 2026-12-02 (the port of `as`); F4b chosen the same day and done 2026-12-03 (`-1`'s tidying, AS-03 to AS-18 corrected); F5 done 2026-12-03 (the corrected mode the default), its kernel booted on the A7100 on 2026-12-05 (`docs/KERNEL_BUILD_CORRECTED.md`) - stages F and V are done. Then `make install` (done 2026-12-05, section 8) and the manual pages.
+
+## 8. Installing, and the manual pages (decided 2026-12-05)
+
+### 8.1 Decision 17: `make install`
+
+17. **`make install` puts the toolchain where it stays when the build tree
+    is gone** (`scripts/install.sh`; the project owner's choices of
+    2026-12-05, Claude's recommendations, in brackets the alternative not
+    taken):
+    - **The places**: `PREFIX`, by default `/usr/local`; the commands in
+      `BINDIR` (`$(PREFIX)/bin`), the installed MUTOS root in `ROOTDIR`
+      (`$(PREFIX)/lib/mutos_root`, the name of decision 3), the manual
+      pages in `MANDIR/manN/` (`$(PREFIX)/share/man`); `DESTDIR` stages
+      the files for a package, the tools still looking for `ROOTDIR`.
+      `make uninstall` with the same variables removes the same files, and
+      the root's directories that are then empty - a library someone put
+      into its `usr/lib/` stays.
+    - **The commands**: the thirteen `mutos_cc`, `mutos_as`, `mutos_ld`,
+      `mutos_ar`, `mutos_ranlib`, `mutos_make`, `mutos_nm`, `mutos_size`,
+      `mutos_strip`, `mutos_tsort`, `mutos_lorder`, `mutos_ed`, `mutos_em`.
+      The passes `cpp`, `c0`, `c1`, `c2` are not among them: they are
+      programs in the installed root's `lib/`, under the names MUTOS gives
+      them (`/lib/c0`), and `cc` runs them from there. (Not taken: the
+      passes in `BINDIR` too, as `mutos_cpp` .. `mutos_c2`, with pages of
+      their own.)
+    - **The root compiled in**: decision 2 extended - the installed tools
+      have the installed root compiled in, as the build tree's have the
+      tree's `mutos_root/`. So `make install` builds the commands and
+      passes again, in a temporary copy of `src/`, with `ROOTDIR` as
+      `MUTOS_ROOT_DEFAULT`; the build tree's own tools and `mutos_root/`
+      stay as they are, and `make test` keeps testing them. `MUTOS_ROOT`
+      still overrides the default. The places are refused unless they are
+      absolute paths of the characters `A-Z a-z 0-9 _ . / + -` (they go
+      into C strings and `sed` expressions), and `ROOTDIR` may not be the
+      tree's own root.
+    - **The installed root** is the build tree's root (decision 3) with
+      three differences: the passes are programs, not links; its `bin/`
+      links to the commands in `BINDIR` (relative,
+      `../../../bin/mutos_cc`, in the default layout); and its `tmp` is a
+      symbolic link to the host's `/tmp`, so that the root stays read-only
+      for its users (FHS: `/usr` may be mounted read-only), the host
+      cleaning up after the tools as it does after its own. (Not taken: a
+      directory of its own with mode 1777.)
+    - **The manual pages**: every file of `man/` whose name ends in `.N`
+      (N 1 to 9) goes to `MANDIR/manN/` - so the pages of section 8.3
+      decide which are installed. A page that defines the string `Mr`
+      (a line `.ds Mr <path>`, shown in its text as `\*(Mr`) gets the
+      installed root as its value; every other line is copied as it is.
+      The original German pages of `mutos/mutos_man/` are not installed:
+      they stay archive material in the repository. (Not taken: them in
+      the installed root's `usr/man/`.)
+
+    **Done 2026-12-05**: `scripts/install.sh`, `make install`, `make
+    uninstall`; checked by `tests/install/check_install.py` (in `make
+    test`): an installation staged with `DESTDIR` and moved into place,
+    its files, the root compiled in, the installed tools - with
+    `MUTOS_ROOT` unset - giving the build tree's bytes, and the uninstall
+    (`STATUS.md`, "make install").
+
+### 8.2 What the manual pages bring to it
+
+What `make install` expects of the pages to come (section 8.3), so that
+they install without a change to it:
+
+- **Names**: a page per installed command, named as the command and in
+  section 1 - `man/mutos_cc.1` .. `man/mutos_em.1`, installed as
+  `MANDIR/man1/mutos_cc.1`, so that `man mutos_cc` finds it. The passes
+  are described in `mutos_cc(1)` (decision 17), not in pages of their own.
+  Other sections by their number (a file format `.5`, an overview `.7`).
+- **The installed root** (the default of `MUTOS_ROOT`) in a page's text
+  through the string `Mr`: the page defines it near its top with the
+  default, `.ds Mr /usr/local/lib/mutos_root`, and writes `\*(Mr/lib/c0`;
+  `make install` sets the installed root.
+- **Pages dropped or renamed**: a page an earlier tree installed and this
+  one has not goes into `RETIRED_MAN` in `scripts/install.sh`
+  (`man1/mutos_c0.1`), which `install` and `uninstall` remove - the pages
+  of today's `man/` that section 8.3 drops (`mutos_c0.1`, `mutos_c1.1`,
+  `mutos_cpp.1`, and `mutos_aout.h.5` if it is renamed) among them, since
+  an installation made before then has them.
+- **The check**: with the pages, `tests/install/check_install.py` gets
+  the check that every installed command has its page in section 1.
+
+### 8.3 Order
+
+`make install` (done 2026-12-05), then the manual pages: written as
+decision 12 says (English, no development details, references to the other
+tools, one wording and structure), with what section 8.2 asks for, and
+with what the work before them left for them - among it `-1`'s warning
+that its code must not run on an 8086 (section 7.4), the options of `as`
+as the binary takes them (AS-01, `docs/MUTOS_ORIGINAL_BUGS.md`), the
+corrected mode and the original's behaviour (`-F`, `-H`, `MUTOS_MODE`),
+`MUTOS_ROOT`, and `ld`'s extension `-r`/`-d`.

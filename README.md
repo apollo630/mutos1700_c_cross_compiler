@@ -11,6 +11,24 @@ MUTOS 1700 was a lesser-known operating system for the East German (DDR) office 
 * **Proven on the MUTOS kernel** (2026-11-07): the MUTOS 1700 kernel, built on Linux with its original, unchanged makefile, is the kernel built on the hardware byte for byte - see [`docs/KERNEL_BUILD.md`](docs/KERNEL_BUILD.md).
 * **Beyond the originals** (since 2026-11-08): a corrected mode in which bugs of the original tools and of `libc.a`'s runtime are corrected - the default since 2026-12-03 (`-F`, or no switch); the original's behaviour, bugs included, with `-H` or `MUTOS_MODE=original` - and 80186/NEC V30 code (`-1`), run on an A7100 with a V30. Every such change is listed in [`docs/RULES.md`](docs/RULES.md).
 
+### Building and installing
+
+On Linux, with a C compiler, GNU make and Python 3:
+
+```sh
+make                                # the tools and the MUTOS root, in the tree
+make test                           # check them
+sudo make install                   # mutos_cc, mutos_as, ... in /usr/local/bin,
+                                    # the MUTOS root in /usr/local/lib/mutos_root
+make install PREFIX=$HOME/.local    # or a prefix of one's own
+make uninstall PREFIX=$HOME/.local  # remove it again, with the same variables
+```
+
+`mutos_cc hello.c` then makes a MUTOS 1700 `a.out`: the original headers,
+`crt0.o` and `libc.a` come from the MUTOS root (in the corrected mode, the
+default, `libc.a`'s corrected copy; `MUTOS_ROOT` names another root). See [`docs/TOOLCHAIN_PLAN.md`](docs/TOOLCHAIN_PLAN.md),
+decision 17.
+
 ### Where to read on
 
 * [`STATUS.md`](STATUS.md) — what is built and verified, tool by tool.

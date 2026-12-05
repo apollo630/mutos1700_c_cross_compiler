@@ -132,7 +132,12 @@ sandboxes without SSH keys configured, e.g. `git clone https://github.com/apollo
   the lines `as: -1: ...` of a build's log (the kernel with `-1`,
   `docs/KERNEL_BUILD_V30.md`); since 2026-11-21 with `--forms`, each source of the log
   compiled again with `-S`: as many 80186/V30 instructions as its report, each a form
-  the kit of `v30kit.py` ran on the V30 (whose `V30_LINE` and `PROBED` are here).
+  the kit of `v30kit.py` ran on the V30 (whose `V30_LINE` and `PROBED` are here); since
+  2026-12-05 `install.sh` (`make install`, `make uninstall`; `docs/TOOLCHAIN_PLAN.md`,
+  decision 17): the commands `mutos_cc` .. `mutos_em` in `$(BINDIR)`, an installed MUTOS
+  root in `$(ROOTDIR)` (the passes as programs in its `lib/`, `tmp` a link to `/tmp`),
+  the pages of `man/` in `$(MANDIR)/manN/` - the tools built again, in a temporary copy
+  of `src/`, with the installed root compiled in.
 
 ### 🧪 Test Suites & Golden Masters (`/tests`)
 * `/tests/mutos1700_crt0/`: MUTOS1700 C runtime startup code (crt0), includes `crt0.o.base64.txt`.
@@ -302,6 +307,11 @@ sandboxes without SSH keys configured, e.g. `git clone https://github.com/apollo
   8086 code it replaces timed alone on the hardware; `--analyze` turns the machine's
   log into clocks; `--check` (in `make check-realbin`) builds it and runs it under
   `mutosemu.py`. Run on the owner's A7100 2026-11-21 (`hwlog_v4b_2026-11-21.txt`).
+* `/tests/install/` (since 2026-12-05): `check_install.py` (in `make test`) runs
+  `scripts/install.sh` into a temporary prefix, staged with `DESTDIR` and moved into
+  place: the files, the installed root compiled into the tools (and the build tree's
+  nowhere), the installed tools - `MUTOS_ROOT` unset - giving the build tree's bytes,
+  and `uninstall`, which leaves a library put into the root alone. See its `README.md`.
 * `/tests/mutos_root/`: `check_root.py` (in `make test`) checks `mutos_root/` - its
   `crt0.o`/`libc.a` against the references, `libc.a`'s time, the links, the headers
   (and that a program with `<stdio.h>` compiles through them) -, the lookup of
@@ -393,7 +403,8 @@ sandboxes without SSH keys configured, e.g. `git clone https://github.com/apollo
   * **`docs/C1_PORT_PLAN.md`**, **`docs/C0_PORT_PLAN.md`**: how `c1` and `c0` were
     ported from their binaries - the method the next ports follow.
 * `/man/`: Manual pages for the Linux Cross-Compiler toolchain components (written at
-  the end of the project - Workflow Guideline 10).
+  the end of the project - Workflow Guideline 10); `make install` puts each `man/*.N`
+  into `$(MANDIR)/manN/` (`docs/TOOLCHAIN_PLAN.md`, section 8.2).
 
 ---
 
@@ -432,8 +443,10 @@ You act as an expert systems programmer, compiler architect, and operating syste
 * **No Skeletons**: Always generate complete, fully compilable code units during migration or modification. No placeholder code.
 * **Code Documentation**: Comment all code strictly in **English**.
 * **Target Executables**: The generated Linux binaries must be named: `mutos_ld`, `mutos_as`, `mutos_cpp`, `mutos_cc`, `mutos_c0`, `mutos_c1`, `mutos_c2` - and, for the ports of Milestone 6 (decided 2026-10-25), `mutos_make`, `mutos_ar`, `mutos_ranlib`, `mutos_nm`, `mutos_size`, `mutos_strip`, `mutos_tsort`, `mutos_lorder`, `mutos_ed` and `mutos_em`.
-* **Documentation**: A man page for each of the Linux executables - written at the end of
-  the project, see Workflow Guideline 10.
+* **Documentation**: A man page for each of the commands `make install` installs
+  (`mutos_cc` .. `mutos_em`; the passes `mutos_cpp`, `mutos_c0`, `mutos_c1`, `mutos_c2`
+  are described in `mutos_cc(1)` - decided 2026-12-05) - written at the end of the
+  project, see Workflow Guideline 10.
 
 ---
 
@@ -653,7 +666,12 @@ You act as an expert systems programmer, compiler architect, and operating syste
     development details** (no session history, no plans, no references to this
     repository's development documents or test files); **references to the other
     tools** (`SEE ALSO`, and wherever one tool hands work to another); **consistent
-    wording and structure** across all pages.
+    wording and structure** across all pages. Decided 2026-12-05 with `make install`
+    (`docs/TOOLCHAIN_PLAN.md`, sections 8.1 and 8.2): one page per installed command,
+    named as the command, in section 1 (`man/mutos_cc.1`); the passes in `mutos_cc(1)`,
+    not in pages of their own; the installed root in a page's text through the string
+    `Mr` (`.ds Mr /usr/local/lib/mutos_root`, `\*(Mr`), which `make install` sets; a
+    page dropped goes into `RETIRED_MAN` of `scripts/install.sh`.
 11. **Claude's memory synced into `docs/PROJECT_MEMORY.md` (mandatory, decided
     2026-11-07)**: everything Claude keeps in its conversation memory of the claude.ai
     project is in `docs/PROJECT_MEMORY.md` too - a working agreement, a decision of the
@@ -871,8 +889,9 @@ looked up under `$MUTOS_ROOT` - an environment variable, by default the build tr
   (2026-12-03): the corrected mode is the default, every check against the goldens and
   the originals runs in the original mode itself, and the kernel in the corrected mode
   has its guide (`docs/KERNEL_BUILD_CORRECTED.md`) - its boot on the A7100 is the owner's.
-* **Next**: the corrected kernel on the A7100 (F5's last part), then `make install` and
-  the manual pages.
+* **Done after it**: the corrected kernel booted on the A7100 (2026-12-05, F5's last
+  part); `make install` (2026-12-05, `docs/TOOLCHAIN_PLAN.md`, decision 17).
+* **Next**: the manual pages (`docs/TOOLCHAIN_PLAN.md`, section 8).
 
 ### 📌 Active Goal
 * See `STATUS.md` for the current, verified task-level status — it is updated

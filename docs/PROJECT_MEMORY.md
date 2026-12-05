@@ -70,12 +70,14 @@ Guideline 11).
 | 2026-11-30 | Step F4's corrections, chosen from Claude's measurement (real code - the C sources of `v7/` and the kernel's in the tree - meets none of the candidates) and recommendation: group A, the bugs of `c1` that make wrong code without a message (C1-14, C1-15, C1-05), then group B, valid C that `c1` refuses or rejects (C1-09, C1-07, C1-11, C1-12 with C1-13, C1-04, C1-08); not LD-10, LD-11, C1-10 or `c0`'s crashes. | `docs/TOOLCHAIN_PLAN.md`, F4; `STATUS.md`, "Step F4" |
 | 2026-12-01 | `as` is ported from its binary (Claude's recommendation, option B of three: not `mutos_as` made like the original for `.comm` alone, nor that first and the port later), in a step of its own after F4 and before F5; every 80186/V30 feature of `mutos_as` is kept - `-1` with its words and refusals, the report of `-1` - and so are `-F`/`-H` and L-05. The `.comm` difference goes with the port; `mutos_as` is not changed for it before. | `docs/TOOLCHAIN_PLAN.md`, decision 9 and step AS |
 | 2026-12-02 | After the port of `as`, from Claude's recommendations (step F4b, not started): the corrected mode corrects the bugs of `as` - AS-03 to AS-18, AS-17 by leaving no object after an error - but not AS-01 (the manual pages describe the binary's options) and not AS-02 (a name alone is a statement; `c1` writes data words so). `-1` keeps only the 80186/V30 words and forms: the eight other spellings (`inb`, `outb`, `movsw`, `scas`, `scasb`, `repe`, `repne`, `bloss`) go; its error for a byte constant out of range stays; a shift count of `-1` must be 0 to 31 and known in pass 1. | `docs/TOOLCHAIN_PLAN.md`, decision 9 and step F4b; `STATUS.md`, "Step AS" |
+| 2026-12-05 | `make install` (Claude's recommendations, chosen by the owner): the thirteen commands `mutos_cc` .. `mutos_em` in `$(PREFIX)/bin` (`PREFIX` by default `/usr/local`); the passes `cpp`, `c0`, `c1`, `c2` only in the installed root's `lib/`, as on MUTOS, described in `mutos_cc(1)` (not as `mutos_cpp` .. `mutos_c2` in `bin/` with pages of their own); the installed root `$(PREFIX)/lib/mutos_root`, compiled into the installed tools; its `tmp` a link to `/tmp` (not a directory with mode 1777); the original German manual pages not installed (not into the root's `usr/man/`). The manual pages to come are taken into account: named as the commands, section by suffix, the installed root through the string `Mr`. | `docs/TOOLCHAIN_PLAN.md`, decision 17 and section 8; `STATUS.md`, "`make install`" |
 | 2026-12-03 | Confirmed, the three points where step F4b's measurement changed the plan's wording: AS-13's limit is 126 characters (the buffer's; a statement of 127 is already a syntax error after which the original drops the rest of the file, a comment of 127 counts as two lines - in the corrected mode both are the error); AS-18 checks the byte constant `*n` only, not `#n` (`c1` writes C's conversion to a char that way: the kernel's `amx.c`, `dlock.c`, `slp.c`); AS-12 needs no new syntax - the original has `jmpi off,#seg` (rule 58), and the error of the form without a segment names it. Then: step F5. | `docs/TOOLCHAIN_PLAN.md`, step F4b; `STATUS.md`, "Step F4b" |
 
-Still the owner's to do or decide (`docs/TOOLCHAIN_PLAN.md`, sections 3, 6
-and 7, and `STATUS.md`, "Next up"): `make install`; the manual pages. (The port of
+Still the owner's to do or decide (`docs/TOOLCHAIN_PLAN.md`, sections 3, 6,
+7 and 8, and `STATUS.md`, "Next up"): the manual pages. (The port of
 `as` and the `.comm` difference were decided on 2026-12-01, the corrections
-of `as` and the shape of `-1` on 2026-12-02, the table above.)
+of `as` and the shape of `-1` on 2026-12-02, `make install` on 2026-12-05, the
+table above.)
 
 ## The owner's setup
 
@@ -380,3 +382,14 @@ of `as` and the shape of `-1` on 2026-12-02, the table above.)
   counts the corrections' alone, and `check_kernel_mode.py` checks step
   9's case. Next: `make install` and the manual pages. (Pushed as
   `bd6fbde`; the confirmation of step 9 in a patch of its own after it.)
+- 2026-12-05, `make install` (decision 17; `STATUS.md`, "`make install`"):
+  asked to go on with `make install` and to take the manual pages of the
+  next step into account; chose Claude's three recommendations (the passes
+  only in the root, `tmp` a link to `/tmp`, the original pages not
+  installed). `scripts/install.sh` builds the commands and passes again in
+  a temporary copy of `src/`, with the installed root as
+  `MUTOS_ROOT_DEFAULT`, and installs them, the root's files and the pages
+  of `man/`; `make uninstall` takes them out again, a library in the root's
+  `usr/lib/` excepted. The recipe has no `+`, so `make -n install` installs
+  nothing. `tests/install/check_install.py` in `make test`. What the pages
+  must bring for it is in the plan's section 8.2. Next: the manual pages.

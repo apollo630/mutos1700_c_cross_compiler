@@ -28,7 +28,8 @@ the dates of each check.
 | 6 - `make`, `ar`, `ranlib`, `nm`, `size`, `strip`, `tsort`, `lorder`, `ed`, `em` | ports of the originals (steps 6 to 9, 2026-10-26 and 2026-11-02; `lorder` the original script) | Milestone 6 |
 | The MUTOS kernel | built with its unchanged makefile through the cross toolchain: the original kernel byte for byte (2026-11-07; since step F5 with `MUTOS_MODE=original`); with `-1` for the NEC V30: its text 2.7% smaller, booted and run on the owner's A7100 (2026-11-28); in the corrected mode (F5): built on the owner's tree, every difference from the original accounted for (in the kernel `arith.a` alone), booted and run on the A7100 (2026-12-05), with `-1` too | "The MUTOS kernel, built with the cross toolchain"; "The kernel with `-1`"; "Step F5" |
 | The corrected mode (stage F) | F0 to F3b done (2026-11-08 to 2026-11-11; F3b's check on the hardware passed 2026-11-14). **F4 done 2026-12-02** (the owner's choice of 2026-11-30: the bugs of `c1` that make wrong code without a message, then valid C that `c1` refuses): C1-14, C1-16 (found with it), C1-15 and C1-05 done (2026-11-30) - group A complete; of group B, C1-09's documented form (an unsigned converted to floating) and C1-07 done (2026-11-30), C1-09's other forms - a shortage of registers - done 2026-12-01 (the tree compiled again with a higher register where the original would print one outside `regname[]`), and three bugs found with them corrected: C1-17, C1-19, C1-20 (wrong code without a message); C1-18 found, listed. With C1-11's triggers four more bugs found, all wrong code without a message: all four corrected (a field's `+=`, `-=`, `++`, `--` carrying into the bits above it; a field assignment's value popped into the address's register; a field's `&=` clearing the word; `y = (*p += 1)` never loading `p`); C1-11 done (a field's `*=` .. `>>=`, the address pinned in SI or DI where it has a side effect); C1-12 with C1-13 (relations of two constants folded), C1-04 (an assignment pushed as a floating argument keeps its value) and C1-08 (`xzero` restored after `longrel()`) done 2026-12-02 - group B complete. **AS done 2026-12-02**: `as` ported from its binary (decided 2026-12-01), `mutos_as`'s 80186/V30 features, `-F`/`-H` and L-05 kept. **F4b chosen the same day, done 2026-12-03**: `-1` reduced to the 80186/V30 words and forms, its shift counts 0 to 31 and known in pass 1; the bugs of `as` corrected in the corrected mode but AS-01 and AS-02 - AS-03 to AS-18, each a rule with its triggers (AS-06 with AS-10), AS-17 by leaving no object after an error; measured on the way: AS-13's limit is 126 characters, AS-18 checks `*n` alone (`#n` in a byte form is the compiler's conversion to a char, in the kernel's `amx.c`, `dlock.c`, `slp.c`), and the far jump with its segment exists (`jmpi off,#seg`) - the three confirmed by the owner on 2026-12-03. **F5 done 2026-12-03**: the corrected mode is the default of `cc`, `as` and `ld` (`-H` or `MUTOS_MODE=original` the original's behaviour); every check against the goldens and the originals runs in the original mode itself, the checks of the modes test the default; `check_v30.py` in the corrected mode too; the kernel's sources through its makefile in each mode, `kcmp.py -t -l` accounting for each difference (`check_kernel_mode.py`). **The corrected kernel booted and worked on the A7100 on 2026-12-05** (`docs/KERNEL_BUILD_CORRECTED.md`): the original's but for the corrected `arith.a` (text 50,560 bytes), every difference accounted for; also built with `-1` (text 49,216) and booted. **Stage F done** | "The corrected mode and `-1`"; "Step F4"; "Step AS"; "Step F4b"; "Step F5" |
-| Afterwards | `make install` and the manual pages | `docs/TOOLCHAIN_PLAN.md`, sections 3 and 7.5 |
+| `make install` | **done 2026-12-05** (decision 17, the owner's choices of that day): the thirteen commands `mutos_cc` .. `mutos_em` in `$(PREFIX)/bin`, the installed MUTOS root in `$(PREFIX)/lib/mutos_root` - the passes in its `lib/`, `tmp` a link to `/tmp` -, the manual pages of `man/` in `$(PREFIX)/share/man`; the tools built again with the installed root compiled in; `make uninstall`; checked by `tests/install/check_install.py` in `make test` | "`make install`" |
+| Next | the manual pages, with what `make install` expects of them | `docs/TOOLCHAIN_PLAN.md`, section 8 |
 
 ---
 
@@ -53,6 +54,8 @@ temporary file), `mutos_cc` since 2026-10-24 (its passes, the startup file, its
 temporary files). A
 `.gitignore` covers `mutos_root/` and the build
 products, scoped so that no reference file can fall under it.
+`make install` and `make uninstall` (since 2026-12-05, `scripts/install.sh`) put the
+toolchain into a prefix of its own and take it out again ("`make install`" below).
 `make test` runs every component's golden-diff suite from one place (`mutos_as`'s
 `kernel_nonopt`/`kernel_opt`/`libc_recon`/`float_coverage` plus its `.float`/`.double`
 checks - `check_floatdat.sh` and `float_coverage/fltmodel.py` - and the assembly of
@@ -1393,8 +1396,9 @@ The order of [`docs/TOOLCHAIN_PLAN.md`](docs/TOOLCHAIN_PLAN.md), section 3 (deci
    without a switch; every check against the goldens and the originals runs in the
    original mode itself; the kernel in the corrected mode has its guide
    (`docs/KERNEL_BUILD_CORRECTED.md`); **booted on the owner's A7100 on 2026-12-05** -
-   it works, the original kernel but for the corrected `arith.a`. **Next**: `make
-   install` and the manual pages.
+   it works, the original kernel but for the corrected `arith.a`. **`make install`
+   done 2026-12-05** ("`make install`" below; `docs/TOOLCHAIN_PLAN.md`, decision 17).
+   **Next**: the manual pages (`docs/TOOLCHAIN_PLAN.md`, section 8).
 
 With steps 0 to 9 done, the MUTOS kernel was built with the cross toolchain on
 2026-11-07 - its original makefile unchanged, all 61 objects the real-hardware goldens,
@@ -3922,7 +3926,61 @@ expect (the `size` line `49216+8288+44600`, the `kcmp.py` lines).
   `hwkit.py`: all as before; `make fuzz` (500 programs against the real `c0` and `c1`):
   499 correct, 1 as the real compiler.
 
-## `mutos_as` opcode coverage
+## `make install` (done 2026-12-05, verified 2026-12-05)
+
+Decision 17 of `docs/TOOLCHAIN_PLAN.md` (section 8), the owner's choices of
+2026-12-05: `make install` (`scripts/install.sh`) puts
+
+- the thirteen commands `mutos_cc`, `mutos_as`, `mutos_ld`, `mutos_ar`,
+  `mutos_ranlib`, `mutos_make`, `mutos_nm`, `mutos_size`, `mutos_strip`,
+  `mutos_tsort`, `mutos_lorder`, `mutos_ed`, `mutos_em` into `$(BINDIR)`
+  (`$(PREFIX)/bin`, `PREFIX` by default `/usr/local`);
+- the installed MUTOS root into `$(ROOTDIR)` (`$(PREFIX)/lib/mutos_root`): the
+  passes `cpp`, `c0`, `c1`, `c2` as programs in its `lib/` (not in `BINDIR`),
+  `bin/` links to the commands (`../../../bin/mutos_cc`), `lib/crt0.o`,
+  `lib/libc.a` at its `__.SYMDEF` time, `lib/fixed/libc.a` at the time
+  `src/libc_fixed/` gave it, the 73 original headers in `usr/include/`, an
+  empty `usr/lib/`, and `tmp` a symbolic link to `/tmp`;
+- the manual pages of `man/` into `$(MANDIR)/manN/` (`$(PREFIX)/share/man`), by
+  their suffix; a page's string `Mr` is set to the installed root. Today these
+  are the six old pages, which stay as they are until the manual pages are
+  written (`docs/TOOLCHAIN_PLAN.md`, section 8.2: what the new ones bring).
+
+The commands and passes are built a second time for it, in a temporary copy of
+`src/`, with the installed root compiled in as `MUTOS_ROOT_DEFAULT`; the build
+tree's tools and `mutos_root/` stay as they are. `DESTDIR` stages the files for
+a package. The four places must be absolute paths of `A-Z a-z 0-9 _ . / + -`;
+`ROOTDIR` may not be the tree's own root. `make uninstall`, with the same
+variables, removes the same files and then the root's empty directories - a
+library put into the root's `usr/lib/` stays. `make -n install` installs nothing
+(the recipe has no `+`).
+
+**Checked** by `tests/install/check_install.py` (in `make test`): one
+installation into a temporary prefix, staged with `DESTDIR` and moved into place.
+The files (the commands alone in `bin/`; the root's links under the names of the
+tree root's `bin/`, the passes as programs under those of its `lib/` links;
+`crt0.o`, `libc.a` with its time, the copy with its time, the headers file for
+file, `tmp`, nothing else; the pages, a test page's `Mr` the installed root);
+nothing outside the stage's prefix; no installed file naming the tree's root or
+the stage, the eleven programs that look up the root naming the installed one;
+the installed tools, `MUTOS_ROOT` unset, giving the tree's bytes - `cc` on a
+program with `<stdio.h>` without a switch, with `-O`, `-H` and `-O -1`, on
+`08_float/01_floatbas.c`; a library made by `ar` and `ranlib`, put into the
+installed root's `usr/lib/` and linked with `-lx`; `make` running `cc` through
+the root's `bin/`; `lorder`, `nm`, `size`, `strip`, `ed` -; `uninstall` leaving
+the library and its directories, a second one the root gone. 365 checks. Broken
+on purpose, it fails: tools built with the tree's root (the compiles still
+agree, since the tree's root exists; the library linked from the installed root
+and the search for the tree's path do not), a directory for `tmp`, a page with
+`Mr` not set.
+
+- **Verified** (2026-12-05), the patch `install_01_make_install` against `cce0155`
+  on a fresh clone: `make` without a warning; `make test` exit 0 (with
+  `check_install.py`, 365 checks); `make check-docs` clean; by hand `make install
+  PREFIX=...` and `make uninstall` (nothing left but the empty `bin/`, `lib/` and
+  `share/man/manN/`), a second install over the first, and `make -n install`, which
+  installs nothing.
+
 
 (The re-implementation's, until 2026-12-02. The port has the original's
 instruction table - `tests/realbin/astables.py --optab` - and, with `-1`, the
@@ -4126,7 +4184,8 @@ far.
    `mutos_strip`, `mutos_tsort`, `mutos_lorder` (step 8) and `mutos_ed`, `mutos_em` (step 9);
    what follows the owner ordered on 2026-11-08 (`docs/TOOLCHAIN_PLAN.md`, section 7):
    stages F and V - F0 to F5 (with AS and F4b) and V1 to V4 done, the corrected
-   kernel booted on the A7100 on 2026-12-05; see "Next up".
+   kernel booted on the A7100 on 2026-12-05; `make install` done the same day; see
+   "Next up".
 5. ~~`mutos_cpp`'s documented simplifications~~ - **closed 2026-10-22**: the port of
    `cpp` does what the original does in each (a formal inside a string of a macro body,
    a macro with parameters named without `(` - CPP-11 -, a macro call across lines -
