@@ -402,9 +402,12 @@ sandboxes without SSH keys configured, e.g. `git clone https://github.com/apollo
     real hardware-linked `crt0.o`/`libc.a`/kernel `.s` objects.
   * **`docs/C1_PORT_PLAN.md`**, **`docs/C0_PORT_PLAN.md`**: how `c1` and `c0` were
     ported from their binaries - the method the next ports follow.
-* `/man/`: Manual pages for the Linux Cross-Compiler toolchain components (written at
-  the end of the project - Workflow Guideline 10); `make install` puts each `man/*.N`
-  into `$(MANDIR)/manN/` (`docs/TOOLCHAIN_PLAN.md`, section 8.2).
+* `/man/`: Manual pages for the Linux Cross-Compiler toolchain components (written
+  2026-12-06 - Workflow Guideline 10; `docs/TOOLCHAIN_PLAN.md`, decision 18): a page
+  per command in section 1 (`mutos_cc.1` with the passes, .. `mutos_em.1`),
+  `mutos_a.out.5`, `mutos_ar.5`, `mutos_as.7` (the assembly language) and
+  `mutos_intro.7` (the MUTOS root, the modes, the C library); `make install` puts
+  each `man/*.N` into `$(MANDIR)/manN/` (`docs/TOOLCHAIN_PLAN.md`, section 8.2).
 
 ---
 
@@ -550,8 +553,8 @@ You act as an expert systems programmer, compiler architect, and operating syste
      anything that never leaves the compiler's own symbol table: locals, parameters,
      struct/union members, `typedef` names, `enum` constants, labels. Two internal
      names agreeing on their first 8 characters are the same symbol to `c0`/`c1`.
-   * **External = 7**: `man/mutos_aout.h.5`'s `mutos_sym_t.name[8]` - the original
-     `a.out.h`'s `n_name[8]` (`/mutos/mutos_include/usr/include/`) - shows the
+   * **External = 7**: the original `a.out.h`'s `n_name[8]`
+     (`/mutos/mutos_include/usr/include/`; `man/mutos_a.out.5`) shows the
      **object-file** symbol table entry is also 8 bytes — but `v7/cc/c04.c`'s
      `outcode()` (confirmed in `c02.c`'s `EXTERN`/`STATIC`/`CSPACE` handling too)
      unconditionally prepends a leading `_` to any name written there, consuming one
@@ -660,13 +663,22 @@ You act as an expert systems programmer, compiler architect, and operating syste
    is where such a fix starts. A bug found by a test (`fuzz_c.py`'s "as the real
    compiler" programs, a refusal of `mutos_c1`, a real-hardware run) is not done until
    its entry is there.
-10. **Man pages at the end (decided 2026-10-20)**: the man pages in `man/` are written
-    when the project is finished; the existing ones stay as they are until then, also
-    where they no longer describe the tools. Requirements for them: **English**; **no
-    development details** (no session history, no plans, no references to this
-    repository's development documents or test files); **references to the other
-    tools** (`SEE ALSO`, and wherever one tool hands work to another); **consistent
-    wording and structure** across all pages. Decided 2026-12-05 with `make install`
+10. **Man pages at the end (decided 2026-10-20, written 2026-12-06)**: the man pages
+    in `man/` were written when the project was finished. Requirements for them:
+    **English**; **no development details** (no session history, no plans, no
+    references to this repository's development documents or test files - but for
+    the one the owner chose on 2026-12-06: `mutos_intro(7)` names
+    `docs/MUTOS_ORIGINAL_BUGS.md` as the place of the bugs' details, which the pages
+    name by their identifiers); **references to the other tools** (`SEE ALSO`, and
+    wherever one tool hands work to another); **consistent wording and structure**
+    across all pages. The owner's choices of 2026-12-06 (`docs/TOOLCHAIN_PLAN.md`,
+    decision 18): in the manner of the MUTOS 1700 pages (their sections, ENVIRONMENT
+    and the modes' added), every switch described, the original mode, the corrected
+    mode and `-1` in sections of their own (`MODES` in the pages of the commands that
+    have the original mode only), every known bug of an original by its identifier
+    and effect - the corrected ones under `CORRECTED MODE`, the others under `BUGS`.
+    A change to a tool's behaviour, a switch or a bug's state changes its page in the
+    same change. Decided 2026-12-05 with `make install`
     (`docs/TOOLCHAIN_PLAN.md`, sections 8.1 and 8.2): one page per installed command,
     named as the command, in section 1 (`man/mutos_cc.1`); the passes in `mutos_cc(1)`,
     not in pages of their own; the installed root in a page's text through the string

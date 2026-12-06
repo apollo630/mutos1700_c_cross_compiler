@@ -376,7 +376,7 @@ frame size, compiled by the real MUTOS 1700 `cc`) show a frame of 80 bytes
 allocated with `sub sp,*80.` and frames of 128, 176, 224, 256 and 300 bytes
 with `mov ax,#N.` / `call chkstk`. That put the real threshold somewhere in
 `(80,128]` bytes, with sizes 81–127 unobserved. `framesize` is written as an
-ordinary immediate (`#` marker for values above 127 — see `man/mutos_as.1`),
+ordinary immediate (`#` marker for values above 127 — see `man/mutos_as.7`),
 exactly like the `*N.` of the `sub sp,N` form.
 
 **Update (2026-10-04) — narrowed again** (`tests/mutos_cc/fltprobe/p27_frame`,

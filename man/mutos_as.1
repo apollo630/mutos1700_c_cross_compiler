@@ -1,489 +1,478 @@
-.\" mutos_as.1 - manual page for the MUTOS 1700 cross-assembler
-.\" Formatted with the standard man(7) macro set (.TH/.SH/.TP/...).
-.\" View with: man ./mutos_as.1   or   groff -man -Tascii mutos_as.1 | less
-.TH MUTOS_AS 1 "September 2026" "MUTOS 1700" "MUTOS 1700 Programmer's Manual"
+.\" mutos_as.1 - the MUTOS 1700 assembler
+.\" Formatted with the man(7) macros: man ./mutos_as.1
+.ds Mr /usr/local/lib/mutos_root
+.TH MUTOS_AS 1 "2026-12-06" "MUTOS 1700 Cross Toolchain" "MUTOS 1700"
 .SH NAME
-mutos_as \- MUTOS 1700 cross-assembler for the 8086/80186
+mutos_as \- MUTOS 1700 assembler
 .SH SYNOPSIS
 .B mutos_as
-.RB [ \-W ]
+.RB [ \-CeglFH1 ]
+.RB [ \-n [ egl ]]
 .RB [ \-o
 .IR output ]
-.RI [ file " ...]"
+.RI [ file ]
 .SH DESCRIPTION
 .B mutos_as
-is a two-pass cross-assembler that translates MUTOS 1700 assembly
-language source into a relocatable
-.BR a.out (5)-format
-object file for the Intel 8086/80186 (NEC V30-compatible)
-instruction set, as used by the MUTOS 1700 embedded system.
-Its output is intended to be processed by
+is the assembler of MUTOS 1700.
+It translates a source in the assembly language of the 8086, described
+in
+.BR mutos_as (7),
+into an object file in the format of
+.BR mutos_a.out (5),
+which the link editor
 .BR mutos_ld (1)
-to produce a linked, loadable program, exactly like the object files
-produced by the original hardware toolchain it reproduces.
+links with others into a program.
+The C compiler
+.BR mutos_cc (1)
+runs it as
+.B as \-gC
+on its output.
 .PP
-Source is read from the concatenation of all
+The source is the
 .I file
-operands, in the order given, as if the files had been joined with
-.BR cat (1)
-before assembly; a missing newline at the end of one file is silently
-supplied so that a statement never straddles a file boundary purely
-by accident.
-If no
-.I file
-operand is given, source is read from the standard input instead.
+named, or the standard input when no file is named.
+A second file name is ignored with the message
+.BR "More than one input,"
+.IB file " used."
+\(em the first one is used.
 .PP
-Assembly proceeds in two passes over the source. Pass 1 walks every
-statement to compute instruction sizes and assign an address to every
-label; Pass 2 walks the source again, now with a complete symbol
-table, to emit the final instruction bytes and relocation entries.
-Errors detected in Pass 1 abort assembly before Pass 2 is attempted.
-.SH OPTIONS
+The object is written to
+.IR output ;
+without
+.BR \-o ,
+to a file in the current directory whose name is the last component of
+.IR file 's
+name with its last character replaced by
+.B o
+.RI ( prog.s
+gives
+.IR prog.o ).
+A source read from the standard input needs
+.BR \-o .
+Unresolved references to external symbols are left in the object for
+the link editor; the object is not made executable.
+.PP
+The assembler reads the source twice.
+The first pass computes the length of every statement and the value of
+every label; an error found in it is reported and the second pass, which
+writes the object, still runs.
+.PP
+The options are letters, given together or separately after a
+.BR \- :
 .TP
 .BI \-o " output"
-Write the assembled object file to
-.I output
-instead of the default
-.BR a.out .
+Write the object to
+.IR output .
 .TP
-.B \-W
-Suppress all diagnostic messages that would otherwise be printed to
-standard error. Errors are still detected and still prevent a
-successful assembly (see
-.B DIAGNOSTICS
-below); only the printed text is affected.
-.PP
-If assembly completes with no errors and no symbol remains
-referenced but undefined, the output file is marked executable
-(mode 0755); otherwise it is left non-executable (mode 0644) and
-must be resolved by
-.BR mutos_ld (1)
-before it can be run.
-.PP
-.B asf
-is recognized as an alternate name for this program (via
-.IR argv [0]),
-matching the historical convention of a separate assembler name for
-source containing K1810WM87 (8087-compatible) arithmetic-coprocessor
-instructions. No concrete coprocessor instruction mnemonics are
-currently implemented, so invoking the program as
-.B asf
-currently behaves identically to invoking it as
-.BR mutos_as .
-.SH "ASSEMBLY LANGUAGE"
-.SS Numbers
-Numeric literals are decimal by default.
-A trailing period
-.RI ( "e.g." " 128." )
-is accepted as a stylistic decimal terminator and has no effect on
-the value.
-A leading slash introduces a hexadecimal literal
-.RI ( "e.g." " /FF" ", /2A0" ).
-There is no octal literal syntax.
-.SS Registers
-The eight 16-bit general registers
-.RB ( ax ", " bx ", " cx ", " dx ", " si ", " di ", " bp ", " sp ),
-their 8-bit halves where applicable
-.RB ( al ", " ah ", " bl ", " bh ", " cl ", " ch ", " dl ", " dh ),
-and the four segment registers
-.RB ( cs ", " ds ", " es ", " ss )
-are recognized by name.
-.SS "Operand size markers"
-An asterisk
-.RB ( * )
-prefix marks an operand as byte-sized; a hash
-.RB ( # )
-prefix marks it as word-sized. Both characters also function as
-ordinary infix operators (multiplication and, contextually,
-immediate-value grouping) when not used as a leading size marker.
-For an
-.B immediate
-operand the marker is honored literally, regardless of the value's
-actual magnitude.
-For a
-.B displacement
-in an indirect memory operand, the marker has no effect: the choice
-between an 8-bit and a 16-bit displacement encoding is made from the
-resolved value alone, except that a displacement expression which
-references any symbol always uses the 16-bit form, since the
-symbol's final value cannot be assumed to keep fitting in a signed
-byte once linked.
-Whether an instruction operates on a byte or a word is otherwise
-selected by the mnemonic: a
-.B b
-suffix
-.RI ( "e.g." " movb" ", " cmpb ", " addb )
-selects the byte form; the unsuffixed mnemonic
-.RI ( "e.g." " mov" ", " cmp ", " add )
-selects the word form, or infers byte size from an explicit
-byte-class register operand where the instruction supports that
-inference (e.g.\& plain
-.BR "mov al,*0" ", " "mov al,_x" " or " "mov _x,al"
-still assemble to byte-sized moves).
-.SS "Addressing modes"
+.B \-C
+Leave the labels whose names begin with
+.B L
+out of the object's symbol table, unless they are declared global; the
+C compiler's own labels are named so.
+Without
+.BR \-C ,
+the assembler warns
+.BR "Warning input file"
+.IB file " does not end in .s"
+when the name of the source does not end in
+.BR .s .
 .TP
-.I register
-A bare register name, e.g.\&
-.BR ax ", " bl .
-.TP
-.IR disp "(" reg )
-Register-indirect memory access, optionally with a leading
-displacement expression, e.g.\&
-.BR (si) ", " 4.(bx) ", " \-8.(bp) ", " 174.+_extern(bx) .
-.TP
-.I symbol
-A bare symbolic or absolute address (direct addressing), e.g.\&
-.BR _global_ .
-As the source operand of
-.B lea
-it yields that address itself, e.g.\&
-.B lea ax,L10000
-(a relocated 16-bit address field, like any direct operand).
-.TP
-.I immediate
-An immediate value or address-of expression, typically introduced by
-a
-.B *
+.B \-e
+Put only the global symbols \(em those named by
+.B .globl
 or
-.B #
-size marker, e.g.\&
-.BR *4. ", " #_table .
+.B .comm
+\(em into the object's symbol table.
 .TP
-.BI @ reg
-Register-indirect jump/call/branch target (mod=11 addressing) \(em
-distinct from the data-indirect
-.RI ( reg )
-form above \(em used only as the operand of
-.BR jmp ", " br ", " call ", " calli ", and " jmpi .
+.B \-g
+Take a symbol that is used but defined nowhere in the source as an
+undefined external symbol, for the link editor to resolve.
+This is the default.
 .TP
-.BI @ disp ( reg )
-Memory-indirect jump/call/branch target: the word stored at
-.IR disp + reg
-is the real destination, e.g.\& a dispatch-table lookup such as
-.BR "call @8.+_cdevsw(bx)" .
-.PP
-The bare period
-.RB ( . )
-denotes the current location counter.
-A single digit followed by a colon defines a numeric local label
-.RI ( "e.g." " 1:" ),
-referenced elsewhere as
-.I N\c
-.B f
-(nearest following definition) or
-.I N\c
-.B b
-(nearest preceding definition).
-.SS Segments
-Three segments are available:
-.BR .text ,
-.BR .data ,
+.B \-l
+Write a listing beside the object: its name is the object's with the
+last character replaced by
+.B L
+.RI ( prog.L ).
+Each line of the source is listed with its line number, the location
+and up to six bytes of code; the directives
+.B .nlist
 and
-.BR .bss ,
-selected by a directive of the same name on its own line; the
-current segment determines both where subsequent bytes are emitted
-and which location counter subsequent labels are defined against.
-.B .bss
-reserves zero-filled space only \(em it has no byte stream of its
-own \(em typically populated with
-.B .blkb
-(see below).
-.SS Directives
+.B .list
+switch the listing off and on again.
+The error messages go into the listing instead of the standard output.
 .TP
-.BI .globl\  symbol
-Marks
-.I symbol
-as externally visible.
+.B \-ne
+.TQ
+.B \-ng
+.TQ
+.B \-nl
+Switch
+.BR \-e ,
+.B \-g
+or
+.B \-l
+off.
+After
+.BR \-ng ,
+a symbol used but defined nowhere is the error
+.BR "Undefined symbol" .
 .TP
-.BI .comm\  symbol , size
-Declares an uninitialized external symbol of
-.I size
-bytes. Unlike
-.BR .bss ,
-this does not reserve space in the current module directly; the
-symbol is left undefined with
-.I size
-recorded for the linker to allocate, exactly like a C
-tentative-definition global.
+.B \-F
+The corrected mode (see
+.B "CORRECTED MODE"
+below).
 .TP
-.BI .blkb\  count
-Reserves
-.I count
-zero-filled bytes at the current location in the current segment
-(normally
-.BR .bss ).
+.B \-H
+The original mode (see
+.B "ORIGINAL MODE"
+below).
 .TP
-.BI .word\  expr\  "[, " expr " ...]"
-Emits one 16-bit value per comma-separated expression into the
-current segment.
-.TP
-.BI .byte\  expr\  "[, " expr " ...]"
-Emits one 8-bit value per comma-separated expression into the
-current segment.
+.B \-1
+Take the instructions of the 80186 and of the NEC V20 and V30 (see
+.B "80186/V30 CODE"
+below).
 .PP
-A bare expression on its own statement line, with no directive or
-mnemonic at all, is likewise treated as an implicit
-.B .word
-\(em commonly used to build a table of label addresses, e.g.\&
-.PP
-.RS
-.nf
-.I jmptab :
-L10003
-L10004
-L10005
-.fi
-.RE
+Any other letter is ignored with the message
+.BR "Unknown option"
+.IB c " ignored."
+\(em among them
+.B L
+and
+.BR W ,
+which the original manual describes but the original assembler does
+not have.
+.SH "ORIGINAL MODE"
+With
+.B \-H
+or
+.BR MUTOS_MODE=original ,
+the assembler does what the original MUTOS 1700 assembler does, bugs
+included: for the same source the object, the listing and the messages
+are the original's, byte for byte.
+The bugs the corrected mode corrects are listed in the next section,
+those of both modes under
+.BR BUGS .
+.SH "CORRECTED MODE"
+With
+.BR \-F ,
+with
+.BR MUTOS_MODE=corrected ,
+or with neither switch nor variable, the assembler corrects the bugs
+below.
+A source that meets none of them is assembled to the original's object.
+The output of the C compiler meets none of them but L\-05.
+.SS "Wrong code without a message"
+.TP 8
+.B AS\-04
+.B aam
+is assembled to
+.BR "d6 0a" ;
+the 8086's AAM is
+.BR "d4 0a" ,
+which the corrected mode writes.
 .TP
-.BI .asciz\  *string*
-Emits
-.I string
-followed by a terminating NUL byte. The string is delimited by
-matching asterisks rather than double quotes.
+.B AS\-05
+.B hlt
+(and
+.BR fcomsp )
+are in the table of instructions but not found: each is assembled as a
+word referring to an undefined external symbol of that name.
+The corrected mode assembles the instructions.
 .TP
-.B .even
-Pads the current segment's location counter to the next even
-address with a single zero byte, if it is currently odd.
+.B AS\-07
+An odd-sized data segment followed by
+.BR .bss :
+the object is shorter than its header says, and the link editor reads
+its symbol table from the wrong place.
+The corrected mode pads the segment.
 .TP
-.IR name " = " value
-Defines
+.B AS\-08
+.IB name " = " sym
+before
+.I sym
+is defined makes
 .I name
-as an absolute constant equal to
-.IR value ,
-resolved at assembly time.
+an undefined external symbol with the value 0x7870.
+The corrected mode evaluates it in the second pass, as it does
+.IB name " = " sym +0.
 .TP
-\fB.\fR=\fB.\fR+\fIN\fR
-Advances the current location counter by
-.I N
-bytes, zero-filling the reserved span in the output.
+.B AS\-10
+An operand
+.B (bp)
+without a displacement puts its displacement 0 into the last value made
+before it: an immediate operand of the same statement then becomes the
+displacement
+.RB ( "sub (bp),#16." ,
+after a statement with a value, is
+.BR "sub 16(bp),..." ).
+The corrected mode gives the operand its own 0.
 .TP
-.BI .float\  number\  "[, " number " ...]"
-Emits one 4-byte floating-point constant per comma-separated
-.IR number ,
-written as
-.BR atof (3)
-reads it (an optional sign, digits with an optional decimal point,
-an optional
-.B e
-exponent), optionally prefixed with
-.BR 0f ,
-e.g.\&
-.BR "L10000: .float 3.50000000000000000e+00" ,
-the form the compiler writes for every floating constant.
-The constant is in the MUTOS floating format: little-endian, the
-excess-128 binary exponent in the highest byte, the sign in the top
-bit of the byte below it, then the mantissa bits after its leading
-one.
-No alignment is implied and no relocation is ever needed.
-.IP
-The bytes are those the original assembler writes, which are not
-always the correctly rounded value: it converts with the Version 7
-.BR atof (3)
-algorithm on the 56-bit double (at most about 17 digits are used;
-the digits are scaled by a power of 5 and then by a power of 2), and a
-.B .float
-is the high half of that double, truncated.
-So
-.B .float 0.1
-gives
-.BR "cc cc 4c 7d" ,
-not the correctly rounded
-.BR "cd cc 4c 7d" .
-Each step of the original's double arithmetic rounds to nearest,
-ties to even, and its multiplication rounds the product the system
-library's own multiplication forms, which takes one partial product
-from the wrong word; so some values are not what an exact product would
-give, e.g.\&
-.B 1.26765060022822940e+30
-(2 to the power 100) is stored one unit less in the last place,
-.BR "ff ff 7f e4" .
-Every value whose conversion stays inside the format's range until
-its last step is accepted.
-.IP
-Zero is not stored as zero bytes: the original writes exponent byte 0
-with the mantissa of 5 to the power of the number of fraction digits
-less the exponent (or the exponent less the number of fraction
-digits), e.g.\&
-.B bc a2 31 00
-for the compiler's
-.BR 0.00000000000000000e+00 ,
-.B 00 00 20 00
-for
-.B 0.0
-and
-.B 00 40 1c 00
-for
-.BR 0.0e+05 ;
-when that power is 0 (as in
-.B 0
+.B AS\-11
+A conditional branch to an indirect address
+.RB ( "ble @cx" ,
+.BR "beq @(bx)" )
+writes the opcode of the direct far jump,
+.BR ea ,
+where the indirect jump needs
+.BR ff .
+.TP
+.B AS\-13
+A line of 128 characters or more is cut after the 127th, and the rest is
+read as a line of its own \(em also when the line is a comment, whose
+tail is then assembled.
+In the corrected mode a line longer than 126 characters is the error
+.BR "Line too long (more than 126 characters)" .
+.TP
+.B AS\-15
+A long name whose hash sum is negative is entered below the
+assembler's hash table, over other data.
+The corrected mode computes the sum without sign.
+.TP
+.B AS\-18
+A byte constant
+.BI * n
+out of range is written as its low byte without a message:
+.B "add bx,*200."
+is
+.BR "add bx,\-56" .
+In the corrected mode the constant must be from \-128 to 127 where it is
+extended to a word, from \-128 to 255 for a byte operand, and from 0 to
+255 for
+.BR int ;
+otherwise it is the error
+.B "Value out of range for a byte constant"
+with the range.
+.SS "Crashes and garbage in place of a message"
+.TP 8
+.B AS\-03
+A floating constant that overflows the conversion aborts the assembly
+with a message that prints memory where a file name belongs.
+The corrected mode prints the message alone,
+.BR "floating point over/under flow\- assembly aborted" .
+.TP
+.B AS\-06
+An operand
+.B (bp)
+without a displacement before any value of the file, followed by a
+floating constant: the original assembler jumps to its own start.
+In the original mode the input is refused; the corrected mode assembles
+it.
+.TP
+.B AS\-09
+A division or remainder by 0 in an expression
+.RB ( ".word 7/0" ,
+.BR 5^0 ),
+or \-32768 divided by \-1, is a divide error of the 8086 and kills the
+original assembler without a message; in the original mode the input is
+refused.
+The corrected mode reports
+.B "Division by zero in an expression"
 or
-.BR 0.00000000000000000e+17 )
-it writes
-.B ff ff ff 00
-.RB ( "00 00 00 00 ff ff ff 00"
-for a
-.BR .double ).
-A minus sign flips the top bit of the byte below the exponent.
-A value whose decimal exponent is below \-39 minus its number of digits
-(such as
-.BR 1e\-41 )
-is stored with exponent byte 0 and the mantissa of its digits (for
-.BR 1e\-41 ,
-eight zero bytes), or as above if its digits are all 0; if a digit
-beyond the seventeenth or so was dropped, its bytes are unknown and it
-is rejected.
-A value outside the format's exponent range whose last step alone
-leaves the range is stored as the original stores it: with its own
-mantissa and the exponent byte wrapped modulo 256, without a warning,
-e.g.\&
-.B 99 76 16 00
-for
-.B 2.00000000000000000e+38
-(exponent byte 256) and
-.B 7d 39 2e ff
-for
-.B 1.0e\-39
-(exponent byte \-1).
-If an earlier step overflows (the power of 5 for a large decimal
-exponent, as in
-.BR 1.00000000000000000e\-38 ,
-whose value would fit, or the product with it, as in
-.BR 9.9e+54 ),
-the original aborts with
-.RB \(lq "***ERROR*** floating point over/under flow\- assembly aborted" \(rq
-and exit status 4; such a constant is rejected here too.
+.B "Division overflow in an expression (\-32768 by \-1)"
+and takes the value 0.
 .TP
-.BI .double\  number\  "[, " number " ...]"
-Like
-.BR .float ,
-but emits one 8-byte constant per
-.IR number :
-the whole double, 56 significant bits (55 stored after the leading
-one), e.g.\&
-.B .double 1.00000000023283064365386962890625
-gives
-.B 00 00 80 00 00 00 00 81
+.B AS\-12
+.BI jmpi " x"
 and
-.B .double 0.1
-gives
-.BR "cd cc cc cc cc cc 4c 7d" .
-The number is written as for
+.BI calli " x"
+of a plain expression are written as seven bytes where the 8086's far
+jump has five.
+In the corrected mode they are the error
+.BR "Far jump or call without its segment (jmpi off,#seg)" ;
+the far jump to a segment is written
+.BI jmpi " offset" ,# segment\c
+\&.
+.TP
+.B AS\-14
+A byte of 0200 or more in code, outside a comment or a string, is read
+in a way that depends on its value: most are taken without a message,
+some lose the rest of the file, one crashes the original (refused in the
+original mode).
+In the corrected mode it is the error
+.BR "Illegal character (0200 or more) in code" .
+.TP
+.B AS\-16
+An empty character constant
+.B ''
+has the value of a byte the original left on its stack; in the original
+mode the input is refused.
+In the corrected mode it is the error
+.B "Empty character constant"
+with the value 0.
+.TP
+.B AS\-17
+After an error the original still writes the object, and after
+.B "Illegal relocatable expression"
+its bytes can carry the relocation type of an earlier expression.
+In the corrected mode no object is left after an error, so that a
+.BR mutos_make (1)
+run that is started again does not take it for current.
+.SS "Floating constants"
+.TP 8
+.B L\-05
+The text of a
 .B .float
-without a prefix, or with the manual's
-.B 0d
-prefix, after which the exponent is marked with
-.B d
-instead of
-.BR e ,
-e.g.\&
-.BR "0d1.5d3" .
-Acceptance, zeros and range follow the same rules as for
-.BR .float .
+or
+.B .double
+constant is converted with a correctly rounded product, as the corrected
+C library computes it (see
+.BR mutos_intro (7)):
+some double constants change in their last bits.
+.SH "80186/V30 CODE"
+With
+.BR \-1 ,
+in either mode, the assembler takes the instructions of the Intel 80186
+that the NEC V20 and V30 have too (see
+.BR mutos_as (7)):
+.BR pusha ,
+.BR popa ,
+.BR leave ,
+.BR insb ,
+.BR insw ,
+.BR outsb ,
+.BR outsw ,
+.BR bound ,
+.BR enter ,
+and the forms
+.BI "push *" n
+and
+.BI "push #" n\c
+, a multiplication by a constant
+.RB ( "imul ax,*10" ,
+.BR "imul ax,bx,*10" ,
+.BR "imul ax,(bx),#1000" ),
+and a shift or rotation by a constant other than 1
+.RB ( "sal ax,*4" ).
 .PP
-Other directives this assembler does not implement are ignored.
-.SS "Branches and jumps"
-The real conditional jump mnemonics
-.RI ( "e.g." " je" ", " jne ", " jb ", " jae ", " jg ", " jle ,
-and their many synonyms such as
-.BR jz / jnz ", " jc / jnc ", " jnae / jnb ", " jng / jnge )
-always assemble to the short, 2-byte relative form.
-A bare
-.B j
-.I label
-likewise always assembles short.
-.B jmp
-.I label
-always assembles to the long, 3-byte relative form, with no
-size-based selection between the two.
+A byte constant
+.BI * n
+of
+.B push
+and
+.B imul
+must be from \-128 to 127:
+.BR "Value out of range for a byte constant *n (\-128 to 127)" .
+A shift count must be known in the first pass (else
+.BR "Value error" ,
+as without
+.BR \-1 )
+and be from 0 to 31, the counts on which the 80186 and the V30 agree:
+.BR "Value out of range for a shift count (0 to 31)" .
 .PP
-The pseudo-branch mnemonics
-.RB ( beq ", " bne ", " blt ", " bge ", " ble ", " bgt ", " bhi ", " bhis ,
-.BR blo ", " blos ", and their Anlage-B-documented synonym " bloss )
-unconditionally expand to a 5-byte sequence (a negated short
-conditional jump around a following long jump), regardless of how
-close the target actually is.
-.B br
-.I label
-is an unconditional long branch and is a plain synonym for
-.B jmp
-.IR label .
-.SS "Prefixes"
-.B rep
-(and its synonyms
-.BR repe / repz ", " repne / repnz )
-and
-.BI seg\  sr
-are each written as a one-line pseudo-instruction immediately
-preceding the instruction they modify, rather than as a token
-attached to that instruction.
-.SH "OUTPUT FORMAT"
-The object file written is in the MUTOS a.out relocatable format
-(see
-.BR a.out (5)):
-a fixed header, the text segment, the data segment, a text
-relocation table, a data relocation table, and a symbol table, in
-that order.
-The text and data segments are each rounded up to an even size with
-one zero byte at the end of the assembly; switching between
-.B .text
-and
-.B .data
-in the middle of the source inserts nothing, so a constant's
-.BR .data " ... " .text
-block written between two instructions leaves the code contiguous.
-The symbol table is written in
-.I creation order
-\(em the order in which each distinct symbol name is first
-mentioned, whether as a label definition or as an operand reference,
-during the left-to-right scan of the source \(em which is also the
-order used to number symbols for the
-.B R_EXT
-field of external relocation entries.
-Both PC-relative relocations (an external
-.BR call / jmp / branch
-target) and absolute relocations (an external, text-, data-, or
-bss-segment symbol's address embedded in an immediate or a memory
-displacement) are emitted as required; a same-segment address
-difference that is provably location-independent
-.RI ( "e.g." " a\-b"
-where
-.I a
-and
-.I b
-are both local text labels) requires no relocation entry and
-receives none.
-.SH DIAGNOSTICS
-Diagnostic messages are printed to standard error in the form
+At the end the assembler writes one line to the standard error, how
+many 80186/V30 instructions the object holds, by kind:
 .RS
-.B "error: "
-.I message
-.B " at line "
-.I N
+.B "as: \-1: 3 80186/V30 instructions: push 1, shift 1, imul 1"
+.br
+.B "as: \-1: no 80186/V30 instructions"
 .RE
-and are intended to be self-explanatory. All errors detected during
-Pass 1 are reported together, and Pass 2 is not attempted if any
-were found. The program's exit status is 0 on success and 1 if any
-error was detected, a required file could not be opened, or the
-output file could not be written \(em regardless of whether
-.B \-W
-suppressed the corresponding message text.
-.SH LIMITATIONS
-The direct (segment:offset literal) operand form of
-.B calli
-and
-.B jmpi
-is not implemented; only their indirect
-(\fB@\fIreg\fR
-and
-\fB@\fIdisp\fB(\fIreg\fB)\fR)
-forms are available. No concrete K1810WM87/8087 floating-point
-coprocessor instruction mnemonics are implemented (see
-.B asf
-above).
-.SH FILES
+.PP
+.B "An object with such instructions must not be run on an 8086"
+(see
+.BR mutos_intro (7)).
+Without
+.BR \-1 ,
+these words are names like any other (see
+.BR BUGS ,
+AS\-02).
+.SH ENVIRONMENT
 .TP
-.I a.out
-Default output object file.
+.B MUTOS_ROOT
+The MUTOS root, in which the temporary file is made and an absolute name
+of
+.B .insrt
+is found.
+.TP
+.B MUTOS_MODE
+The mode, when neither
+.B \-F
+nor
+.B \-H
+is given.
+.TP
+.B MUTOS_RULELOG
+A file to which a line is appended for each correction the assembler
+meets (see
+.BR mutos_intro (7)).
+.SH FILES
+.TP 24
+.IR file .o
+object file
+.TP
+.IR file .L
+listing
+.TP
+.I \*(Mr/tmp/AS*
+temporary file
 .SH "SEE ALSO"
+.BR mutos_cc (1),
 .BR mutos_ld (1),
-.BR a.out (5)
+.BR mutos_nm (1),
+.BR mutos_a.out (5),
+.BR mutos_as (7),
+.BR mutos_intro (7)
+.SH DIAGNOSTICS
+An error in the source is reported as
+.IP
+.BI "***ERROR*** " message ", line " n
+.PP
+on the standard output (with
+.B \-l
+in the listing) and on the standard error, and the assembler goes on.
+At the end it reports
+.IB file ": " n " errors."
+on the standard error and ends with exit status 2.
+.B "Cannot open input"
+.IR file ,
+.B "cannot open output file"
+.I output
+and
+.B "Cannot create listing file"
+.I name
+end it at once with exit status 4, a lack of memory for the symbol table
+with exit status 5.
+Otherwise the exit status is 0.
+.PP
+Where a source makes the original assembler depend on the state of a
+MUTOS 1700 machine, the command refuses it: a message ending in
+.B refused
+and exit status 2 (see
+.BR mutos_intro (7)).
+.SH BUGS
+These bugs of the original assembler remain in both modes:
+.TP 8
+.B AS\-01
+The original manual describes the options
+.BR \-L ,
+.BR \-W ,
+.B \-D
+and
+.BR \-T ,
+which the assembler does not have, and not
+.BR \-e ,
+.BR \-g ,
+.B \-C
+and
+.BR \-l ,
+which it has.
+This page describes the options the assembler has.
+.TP
+.B AS\-02
+A word that is not an instruction or a directive \(em a misspelt
+instruction, an 80186 instruction without
+.B \-1
+\(em is assembled without a message as a word that refers to an
+undefined external symbol of that name; the link editor then reports the
+symbol as undefined.
+.TP
+.B AS\-19
+After
+.B "cannot open output file"
+the temporary file is left in
+.IR /tmp ;
+so it is for a source read from the standard input without
+.BR \-o .
+.PP
+Names are significant to their full length in the assembler but only
+their first eight characters go into the object.

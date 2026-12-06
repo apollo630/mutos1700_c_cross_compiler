@@ -1,0 +1,258 @@
+.\" mutos_a.out.5 - the MUTOS 1700 object and executable format
+.\" Formatted with the man(7) macros: man ./mutos_a.out.5
+.ds Mr /usr/local/lib/mutos_root
+.TH MUTOS_A.OUT 5 "2026-12-06" "MUTOS 1700 Cross Toolchain" "MUTOS 1700"
+.SH NAME
+mutos_a.out \- MUTOS 1700 assembler and link editor output
+.SH SYNOPSIS
+.B #include <a.out.h>
+.SH DESCRIPTION
+.I a.out
+is the output file of the assembler
+.BR mutos_as (1)
+and of the link editor
+.BR mutos_ld (1).
+Both make it executable when there were no errors and no unresolved
+external references.
+The format is that of Version 7 Unix with the changes the 8086 needs.
+It is defined in the header file
+.I usr/include/a.out.h
+of the MUTOS root:
+.PP
+.nf
+.ft B
+struct  exec {          /* a.out header */
+        int      a_magic;    /* magic number */
+        unsigned a_text;     /* size of text segment */
+        unsigned a_data;     /* size of initialized data */
+        unsigned a_bss;      /* size of uninitialized data */
+        unsigned a_syms;     /* size of symbol table */
+        unsigned a_entry;    /* entry point */
+        unsigned a_unused;   /* not used */
+        unsigned a_flag;     /* relocation info stripped */
+};
+
+#define A_MAGIC1 0407        /* normal */
+#define A_MAGIC2 0410        /* read-only text */
+#define A_MAGIC3 0411        /* separated I&D */
+#define A_MAGIC4 0405        /* overlay */
+
+struct  nlist {         /* symbol table entry */
+        char     n_name[8];  /* symbol name */
+        int      n_type;     /* type flag */
+        unsigned n_value;    /* value */
+};
+
+                        /* values for type flag */
+#define N_UNDF  0            /* undefined */
+#define N_ABS   01           /* absolute */
+#define N_TEXT  02           /* text symbol */
+#define N_DATA  03           /* data symbol */
+#define N_BSS   04           /* bss symbol */
+#define N_TYPE  037
+#define N_REG   024          /* register name */
+#define N_FN    037          /* file name symbol */
+#define N_EXT   040          /* external bit, or'ed in */
+#define FORMAT  "%04x"       /* to print a value */
+#define FWIDTH  4            /* width of FORMAT */
+.ft
+.fi
+.PP
+An
+.B int
+and an
+.B unsigned
+are 16-bit words, stored with the low byte first; the file contains no
+longer numbers.
+.PP
+The file has four sections, in this order: the header (16 bytes), the
+text and the data, the relocation information, and the symbol table.
+The header gives the size of each of the others in bytes; it does not
+count itself.
+.TP 20
+offset 0
+the header
+.TP
+offset 16
+the text
+.RI ( a_text
+bytes)
+.TP
+16 + text
+the data
+.RI ( a_data
+bytes)
+.TP
+16 + text + data
+the relocation of the text
+.RI ( a_text
+bytes), then of the data
+.RI ( a_data
+bytes), unless
+.I a_flag
+is set
+.TP
+16 + 2 \(mu (text + data)
+the symbol table
+.RI ( a_syms
+bytes); without relocation information it begins at 16 + text + data
+.PP
+The assembler writes every section, with
+.I a_flag
+0.
+The link editor writes the relocation only with its option
+.BR \-r ;
+otherwise it sets
+.I a_flag
+to 1.
+.BR mutos_ld (1)
+with
+.B \-s
+and
+.BR mutos_strip (1)
+leave the symbol table out
+.RI ( a_syms
+0).
+.SS "Magic numbers"
+When the file is loaded for execution, three segments are set up: the
+text, the data (followed by the uninitialized data, the bss, cleared to
+zero), and the stack, which grows downwards from the top of the address
+space and is extended as needed.
+The data segment can be extended with
+.BR brk (2).
+The header is not loaded.
+.TP
+.B 0407
+The text and the data are in one address space of 64K bytes; the text
+begins at address 0, the data right after it.
+The text is not protected and not shared.
+.TP
+.B 0410
+The text is read-only and shared between the processes that run the
+program; it and the data have separate address spaces, each beginning
+at 0.
+.TP
+.B 0411
+The text and the data have separate address spaces of up to 64K bytes
+each, both beginning at 0; the text is read-only and shared.
+.TP
+.B 0405
+The text overlays an existing text (of a program of type 0411 or 0405),
+which is saved; the data must have the same layout as the program's it
+overlays.
+.PP
+.BR mutos_as (1)
+writes 0407.
+.BR mutos_ld (1)
+writes 0407, 0411 with
+.B \-i
+or
+.BR \-n ,
+0405 with
+.BR \-O ;
+it does not write 0410.
+.SS "The text and the data"
+The link editor ends the text with six bytes
+.B "eb fe eb fe eb fe"
+(three jumps to themselves), counted in
+.IR a_text .
+With
+.B \-i
+or
+.B \-n
+it pads the text with zero bytes to a multiple of 64.
+Every size is even.
+.PP
+A word of the text or the data that is not a reference to an undefined
+external symbol holds the value it has in memory when the program runs.
+A word that refers to an undefined external symbol, as its relocation
+word says, holds an offset from that symbol: when the link editor gives
+the symbol its value, it adds that value to the word.
+.PP
+In an object file \(em the output of the assembler, or of the link
+editor with
+.B \-r
+\(em the value of a data symbol, and a reference to the data, is the
+offset from the beginning of the data segment; likewise for the bss.
+In a program linked without
+.B \-r
+they are addresses: in a 0407 program the data begins right after the
+text and the bss right after the data; in a 0411 program the data
+begins at 0.
+.SS "Relocation"
+When present, the relocation information has one 16-bit word for every
+word of the text and the data, in the same order:
+.TP 12
+bits 3\-1
+what the word refers to:
+.RS
+.TP 6
+.B 000
+an absolute value
+.PD 0
+.TP
+.B 002
+the text segment
+.TP
+.B 004
+the data
+.TP
+.B 006
+the bss
+.TP
+.B 010
+an undefined external symbol
+.PD
+.RE
+.TP
+bit 0
+the reference is relative to the program counter (1) or absolute (0)
+.TP
+bits 14\-4
+for a reference to an external symbol, the symbol's number: its place
+in the symbol table, the first symbol being number 0.
+.TP
+bit 15
+the word to relocate begins at the next byte, not at the relocation
+word's own offset.
+.PP
+Bit 15 is MUTOS's: the operands of the 8086 are not aligned to words, so
+the value an instruction refers to often begins in the middle of a word
+of the text.
+Its relocation word is then the one of the word in which the value
+begins, with bit 15 set; the value runs on into the following word.
+.SS "The symbol table"
+Each entry is 12 bytes: eight bytes of name, padded with null bytes
+(not ended by one when the name has eight characters), the type as a
+word, and the value.
+The low byte of the type is one of the
+.B N_
+values, with
+.B N_EXT
+or'ed in for an external symbol; the high byte is 0.
+.PP
+An undefined external symbol whose value is not 0 is a common region:
+the link editor reserves as many bytes in the bss as its value says,
+unless an object defines the symbol.
+.PP
+The link editor puts a symbol of type
+.B N_FN
+before the symbols of each object it loads, named after the object; it
+leaves those out with
+.BR \-x .
+Other types may occur when an assembler program defines them.
+.SH FILES
+.TP 24
+.I \*(Mr/usr/include/a.out.h
+the definitions above
+.SH "SEE ALSO"
+.BR mutos_as (1),
+.BR mutos_ld (1),
+.BR mutos_nm (1),
+.BR mutos_size (1),
+.BR mutos_strip (1),
+.BR mutos_ar (5),
+.BR mutos_intro (7)
+.SH BUGS
+A program and its data are limited to 64K bytes each; the sizes are
+16-bit words.

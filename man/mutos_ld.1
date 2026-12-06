@@ -1,411 +1,417 @@
-.TH MUTOS_LD 1 "2026-08-07" "MUTOS 1700 Toolchain" "MUTOS 1700 Cross-Compiler Toolchain"
+.\" mutos_ld.1 - the MUTOS 1700 link editor
+.\" Formatted with the man(7) macros: man ./mutos_ld.1
+.ds Mr /usr/local/lib/mutos_root
+.TH MUTOS_LD 1 "2026-12-06" "MUTOS 1700 Cross Toolchain" "MUTOS 1700"
 .SH NAME
-mutos_ld \- cross link editor for MUTOS 1700 / Unix V7 object files
+mutos_ld \- MUTOS 1700 link editor
 .SH SYNOPSIS
 .B mutos_ld
-[
-.B \-o
-.I output
-]
-[
-.B \-u
-.I symbol
-]
-[
-.B \-e
-.I symbol
-]
-[
-.B \-D
-.I number
-]
-[
-.BR \-x | \-X | \-S | \-r | \-s | \-n | \-d | \-i | \-O | \-t
-]
+.RI [ option " ...]"
 .I file
-\&.\|.\|.
+\&...
 .SH DESCRIPTION
 .B mutos_ld
-combines one or more MUTOS 1700
-.RI ( a.out
-format) object files and archive libraries into a single executable or
-relocatable output file. It is a cross-linker: it runs on a 64-bit Linux
-host but reads and writes the original 16-bit little-endian MUTOS 1700
+is the link editor (loader) of MUTOS 1700.
+It combines several object files into one, resolves external references
+and searches libraries.
+In the simplest case several objects are given, and
+.B mutos_ld
+combines them into one object that can be executed or be the input of a
+further run.
+The output is written to
 .I a.out
-format used on the Robotron A7100/A7150 (an x86-16, 8086/V30-based system;
-MUTOS 1700 is based on Unix Version 7 and keeps its system call numbers and
-a.out format).
+(or the file named by
+.BR \-o ).
+It is made executable only when the link had no errors and no external
+reference is left unresolved.
+The objects are in the format of
+.BR mutos_a.out (5),
+the libraries archives of
+.BR mutos_ar (5).
 .PP
-.B mutos_ld
-is a faithful C11 port of the original MUTOS/Unix V7
-.IR ld (1)
-source. Its command-line syntax, two-pass symbol-resolution algorithm,
-common-symbol allocation, and archive/library handling (including
+The objects named as arguments are combined in the order given.
+The entry point of the output is the beginning of the first routine
+(address 0), unless
+.B \-e
+names another.
+.PP
+A library named as an argument is searched once, at the point where it
+appears in the arguments: only the members that define a symbol that is
+still undefined are loaded.
+When a member of a library refers to a symbol that another member
+defines, that member must come later in the library \(em unless the
+library has a table of contents, a first member
 .B __.SYMDEF
-ranlib tables of contents) match the original exactly. The only
-PDP-11-specific implementation detail that has been replaced is the
-original's double-buffered page-oriented I/O layer, which is not
-observable from the command line or in the output produced.
-.PP
-If no
-.B \-o
-option is given, output is written to the file
-.B a.out
-in the current directory. If the output file already contains
-executable output and the link is successful, its execute permission
-bits are ordinarily meaningful to the shell; no special action is taken
-by
-.B mutos_ld
-itself beyond creating the file.
-.PP
-The last file operand may be an archive library (see
-.B \-l
-below and
-.B ARCHIVES
-).
-.SH OPTIONS
-.TP
-.BI \-o \ output
-Produce the linked output in the file
-.I output
-instead of the default
-.BR a.out .
-.TP
-.BI \-u \ symbol
-Enter
-.I symbol
-as undefined in the symbol table. This forces the loading of an
-archive library member that defines it, even if nothing else in the
-link references it directly. Useful for pulling in library routines
-that are only reached indirectly (e.g. via another library routine).
-.TP
-.BI \-e \ symbol
-Use
-.I symbol
-as the entry point of the output file instead of the address of the
-first
-.B text
-location. As with
-.BR \-u ,
-this also enters
-.I symbol
-into the symbol table as undefined, causing it to be resolved (and
-pulled from a library, if necessary) like any other undefined
-reference.
-.TP
-.BI \-D \ number
-Set the starting address of the
-.B data
-segment to
-.IR number ,
-which must be at least as large as the total size of the
-.B data
-segments of the input files. This can be used to leave room, for
-example, for a
-.B text
-segment that will be grown later, or to force a specific data origin
-expected by a downstream tool.
-.TP
-.BI \-l x
-Search the archive library
-.BI lib x .a
-for members that resolve currently undefined symbols, first in the
-current directory, then in
-.BR /usr/lib .
-May be repeated, and may be freely interleaved with object file
-operands and other
-.BR \-l
-options; libraries are searched left to right, and (as in the
-original) it is often necessary to list a library more than once, or
-after all files that reference symbols it defines, since only the
-members needed to satisfy still-undefined symbols at the time the
-library is reached are pulled in. See
-.B ARCHIVES
-below.
-.TP
-.B \-x
-Do not preserve local (non-external) symbols in the output symbol
-table, only external symbols are kept. This is the default action of
-.IR strip (1)
-applied by the linker itself while writing the output.
-.TP
-.B \-X
-Preserve local symbols in the output symbol table except for those
-whose names begin with the letter
-.BR L .
-Such symbols are conventionally generated internally by compilers and
-assemblers and are rarely of interest for later debugging.
-.TP
-.B \-S
-Strip all line-number and other non-relocatable debugging-style local
-symbols (specifically, any symbol whose type is
-.B N_ABS
-or lies outside the ordinary
-.BR N_TEXT / N_DATA / N_BSS
-range) from the output, while otherwise leaving the local/external
-symbol table intact.
-.TP
-.B \-r
-Produce relocatable output: relocation information is retained in the
-output file so that it can itself be used as an input file to a later
-.B mutos_ld
-invocation. Implies that the link may be left with undefined external
-symbols without this being treated as a fatal error (only a warning is
-issued; see
-.BR DIAGNOSTICS ).
-Also implies
-.BR \-d ,
-and forces off
-.BR \-n ,
-.BR \-s ,
-.BR \-i ,
+made by
+.BR mutos_ranlib (1),
+which the link editor searches again and again until it resolves no
+more.
+So the order of the members matters;
+.BR mutos_lorder (1)
 and
-.BR \-O ,
-regardless of whether they were given, since those options apply only
-to final, non-relocatable output.
+.BR mutos_tsort (1)
+find a suitable one.
+.PP
+The symbols
+.BR _etext ,
+.B _edata
+and
+.B _end
+.RB ( etext ,
+.B edata
+and
+.B end
+in C) are reserved: when they are referred to, they are defined as the
+end of the text, of the initialized data and of all data.
+A program must not define them.
+.PP
+The link editor ends the text with six bytes of jumps to themselves.
+.PP
+Options are letters after a
+.BR \- ,
+given separately or together
+.RB ( \-xs );
+an option's argument is the next argument.
+All options but
+.B \-l
+should come before the file names:
+.TP
+.BI \-o " name"
+Write the output to
+.I name
+instead of
+.IR a.out .
 .TP
 .B \-s
-Suppress output of the symbol table entirely (implies
-.BR \-x ).
+Leave the symbol table out of the output, which saves room but makes
+the program harder to debug.
+.BR mutos_strip (1)
+does the same afterwards.
 .TP
-.B \-n
-Produce output with a separate, read-only, shareable
-.B text
-segment
-.RB ( NMAGIC ).
-The
-.B data
-segment origin is additionally rounded up to a MUTOS/x86 page-style
-(017777-byte) boundary beyond the padded end of
-.BR text .
+.BI \-u " name"
+Enter
+.I name
+as an undefined symbol, so that a library member that defines it is
+loaded; useful for loading from a library alone.
 .TP
-.B \-d
-Force common symbol allocation even when the output still contains
-unresolved externals. Ordinarily, common (tentatively defined)
-symbols are only assigned final
-.B bss
-storage once the link is fully resolved; this forces the allocation
-step to run regardless. Automatically enabled by
-.BR \-r .
+.BI \-e " name"
+Make the value of the symbol
+.I name
+the entry point of the output.
+.TP
+.BI \-l x
+Search the library
+.IR /lib/lib x .a,
+and if there is none
+.IR /usr/lib/lib x .a,
+both in the MUTOS root; never the current directory.
+.B \-l
+alone is
+.BR \-la .
+Since a library is searched where its name appears, the place of
+.B \-l
+among the arguments matters.
+.TP
+.B \-x
+Leave the local symbols \(em those not declared global, the names of the
+objects among them \(em out of the output's symbol table; only the
+external symbols are kept.
+.TP
+.B \-X
+Leave out the local symbols whose names begin with
+.BR L ;
+.BR mutos_cc (1)
+uses this to drop the compiler's own labels and keep the other local
+symbols.
+.TP
+.B \-S
+Take from the symbol tables of the objects only the symbols of the text,
+the data and the bss and the undefined ones; absolute symbols, global
+or not, and the names of files and registers are dropped.
 .TP
 .B \-i
-Produce output with separate instruction and data
-.RB ( I&D ,
-.BR IMAGIC )
-address spaces: the
-.B data
-segment address space starts fresh at address 0 rather than
-immediately following
-.BR text ,
-even though both segments still occupy consecutive space in the output
-.I file
-itself.
+Give the text and the data separate address spaces (magic number 0411):
+both begin at address 0, and the text is padded to a multiple of 64
+bytes.
+.TP
+.B \-n
+The same as
+.BR \-i .
+It was kept for compatibility with other systems.
 .TP
 .B \-O
-Produce plain, unpadded, non-shareable output
-.RB ( OMAGIC ).
-Takes precedence over
-.B \-n
-and
-.B \-i
-if given together with either.
+Make an overlay (magic number 0405): when it is executed, only the text
+is replaced by
+.BR exec (2).
+The data must have the same layout as that of the program overlaid.
+.TP
+.BI \-D " number"
+Make the data segment
+.I number
+bytes long (a decimal number), padded with zeros:
+.B "\-D: too small"
+when the data is already longer.
+.TP
+.BI \-v " name"
+A mark for an overlay scheme of Version 7 that MUTOS did not complete:
+the first
+.B \-v
+with a
+.I name
+records the point; a later
+.B \-v
+with the same
+.I name
+ends the link there, as if the arguments after it were not given.
 .TP
 .B \-t
-Trace mode: print the name of each input file (and, for archive
-members, the enclosing archive and member name) to standard output as
-it is processed. Intended for debugging link order and library
-resolution.
-.SH ARCHIVES
-An archive library given via
-.B \-l
-(or named directly as a file operand) is recognized by its leading
-archive magic number, and is handled in one of three ways, matching
-the original algorithm exactly:
-.IP 1. 4
-.B Plain archive.
-If the archive has no
-.B __.SYMDEF
-member (or a non-symdef member happens to be first), every member is
-scanned in turn and pulled in if it defines a symbol currently needed.
-.IP 2. 4
-.B Up-to-date table of contents.
-If the archive's first member is an
-.B __.SYMDEF
-table of contents (as produced by
-.IR ranlib (1))
-whose embedded timestamp is not older than the archive file's own
-modification time, the table of contents is used to pull in only the
-members that are actually needed, repeated to a fixed point so that
-symbols newly required by one pulled-in member can themselves trigger
-further members to be pulled in.
-.IP 3. 4
-.B Stale table of contents.
-If the archive file has been modified more recently than the
-timestamp recorded in its
-.B __.SYMDEF
-member (i.e. after the last
-.IR ranlib (1)
-run), a warning is issued and the linker falls back to a full linear
-scan of the remaining members, exactly as case 1.
-.PP
-Within a single link, an archive member is pulled in at most once, and
-only if, at the time it is examined, it defines at least one symbol
-that is still undefined. Passing a library before the object files
-that reference it may therefore fail to resolve those references; list
-libraries after the files (or other libraries) that need them, or
-repeat
-.B \-l
-as necessary.
-.SH FILE FORMAT
-Object and executable files are in the original MUTOS 1700
-.I a.out
-format: a 16-byte header of eight 16-bit little-endian words (magic,
-text size, data size, bss size, symbol table size, entry point, an
-unused/reserved word, and a no-relocation flag), followed by
-.BR text ,
-.BR data ,
-optional text and data relocation tables, and an optional symbol
-table. Unlike classic PDP-11 Unix V7, no word ever needs middle-endian
-handling in this format, since every field here is a plain 16-bit
-quantity; MUTOS's own 32-bit
-.B long
-values (as used elsewhere in the toolchain and in archive headers) do
-use PDP-11 middle-endian byte order, but that does not apply to any
-field of the object/executable header itself.
-.PP
-.B mutos_ld
-always requires its input files to carry relocation information
-(the header's no-relocation flag must be clear); input produced with
-that flag set is rejected with
-.BR "No relocation bits" .
-.PP
-The magic number of the output file is selected according to the
-options given, in this order of precedence:
-.B OMAGIC
-.RB ( \-O ),
-.B IMAGIC
-.RB ( \-i ),
-.B NMAGIC
-.RB ( \-n ),
-otherwise plain
-.BR FMAGIC .
-.PP
-Independently of the selected magic number, MUTOS
-.B mutos_ld
-always pads the end of the
-.B text
-segment up to the next 8-byte boundary (filled with the byte pattern
-.BR "EB FE" ,
-the x86 one-byte "jump to self" trap instruction) before the
-.B data
-segment begins; if
-.B \-n
-or
-.B \-i
-was given, an additional rounding up to a 64-byte boundary is applied
-on top of that, filled with zero bytes. This differs from stock Unix
-V7, where such padding is entirely conditional on
-.B \-n
-/
-.BR \-i .
-.SH DIAGNOSTICS
-Diagnostics are written to standard error, prefixed with
-.B ld:
-and the name of the input file (and, for archive members, the
-enclosing archive member name in parentheses) currently being
-processed.
-.PP
-Warnings (such as an out-of-date archive table of contents, or
-undefined symbols when
+Print the name of each argument followed by a colon, once in each of
+the two passes.
+.TP
 .B \-r
-was given) do not stop the link and do not by themselves cause a
-non-zero low-order exit status bit; fatal errors (such as
-.BR "Premature EOF" ,
-.BR "Bad format" ,
-segment size overflow, or a symbol table overflow) abort the link
-immediately.
-.PP
-If undefined external symbols remain at the end of the link and
-.B \-r
-was not given, each such symbol's name is printed under the heading
-.B Undefined:
-and bit 0 of the process exit status is set; the output file is still
-written.
-.SH EXIT STATUS
-.TP
-.B 0
-Successful link, no diagnostics.
-.TP
-.B 1
-(bit 0 set) One or more undefined external symbols remained, or
-another non-fatal condition (e.g. a segment-size overflow warning) was
-reported.
-.TP
-.B 2
-A fatal error occurred (bad or truncated input, out of memory, cannot
-open/create a file, etc); execution is aborted immediately at the
-point of the error rather than continuing to the end of the link.
-.TP
-.B 4
-No file operands were given at all.
-.SH EXAMPLES
-.TP
-.B mutos_ld \-o hello crt0.o hello.o \-lc
-Link
-.B hello.o
-against the startup module
-.B crt0.o
-and the standard library
-.B libc.a
-(searched as
-.B libc.a
-in the current directory, then
-.BR /usr/lib/libc.a ),
-producing the executable
-.BR hello .
-.TP
-.B mutos_ld \-i \-o hello crt0.o hello.o \-lc
-As above, but build a separate I&D
-.RB ( IMAGIC )
-executable.
-.TP
-.B mutos_ld \-r \-o combined.o a.o b.o
-Combine
-.B a.o
+Write a relocatable object, which can be the input of a further link:
+the relocation information is kept, common symbols stay undefined, and
+no list of undefined symbols is printed (the exit status is 1 all the
+same when something is undefined).
+.BR \-i ,
+.B \-n
 and
-.B b.o
-into a single relocatable object file
-.B combined.o
-suitable as input to a later
-.B mutos_ld
-invocation.
-.SH SEE ALSO
-.IR mutos_as (1),
-.IR mutos_cc (1),
-.IR mutos_aout.h (5)
-.SH HISTORY
-.B mutos_ld
-is a cross-platform C11 port, for 64-bit Linux hosts, of the original
-Unix Version 7
-.IR ld (1)
-as adapted for the MUTOS 1700 operating system on the Robotron
-A7100/A7150. The porting work (Milestone 1 of the MUTOS 1700
-cross-compiler toolchain project) preserves the original two-pass
-algorithm and command-line interface exactly, replacing only the
-PDP-11-specific double-buffered page I/O layer with straightforward
-whole-file in-memory processing; several MUTOS-specific deviations
-from stock V7 behavior (segment-local relative symbol values,
-unconditional 8-byte text padding, an 11-bit rather than 12-bit
-relocation symbol-index field, and PDP-11 middle-endian archive header
-.B long
-fields) were determined by comparison against object and archive files
-produced by, and linked with, real MUTOS 1700 hardware/toolchain
-output, and are reproduced bit-for-bit.
+.B \-O
+are ignored, and
+.B \-s
+is taken as
+.BR \-x .
+The data and bss symbols keep the convention of an object: offsets in
+their own segment.
+.TP
+.B \-d
+Define the common symbols even with
+.BR \-r ,
+and
+.BR _etext ,
+.B _edata
+and
+.B _end
+too; a later link of a program that uses these then reports them as
+.BR "Multiply defined" .
+.TP
+.B \-F
+The corrected mode (see
+.B "CORRECTED MODE"
+below).
+.TP
+.B \-H
+The original mode (see
+.B "ORIGINAL MODE"
+below).
+.PP
+.B \-r
+and
+.B \-d
+are an extension of this link editor; the original refuses them
+.RB ( "\-r and \-d flags not supported" ,
+exit status 4).
+They work in both modes.
+.PP
+Without
+.BR \-o ,
+the output is written under a temporary name
+.BI ..ldtmp nnnnnn
+in the current directory and is linked to
+.I a.out
+at the end, an old
+.I a.out
+being removed first; with
+.B \-o
+it is written under its name directly.
+.SH "ORIGINAL MODE"
+With
+.B \-H
+or
+.BR MUTOS_MODE=original ,
+the link editor does what the original MUTOS 1700 link editor does,
+bugs included: for the same inputs the output, the messages and the
+exit status are the original's.
+.B \-l
+takes the original libraries.
+The bugs the corrected mode corrects are listed in the next section,
+those of both modes under
+.BR BUGS .
+.SH "CORRECTED MODE"
+With
+.BR \-F ,
+with
+.BR MUTOS_MODE=corrected ,
+or with neither switch nor variable, the link editor corrects these
+bugs:
+.TP 8
+.B LD\-06
+A warning clears the record of an earlier error: after
+.BR "out of date (warning)" ,
+an earlier error no longer counts, and the link ends with exit status 0
+and an executable output.
+In the corrected mode the error counts: exit status 1, the output not
+made executable.
+.TP
+.B LD\-08
+A text of 65,530 bytes or more: the six bytes of jumps the link editor
+adds wrap the text's size.
+In the corrected mode it is the error
+.BR "text overflow" .
+.TP
+.B LD\-09
+With
+.B \-i
+or
+.B \-n
+a text of 65,468 bytes or more: the padding to 64 bytes wraps the
+text's size.
+In the corrected mode it is the error
+.BR "text overflow" .
+.PP
+And it links the corrected C library:
+.BI \-l x
+looks for
+.IR /lib/fixed/lib x .a
+first, before
+.I /lib/lib x .a
+and
+.IR /usr/lib/lib x .a.
+The root holds
+.IR /lib/fixed/libc.a ,
+the original C library with the bugs of its arithmetic routines
+corrected (see
+.BR mutos_intro (7));
+the messages still name the library
+.IR /lib/lib x .a.
+.SH "80186/V30 CODE"
+The link editor needs no switch for objects with 80186/V30
+instructions: it links them as any other.
+It has no option
+.BR \-1 ,
+and
+.BR mutos_cc (1)
+does not give it one.
+.SH ENVIRONMENT
+.TP
+.B MUTOS_ROOT
+The MUTOS root, in which the libraries of
+.B \-l
+and the temporary file are found.
+.TP
+.B MUTOS_MODE
+The mode, when neither
+.B \-F
+nor
+.B \-H
+is given.
+.TP
+.B MUTOS_RULELOG
+A file to which a line is appended for each correction the link editor
+meets (see
+.BR mutos_intro (7)).
+.SH FILES
+.TP 24
+.I \*(Mr/lib/lib*.a
+libraries
+.TP
+.I \*(Mr/lib/fixed/lib*.a
+corrected libraries
+.TP
+.I \*(Mr/usr/lib/lib*.a
+further libraries
+.TP
+.I \*(Mr/tmp/lda*
+temporary file
+.TP
+.I ..ldtmp*
+the output before it becomes
+.I a.out
+.TP
+.I a.out
+output file
+.SH "SEE ALSO"
+.BR mutos_as (1),
+.BR mutos_ar (1),
+.BR mutos_cc (1),
+.BR mutos_lorder (1),
+.BR mutos_nm (1),
+.BR mutos_ranlib (1),
+.BR mutos_strip (1),
+.BR mutos_a.out (5),
+.BR mutos_ar (5),
+.BR mutos_intro (7)
+.SH DIAGNOSTICS
+The messages go to the standard output, as
+.IP
+.BI ld: file ( member "): " message
+.PP
+The undefined symbols are listed after
+.BR Undefined: ,
+one to a line.
+The exit status is 0 after a link without errors; 1 when a symbol is
+undefined or multiply defined, a segment or a table overflows, an
+object has no relocation information
+.RB ( "No relocation bits" ),
+or the entry point is not in the text \(em the output is written but not
+made executable; 4 after an error that ends the link at once
+.RB ( "cannot open" ,
+.BR "Bad format" ,
+.BR "bad flag" ,
+.BR "cannot create output" ,
+\&...), when no output is made \(em with
+.BR \-o ,
+the part written so far stays.
+.PP
+Where an input makes the original link editor depend on the state of a
+MUTOS 1700 machine, the command refuses it: a message ending in
+.B refused
+and exit status 2 (see
+.BR mutos_intro (7)).
 .SH BUGS
-Overlay support
-.RB ( \-v
-in the original V7
-.IR ld )
-is not implemented; using it produces a diagnostic and aborts the
-link, since in the original it is tightly coupled to argument
-bookkeeping that has no counterpart in this port's scope.
+These bugs of the original link editor remain in both modes:
+.TP 8
+.B LD\-01
+A name given to
+.B \-l
+of 14 characters or more overwrites the link editor's messages.
+Refused where it reaches memory the host does not model.
+.TP
+.B LD\-02
+More than 256 library members loaded overwrite the symbol table.
+.TP
+.B LD\-03
+A symbol's type is read through a null pointer in one path; nothing
+visible comes of it.
+.TP
+.B LD\-04
+A reference to an undefined external symbol does not complete a value
+that begins in the word before it: the carry goes one word too far (with
+.B \-r
+it is completed).
+.TP
+.B LD\-05
+After
+.BR "Entry point not in text" ,
+the header holds the entry point of the last input.
+.TP
+.B LD\-07
+An object with 32K bytes or more of text or data: its symbol table is
+looked for 64K too early.
+Refused.
+.TP
+.B LD\-10
+.B \-D
+without
+.B \-i
+pads the data too little: a data symbol after it is
+.BR "Multiply defined" ,
+and without one the output is short.
+.TP
+.B LD\-11
+An object that ends where one of its parts begins is read as if that
+part were empty: the output is short, without a message.
+.PP
+The output is limited to 64K bytes of address space, or to 64K bytes of
+text and 64K bytes of data with
+.BR \-i .

@@ -1,0 +1,763 @@
+.\" mutos_as.7 - the assembly language of the MUTOS 1700 assembler
+.\" Formatted with the man(7) macros: man 7 ./mutos_as.7
+.TH MUTOS_AS 7 "2026-12-06" "MUTOS 1700 Cross Toolchain" "MUTOS 1700"
+.SH NAME
+mutos_as \- MUTOS 1700 assembly language
+.SH DESCRIPTION
+This page describes the language of the assembler
+.BR mutos_as (1):
+the assembly language of the 8086 (K 1810 WM 86) and of its arithmetic
+processor, the 8087 (K 1810 WM 87), in the syntax of MUTOS 1700.
+The syntax differs from Intel's: an instruction names the destination
+first and the source second
+.RB ( "mov ax,bx"
+copies BX into AX), a byte operation has its own word
+.RB ( movb ,
+.BR addb ),
+an immediate operand is marked
+.RB ( "*5" ,
+.BR "#500" ),
+and a register used for an address is written in parentheses
+.RB ( "4(bx)" ).
+It is the language the C compiler
+.BR mutos_cc (1)
+writes.
+.PP
+The language has no macros.
+A source can be run through the C preprocessor first, with
+.BR "mutos_cc \-P" .
+.PP
+The switch
+.B \-1
+of
+.BR mutos_as (1)
+adds the instructions of the 80186 (below).
+The corrected and the original mode accept the same language; the
+corrected mode reports some errors the original assembler passes over
+(see
+.BR mutos_as (1)).
+.SH "LEXICAL CONVENTIONS"
+.SS Names
+A name is a sequence of letters, digits, periods
+.RB ( . )
+and underscores
+.RB ( _ )
+that does not begin with a digit.
+Upper and lower case are different.
+A name is significant to its full length within the assembler; only its
+first eight characters go into the object.
+The names of the instructions, of the directives (which begin with a
+period) and of the registers are reserved, in lower case:
+.RS
+.B "ax  cx  dx  bx  sp  bp  si  di"
+.br
+.B "al  cl  dl  bl  ah  ch  dh  bh"
+.br
+.B "es  cs  ss  ds"
+.br
+.B st
+(the top of the 8087's stack)
+.RE
+.PP
+A name that begins with
+.B L
+is a local label of the C compiler: the option
+.B \-C
+leaves such names out of the object's symbol table.
+.SS Numbers
+A sequence of decimal digits, optionally ended by a period
+.RB ( 17 ,
+.BR 17. ),
+is a decimal number; a leading zero does not make it octal.
+.B ^
+followed by octal digits is an octal number
+.RB ( ^17
+is 15), and
+.B /
+followed by hexadecimal digits a hexadecimal number
+.RB ( /ff ,
+.BR /FF );
+these two prefixes are read as numbers where an operand is expected and
+as operators elsewhere.
+The value of a number is a 16-bit word: 65535 and \-1 are the same word,
+and a larger number wraps.
+.SS "Character constants"
+A character between single quotes
+.RB ( 'a' )
+has the character's code as its value; two characters
+.RB ( 'ab' )
+make a word whose high byte is the first.
+The escapes of strings (below) can be used.
+.SS Strings
+The strings of
+.B .ascii
+and
+.B .asciz
+are enclosed in a delimiter: the first character after the blanks,
+usually
+.BR \(dq ,
+and the next occurrence of that character.
+A string ends at the end of its line.
+The escapes are
+.B \en
+(newline),
+.B \et
+(tab),
+.B \eb
+(backspace),
+.B \ef
+(form feed),
+.B \er
+(return),
+.B \e
+followed by up to three octal digits (the byte of that value), and
+.B \e
+followed by any other character (that character).
+.SS "Floating constants"
+The operand of
+.B .float
+and
+.B .double
+is the text of one floating-point number, as the C library's
+.B atof
+reads it
+.RB ( 1.5 ,
+.BR \-2.5e\-3 ).
+.SS "Blanks and comments"
+Blanks and tabs separate names and numbers that would otherwise run
+together; elsewhere they are ignored.
+The character
+.B |
+begins a comment that ends with the line.
+There are no other comments.
+.SH STATEMENTS
+A source is a sequence of lines, each holding at most one statement.
+The end of the source, or the directive
+.BR .end ,
+ends the assembly.
+A statement is one of:
+.TP
+.IB label :
+A label defines a name as the current value of the location counter, in
+the current segment.
+A line can hold several labels before its statement, or labels alone.
+A label defined twice is the error
+.B "Multilply defined symbol"
+(so spelt).
+.TP
+.IB n $:
+A local label: decimal digits followed by
+.BR $ .
+It is referred to as
+.IB n $
+and is known only between the two ordinary labels that surround it, so
+that the same number can be used again after the next ordinary label; a
+reference across an ordinary label is the error
+.BR "Undefined local symbol" .
+.TP
+.IB name " = " expression
+An assignment gives
+.I name
+the value and the type of the expression.
+It does not make
+.I name
+global.
+.BI ". = .+" n
+advances the location counter by
+.I n
+bytes, which are filled with zeros; the location counter cannot be moved
+back
+.RB ( "Illegal location counter assignment" ).
+.TP
+.IR "instruction operand" , operand " ..."
+An instruction of the 8086 (see
+.BR INSTRUCTIONS ),
+its operands separated by commas.
+.TP
+.IR "directive argument" , argument " ..."
+A directive (see
+.BR DIRECTIVES ).
+.TP
+.I expression
+A statement that is only an expression, or only an immediate operand
+.RB ( *5 ,
+.BR #5 ),
+assembles a word with its value.
+.SH SEGMENTS
+An object has three segments: the text (normally the code), the data
+(initialized data), and the bss (uninitialized data, which occupies no
+room in the file and is cleared when the program starts).
+.BR .text ,
+.B .data
+and
+.B .bss
+choose the segment the following statements go into; the parts of each
+segment are joined in the order of the source.
+The assembly begins in the text.
+.PP
+Each segment has its own location counter, which begins at 0.
+The name
+.B .
+(period) is the location counter of the current segment.
+At the end the text, the data and the bss are each padded to an even
+size.
+.SH EXPRESSIONS
+An expression combines names, numbers, character constants,
+.B .
+and the forms
+.BI [ name ]
+and
+.BI { name }
+(which stand for
+.IR name )
+with these operators:
+.TP 8
+.B +
+addition, or as a prefix the value itself
+.PD 0
+.TP
+.B \-
+subtraction, or as a prefix negation
+.TP
+.B ~
+as a prefix: the ones' complement
+.TP
+.B *
+multiplication
+.TP
+.B /
+division (signed)
+.TP
+.B ^
+remainder (signed)
+.TP
+.B &
+bitwise and
+.TP
+.B !
+bitwise or
+.TP
+.B >>
+shift right (arithmetic)
+.TP
+.B <<
+shift left
+.PD
+.PP
+All operators have the same precedence: an expression is evaluated from
+left to right
+.RB ( 1+2*3
+is 9).
+Parentheses are not for grouping; they denote addresses.
+The arithmetic is 16-bit two's complement.
+.PP
+Every value has a type: absolute (a number), text, data or bss (a label
+of that segment, whose value the link editor relocates), undefined, or
+external (a name the link editor resolves).
+An absolute value added to or subtracted from a value of another type
+keeps that type; the difference of two labels of the same segment is
+absolute; any other combination of a relocatable or external value is
+the error
+.BR "Illegal relocatable expression" .
+.PP
+A name used but defined nowhere in the source is taken as an undefined
+external symbol (the option
+.B \-g
+of
+.BR mutos_as (1),
+on by default).
+.SH OPERANDS
+.TP
+.I register
+A register:
+.BR "mov ax,bx" .
+.TP
+.BI * expression
+.TQ
+.BI # expression
+An immediate value, stored in the instruction:
+.B *
+as a byte,
+.B #
+as a word.
+For an operation on a byte both are a byte (the low byte of
+.BR # 's
+value).
+For an operation on a word,
+.BI * n
+is a byte extended with its sign where the 8086 has such a form
+.RB ( "add bx,*5" ,
+.BR "cmp (bx),*5" ),
+and a word where it has not
+.RB ( "mov ax,*5" ,
+.BR "test (bx),*5" ,
+and the short forms with AX);
+.BI # n
+is always a word.
+.TP
+.I expression
+A memory address:
+.B "mov ax,_x"
+loads the word at
+.BR _x .
+.TP
+.IB disp ( reg )
+.TQ
+.IB disp ( reg )( reg )
+An address from registers: the sum of
+.B bx
+or
+.BR bp ,
+.B si
+or
+.BR di ,
+or one of each in either order, and the displacement
+.IR disp ,
+which may be left out
+.RB ( "(bx)" ,
+.BR "4(bp)" ,
+.BR "_t(bx)(si)" ).
+A displacement that is an absolute value from \-128 to 127 is stored as
+a byte, any other as a word.
+An address with
+.B bp
+uses the stack segment, all others the data segment.
+.TP
+.BI @ operand
+For
+.BR jmp ,
+.BR br ,
+.BR call ,
+.BR jmpi ,
+.B calli
+and the long conditional branches
+.RB ( beq
+and the like): the target is the value in the register or in memory
+.RB ( "jmp @ax" ,
+.BR "call @2(bx)" ).
+.PP
+The instruction
+.B seg
+.RB ( es ,
+.BR cs ,
+.BR ss ,
+.BR ds )
+as a statement of its own makes the next instruction use that segment
+register for its memory operand.
+.SH DIRECTIVES
+.TP
+.B .text
+.TQ
+.B .data
+.TQ
+.B .bss
+Choose the segment.
+.TP
+.BI .byte " expression" , ...
+Assemble each value as a byte.
+.TP
+.BI .word " expression" , ...
+Assemble each value as a word.
+.TP
+.BI .ascii " string"
+Assemble the bytes of the string.
+.TP
+.BI .asciz " string"
+The same, followed by a null byte.
+.TP
+.BI .float " number"
+.TQ
+.BI .double " number"
+Assemble one floating-point number in 4 or 8 bytes, in the format of the
+C library.
+.TP
+.BI .blkb " expression"
+.TQ
+.BI .blkw " expression"
+Reserve as many bytes or words, filled with zeros in the text and the
+data; the expression must be absolute.
+.TP
+.B .even
+Advance the location counter to an even value.
+.TP
+.BI .globl " name" , ...
+Make the names global: a name defined in the source is then visible to
+other objects, one not defined is an undefined external symbol.
+The declaration must come before the name's definition; after it, it is
+the error
+.BR "Illegal redeclaration of symbol" .
+.TP
+.BI .comm " name" , " expression"
+Make
+.I name
+an undefined external symbol whose value is the absolute expression: the
+link editor reserves that many bytes for it in the bss, unless another
+object defines the name.
+.TP
+.BI .insrt " \(dqfile\(dq"
+Assemble the lines of
+.I file
+here, then go on with the next line.
+Inserts can be nested ten deep.
+An absolute name is a path of the MUTOS file system, found under the
+MUTOS root (see
+.BR mutos_intro (7)).
+.TP
+.B .end
+.TQ
+.BI .end " expression"
+End the assembly; the rest of the source is not read.
+The expression, a label of the text, is the program's entry point, which
+goes into the header
+.RB ( "Invalid start address"
+for any other).
+.TP
+.B .list
+.TQ
+.B .nlist
+Switch the listing of
+.B \-l
+on and off.
+.TP
+.B .targref
+.TQ
+.B .textref
+Accepted; they have no effect.
+.TP
+.BI .dlptr " expression" , ...
+A long pointer: the error
+.BR "long pointers not supported" .
+.SH INSTRUCTIONS
+The instructions are those of the 8086, in this notation:
+.I r
+a register,
+.I m
+a memory operand,
+.I i
+an immediate value
+.RB ( *
+or
+.BR # ),
+.I sr
+a segment register.
+A word ending in
+.B b
+works on bytes, the same word without it on words.
+.SS "Moving data"
+.TP 16
+.BR mov ", " movb
+.IR "r" , "r"
+.RI "| " r , m
+.RI "| " m , r
+.RI "| " r , i
+.RI "| " m , i
+.RI "| " r , sr
+.RI "| " sr , r
+.RI "| " m , sr
+.RI "| " sr , m
+.TP
+.BR push ", " pop
+.IR r " | " m " | " sr
+.TP
+.BR xchg ", " xchgb
+.IR r , r
+.RI "| " r , m
+.RI "| " m , r
+.TP
+.BR lea ", " lds ", " les
+.IR r , m
+.TP
+.BR in ", " inw
+.RI [ port ]:
+a byte or a word from the port given as an absolute expression, or
+without one from the port in DX, into AL or AX
+.TP
+.BR out ", " outw
+.RI [ port ]:
+from AL or AX
+.TP
+.B lahf sahf pushf popf xlat cbw cwd
+without operands
+.SS Arithmetic
+.TP 16
+.B add adc sub sbb cmp and or xor test
+and the same with
+.BR b :
+.IR r , r
+.RI "| " r , m
+.RI "| " m , r
+.RI "| " r , i
+.RI "| " m , i
+.TP
+.B inc dec
+and with
+.BR b :
+.IR r " | " m
+.TP
+.B neg not mul imul div idiv
+and with
+.BR b :
+.IR r " | " m
+.TP
+.B aaa aas aam aad daa das
+without operands
+.TP
+.B sal shl shr sar rol ror rcl rcr
+and with
+.BR b :
+.IR r , count
+.RI "| " m , count ,
+the
+.I count
+being
+.B *1
+or
+.B cl
+.SS Strings
+.TP 16
+.B movs movsb
+move a word or byte from DS:SI to ES:DI
+.TP
+.B cmps cmpsb
+compare
+.TP
+.B scaw scab
+scan
+.TP
+.B lodw lodb
+load
+.TP
+.B stow stob
+store
+.TP
+.B rep repz repnz
+as statements of their own, before the string instruction they repeat
+.SS "Jumps and calls"
+.TP 16
+.B jmp br
+a near jump: to a label of the current segment, or
+.BI @ operand
+.TP
+.B j
+a short jump (two bytes): to a label from 128 bytes back to 127 bytes
+ahead, else the error
+.B "Short jump out of range"
+.TP
+.B call
+a near call: to a label, or
+.BI @ operand
+.TP
+.B jmpi calli
+a far jump or call:
+.IB offset ,# segment
+or
+.BI @ operand
+.TP
+.B ret reti
+a near or far return,
+.RI [ i ]
+bytes of arguments removed from the stack
+.TP
+.B iret int into
+return from an interrupt;
+.B int
+.I i
+(3 is the one-byte form); the interrupt on overflow
+.TP
+.B "je jne jz jnz jl jle jg jge"
+.TQ
+.B "jb jbe ja jae jc jnc jo jno"
+.TQ
+.B "js jns jp jnp jpe jpo jcxz"
+.TQ
+.B "jna jnae jnb jnbe jng jnge jnl jnle"
+.TQ
+.B "loop loope loopz loopne loopnz"
+the short conditional jumps and loops of the 8086, to a label within
+\-128 to 127 bytes
+.TP
+.B "beq bne blt ble bgt bge"
+.TQ
+.B "blo blos bhi bhis bc bnc"
+long conditional branches: a short jump on the opposite condition over a
+near jump, five bytes, which reach any label of the segment.
+.B blt
+to
+.B bge
+compare signed,
+.B blo
+(below),
+.B blos
+(below or same),
+.B bhi
+(higher) and
+.B bhis
+(higher or same) unsigned;
+.B bc
+branches when the carry flag is clear, as
+.B bhis
+does, and
+.B bnc
+when it is set, as
+.B blo
+does.
+.SS Control
+.TP 16
+.B clc stc cmc cld std cli sti
+the flags
+.TP
+.B nop hlt wait lock
+without operands
+.TP
+.B seg
+.IR sr :
+the segment of the next instruction's memory operand
+.SS "The arithmetic processor"
+The instructions of the 8087 operate on its stack of eight registers,
+.B st
+being the top and
+.BI st( n )
+the
+.IR n th
+below it:
+.TP 16
+.B fld fst fstp fxch fcom fcomp ffree
+.BI st( n )
+.TP
+.B fadd fsub fsubr fmul fdiv fdivr
+without operands (on
+.B st
+and
+.BR st(1) ),
+.BI "st,st(" n )
+or
+.BI st( n ),st
+.TP
+.B faddp fsubp fsubrp fmulp fdivp fdivrp
+.BI st( n ),st
+.TP
+.B flds fldd fldt fsts fstd fstsp fstdp fstpt
+.TQ
+.B fadds faddd fsubs fsubd fsubrs fsubrd
+.TQ
+.B fmuls fmuld fdivs fdivd fdivrs fdivrd
+.TQ
+.B fcoms fcomd fcomsp fcomdp
+an operand in memory: a float
+.RB ( s ),
+a double
+.RB ( d ),
+or a temporary real
+.RB ( t )
+.TP
+.B f16ld f16st f16stp f16add f16sub f16subr
+.TQ
+.B f16mul f16div f16divr f16com f16comp
+.TQ
+.B f32ld f32st f32stp f32add f32sub f32subr
+.TQ
+.B f32mul f32div f32divr f32com f32comp
+.TQ
+.B f64ld f64stp fbld fbstp
+an integer in memory of 16, 32 or 64 bits, or a packed decimal number
+.TP
+.B fldcw fstcw fnstcw fstsw fnstsw
+.TQ
+.B fldenv fstenv fnstenv fsave fnsave frstor
+the control word, the status word, the environment and the state in
+memory
+.TP
+.B fldz fld1 fldpi fldl2t fldl2e fldlg2 fldln2
+.TQ
+.B fabs fchs fsqrt fscale fprem frndint fxtract
+.TQ
+.B fptan fpatan f2xm1 fyl2x fyl2xp1 ftst fxam
+.TQ
+.B fcompp fincstp fdecstp fnop
+.TQ
+.B finit fninit fclex fnclex fdisi fndisi feni fneni
+without operands
+.SH "80186/V30 INSTRUCTIONS"
+With the option
+.B \-1
+of
+.BR mutos_as (1)
+these instructions are taken too:
+.TP 16
+.B pusha popa
+push and pop all eight registers
+.TP
+.B leave
+undo the frame of
+.B enter
+.TP
+.B enter
+.IR size , level :
+make a frame
+.TP
+.B bound
+.IR r , m :
+check an index against two bounds in memory
+.TP
+.B insb insw outsb outsw
+the string forms of
+.B in
+and
+.B out
+.TP
+.B push
+.BI * n
+or
+.BI # n\c
+: push a constant (\-128 to 127 for
+.BR * )
+.TP
+.B imul
+.IR r , i
+or
+.IR r , r , i
+or
+.IR r , m , i\c
+: multiply by a constant
+.TP
+.B sal shl shr sar rol ror rcl rcr
+.IR r ,* n
+or
+.IR m ,* n\c
+, and the same with
+.BR b :
+shift or rotate by a constant count from 0 to 31
+.PP
+Without
+.BR \-1 ,
+these words are names like any other: as a statement of its own such a
+word assembles a data word that refers to an undefined external symbol
+of that name, without a message.
+.SH EXAMPLE
+.nf
+.ft B
+| int add(a, b) { return a + b; }
+\&.globl  _add
+\&.text
+_add:
+        push    bp
+        mov     bp,sp
+        mov     ax,*4.(bp)
+        add     ax,*6.(bp)
+        pop     bp
+        ret
+.ft
+.fi
+.SH "SEE ALSO"
+.BR mutos_as (1),
+.BR mutos_cc (1),
+.BR mutos_ld (1),
+.BR mutos_a.out (5),
+.BR mutos_intro (7)
+.SH BUGS
+A word that is neither an instruction nor a directive is not an error:
+it assembles a data word referring to an external symbol of that name
+(AS\-02).
+.PP
+Lines are separated by newlines only; a semicolon does not separate
+statements, and there are no C comments.

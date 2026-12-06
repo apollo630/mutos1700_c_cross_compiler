@@ -1,0 +1,59 @@
+.\" mutos_size.1 - the MUTOS 1700 segment sizes
+.\" Formatted with the man(7) macros: man ./mutos_size.1
+.TH MUTOS_SIZE 1 "2026-12-06" "MUTOS 1700 Cross Toolchain" "MUTOS 1700"
+.SH NAME
+mutos_size \- MUTOS 1700 segment sizes of an object file
+.SH SYNOPSIS
+.B mutos_size
+.RI [ object " ...]"
+.SH DESCRIPTION
+.B mutos_size
+prints the number of bytes of the text, the data and the bss segment of
+each
+.I object
+named, in the format of
+.BR mutos_a.out (5),
+and their sum in decimal and in octal:
+.IP
+.B "282+12+6 = 300b = 0454b"
+.PP
+When more than one file is named, each line begins with the file's name
+and a colon.
+Without an
+.IR object ,
+the sizes of
+.I a.out
+are printed.
+.SH MODES
+.B mutos_size
+has only the original mode: it does what the original MUTOS 1700
+program does, bugs included, and reads no
+.B MUTOS_MODE
+(see
+.BR mutos_intro (7)).
+.SH "SEE ALSO"
+.BR mutos_ld (1),
+.BR mutos_nm (1),
+.BR mutos_a.out (5),
+.BR mutos_intro (7)
+.SH DIAGNOSTICS
+The messages go to the standard output:
+.IB "size: file" " not found"
+and
+.IB "size: file" " not an object file"
+\(em a file whose magic number is none of 0407, 0410, 0411 and 0405.
+The run goes on with the next file.
+.PP
+A directory named as an object is refused: a message ending in
+.B refused
+and exit status 125 (see
+.BR mutos_intro (7)).
+.SH BUGS
+.TP 8
+.B SZ\-01
+The header is not cleared between the files: an empty or short file
+after an object is printed with that object's sizes.
+.TP
+.B SZ\-02
+The exit status is not set: it is 0, or 255 once the standard output has
+failed.

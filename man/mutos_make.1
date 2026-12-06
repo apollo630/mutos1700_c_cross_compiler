@@ -1,0 +1,476 @@
+.\" mutos_make.1 - the MUTOS 1700 make
+.\" Formatted with the man(7) macros: man ./mutos_make.1
+.ds Mr /usr/local/lib/mutos_root
+.TH MUTOS_MAKE 1 "2026-12-06" "MUTOS 1700 Cross Toolchain" "MUTOS 1700"
+.SH NAME
+mutos_make \- MUTOS 1700 maintainer of program groups
+.SH SYNOPSIS
+.B mutos_make
+.RB [ \-f
+.IR makefile ]
+.RB [ \-pikSsrntqd ]
+.RI [ macro = value " ...]"
+.RI [ name " ...]"
+.SH DESCRIPTION
+.B mutos_make
+runs the commands of a description file, the makefile, to bring one or
+more
+.I names
+up to date.
+A name is usually a program.
+Without
+.BR \-f ,
+the makefile is
+.I makefile
+or, if there is none,
+.IR Makefile ,
+in the current directory.
+.B \-f \-
+reads the makefile from the standard input; several
+.B \-f
+options read several files, one after the other.
+Without a
+.IR name ,
+the first target of the makefile that does not begin with a period is
+made.
+.PP
+A file is made again when one of the files it depends on was modified
+after it was made last.
+.PP
+The makefile is a sequence of entries that describe the dependencies.
+The first line of an entry is a list of targets separated by blanks,
+a colon, and a list of the files they depend on.
+Text after a semicolon on that line, and every following line that
+begins with a tab, are commands run to bring the targets up to date.
+Two colons
+.RB ( :: )
+in place of one let a target have several entries, each with its own
+commands, which are run when the target is older than the files of that
+entry.
+A
+.B #
+and the text after it up to the end of the line are a comment; a line
+ending in a backslash continues on the next.
+.PP
+For example, the entries
+.PP
+.RS
+.nf
+.ft B
+pgm: a.o b.o
+	cc a.o b.o \-lm \-o pgm
+a.o: incl a.c
+	cc \-c a.c
+b.o: incl b.c
+	cc \-c b.c
+.ft
+.fi
+.RE
+.PP
+say that
+.I pgm
+depends on the two files
+.I a.o
+and
+.IR b.o ,
+and that these depend on their
+.I .c
+files and on a common file
+.IR incl .
+.SS Macros
+A line of the form
+.IP
+.IB string1 " = " string2
+.PP
+defines a macro: later,
+.BI $( string1 )
+and
+.BI ${ string1 }
+are replaced by
+.IR string2 ;
+the parentheses can be left out when
+.I string1
+is a single character.
+.BI $$
+is a dollar sign.
+A definition on the command line,
+.IB macro = value\c
+, overrides the definitions of the makefile.
+The environment is not read for macros.
+.PP
+In the commands of an entry these macros are set:
+.TP 6
+.B $@
+the full name of the target;
+.PD 0
+.TP
+.B $*
+the target's name without its suffix (in an implicit rule);
+.TP
+.B $<
+the file the target is made from (in an implicit rule);
+.TP
+.B $?
+the files the target depends on that are newer than it.
+.PD
+.SS "Implicit rules"
+.B mutos_make
+infers how to make a file for which the makefile gives no commands:
+for an
+.I .o
+file, for example, it can take the
+.I .c
+file of the same name, which the compiler turns into it.
+The example above can be shortened to
+.PP
+.RS
+.nf
+.ft B
+pgm: a.o b.o
+	cc a.o b.o \-lm \-o pgm
+a.o b.o: incl
+.ft
+.fi
+.RE
+.PP
+The inference goes by suffixes.
+The suffixes are listed as the dependencies of the special name
+.BR .SUFFIXES ;
+several such lists are joined, and an empty one clears what was listed
+before.
+Their order matters: the first name for which both a file and a rule
+exist is taken.
+The list built in is
+.IP
+.B ".SUFFIXES: .out .o .c .f .e .r .y .yr .ye .l .s"
+.PP
+A rule to make a file of suffix
+.I s2
+from one of suffix
+.I s1
+is an entry for the target
+.IR s1s2 ;
+for example, a rule to make optimized
+.I .o
+files from
+.I .c
+files:
+.IP
+.B ".c.o: ; cc \-c \-O \-o $@ $*.c"
+.PP
+The rules built in are those of Version 7 Unix; among them
+.PP
+.RS
+.nf
+.ft B
+\&.c.o:   $(CC) $(CFLAGS) \-c $<
+\&.s.o:   $(AS) \-o $@ $<
+\&.c.out: $(CC) $(CFLAGS) $< $(LOADLIBES) \-o $@
+\&.y.c:   $(YACC) $(YFLAGS) $<; mv y.tab.c $@
+\&.l.c:   $(LEX) $<; mv lex.yy.c $@
+.ft
+.fi
+.RE
+.PP
+with the macros
+.B CC=cc
+.B "AS=as \-"
+.BR YACC=yacc ,
+.BR LEX=lex ,
+.B CFLAGS
+.BR YFLAGS ,
+.B LFLAGS
+and
+.B LOADLIBES
+empty, and others for Fortran and EFL;
+.B \-p
+prints them all.
+.SS "Special names"
+.TP 12
+.B .SUFFIXES
+the list of suffixes, above;
+.PD 0
+.TP
+.B .DEFAULT
+its commands make a file for which there are none;
+.TP
+.B .SILENT
+as
+.BR \-s ;
+.TP
+.B .IGNORE
+as
+.BR \-i ;
+.TP
+.B .PRECIOUS
+the targets it depends on are not removed after an interrupt.
+.PD
+.PP
+A dependency can name several files with the wildcards
+.BR * ,
+.B ?
+and
+.BR [ ... ] ,
+a member of an archive as
+.IB library ( member )\c
+, and the member that defines an entry point as
+.IB library (( entry ))\c
+\&.
+.SS Commands
+The commands are run one line at a time, each by a shell of its own.
+A line is printed when it is run, unless the makefile has the special
+name
+.B .SILENT
+or the line begins with
+.BR @ .
+A command that ends with an exit status other than 0 stops
+.BR mutos_make ,
+unless the special name
+.B .IGNORE
+is in the makefile or the line begins with
+.BR \- .
+An interrupt or a quit signal removes the target being made, unless it
+depends on the special name
+.BR .PRECIOUS .
+.PP
+The commands run on the host.
+A line with a character special to the shell is run by the host's
+.IR /bin/sh ,
+any other directly, found through the search path
+.BR PATH ;
+.B mutos_make
+puts the
+.I bin
+directory of the MUTOS root in front of it, so that
+.BR cc ,
+.BR as ,
+.BR ld ,
+.BR ar ,
+.B ranlib
+or
+.B make
+in a command is the MUTOS program
+.RB ( mutos_cc (1)
+and so on).
+An absolute path in a command
+.RI ( /lib/c0 )
+is the host's; a makefile that has such a path in a macro can be given
+the root's file on the command line:
+.IP
+.B "mutos_make C0=$MUTOS_ROOT/lib/c0"
+.PP
+The options:
+.TP
+.BI \-f " makefile"
+Read the description from
+.I makefile
+.RB ( \-
+for the standard input).
+.TP
+.B \-p
+Print the macros and the rules, those built in included.
+.TP
+.B \-i
+Ignore the exit status of the commands, as the special name
+.BR .IGNORE .
+.TP
+.B \-k
+When a command fails, give up the target that needs it but go on with
+the targets that do not depend on it.
+.TP
+.B \-S
+Stop at the first command that fails (undoes
+.BR \-k ).
+.TP
+.B \-s
+Do not print the commands, as the special name
+.BR .SILENT .
+.TP
+.B \-r
+Do not use the built-in rules, as an empty
+.BR .SUFFIXES .
+.TP
+.B \-n
+Print the commands that would bring the targets up to date, but do not
+run them.
+.TP
+.B \-t
+Touch the targets (bring their modification times up to date) instead of
+running their commands.
+.TP
+.B \-q
+Run nothing: the exit status is 0 if the targets are up to date, 255
+otherwise.
+.TP
+.B \-d
+Print how each target is examined
+.RB ( doname ,
+.BR TIME ).
+.SH MODES
+.B mutos_make
+has only the original mode: it does what the original MUTOS 1700
+program does, bugs included.
+The commands it runs inherit its environment, so that
+.B MUTOS_MODE
+chooses the mode of the compiler, the assembler and the link editor of
+a makefile whose commands carry no switch:
+.IP
+.B "MUTOS_MODE=original mutos_make"
+.PP
+(see
+.BR mutos_intro (7)).
+.SH ENVIRONMENT
+.TP
+.B MUTOS_ROOT
+The MUTOS root, whose
+.I bin
+directory is put in front of the commands' search path.
+.TP
+.B PATH
+The commands' search path.
+.TP
+.B MUTOS_MODE
+Not read by
+.BR mutos_make ;
+passed on to the commands.
+.SH FILES
+.TP 24
+.I makefile
+.TQ
+.I Makefile
+the description file
+.TP
+.I \*(Mr/bin/*
+the MUTOS programs the commands find first
+.SH "SEE ALSO"
+.BR mutos_ar (1),
+.BR mutos_as (1),
+.BR mutos_cc (1),
+.BR mutos_ld (1),
+.BR sh (1),
+.BR mutos_intro (7)
+.SH DIAGNOSTICS
+A command that fails is reported on the standard output as
+.BI "*** Error code " n\c
+, followed by
+.B Stop.
+on the standard error (or
+.B (ignored)
+with
+.B \-i
+or
+.BR \- ;
+with
+.BR \-k ,
+.IB "`target' not remade because of errors"\c
+).
+Its other messages go to the standard error:
+.BR "Make: No arguments or description file.  Stop." ,
+.BI "Make:  Don't know how to make " name ".  Stop." ,
+.BI "Make: Unknown flag argument " c ".  Stop." ,
+and others.
+The exit status is 0 when everything was made \(em also with
+.B \-k
+after a failed command \(em, 1 after an error, and 255 with
+.B \-q
+for a target that is not up to date.
+.PP
+Where an input makes the original depend on the state of a MUTOS 1700
+machine, the command refuses it: a message ending in
+.B refused
+and exit status 125 (see
+.BR mutos_intro (7)).
+.SH BUGS
+Some commands return a status other than 0 without having failed; use
+.B \-i
+or
+.B \-
+for them.
+.PP
+Each command line runs in a shell of its own:
+.BR cd (1)
+on one line has no effect on the next.
+.TP 8
+.B MK\-01
+.B $?
+in a command of a target with nothing newer is not the empty string but
+garbage.
+Refused where it is the garbage.
+.TP
+.B MK\-02
+A
+.B $
+at the end of a string
+.RB ( "echo cost 5$" )
+makes
+.B mutos_make
+read past the string.
+Refused.
+.TP
+.B MK\-03
+The 301st name in a rule is stored over the count of names; it is caught
+.RB ( "Too many lefts" )
+only by luck.
+Refused while the memory in use is above 32K.
+.TP
+.B MK\-04
+.B \-d
+with a wildcard dependency reads through a null pointer.
+Refused.
+.TP
+.B MK\-05
+.B $*
+can be garbage in a command run after the inference that set it has
+finished.
+Refused.
+.TP
+.B MK\-06
+Commands, names and messages longer than the buffers of the original
+(2500 characters for a command, 100 for a name, 200 words for a command)
+overwrite its stack.
+Refused.
+.TP
+.B MK\-07
+The message
+.B "is not an object module"
+for a member whose name has 14 characters prints the bytes of the
+header behind the name.
+Refused.
+.TP
+.B MK\-08
+A member size that takes the position in the archive below zero makes
+it read on from where it was.
+Refused.
+.TP
+.B MK\-09
+An archive of one byte, 0x65: the high byte of its magic number is taken
+from the stack.
+Refused.
+.TP
+.B MK\-10
+A command that ends with an exit status of 128 or more is reported as
+negative:
+.B "*** Error code \-56"
+for 200.
+.TP
+.B MK\-11
+A command line that is blank after its prefixes
+.B \-
+and
+.B @
+stops
+.B mutos_make
+with
+.BR "*** Error code \-1" .
+.TP
+.B MK\-12
+A path component of more than 14 characters is another name to
+.B mutos_make
+but the same file to MUTOS.
+Refused.
+.TP
+.B MK\-13
+On the A7100, a makefile of 19K bytes with 124 targets ends in
+.BR "Make: out of memory. Stop." ;
+.B mutos_make
+does not run out of memory there.

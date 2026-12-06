@@ -53,7 +53,7 @@ This traces to two independent, corroborating facts already found in the
 repo: `v7/cc/c0.h`/`c1.h` define `NCPS 8` (the compiler's own symbol-table
 name field is 8 bytes — two internal names agreeing on their first 8
 characters are the same symbol as far as `c0`/`c1` are concerned), and
-`man/mutos_aout.h.5`'s `mutos_sym_t.name[8]` shows the **object-file**
+the original `a.out.h`'s `n_name[8]` (`man/mutos_a.out.5`) shows the **object-file**
 symbol table entry is also exactly 8 bytes — but every name that reaches
 that table first gets a mandatory leading `_` prepended (confirmed
 directly in `v7/cc/c04.c`'s `outcode()` and echoed in `c02.c`'s handling of

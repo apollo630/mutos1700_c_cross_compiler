@@ -1,0 +1,1311 @@
+.\" mutos_cc.1 - the MUTOS 1700 C compiler and its passes
+.\" Formatted with the man(7) macros: man ./mutos_cc.1
+.ds Mr /usr/local/lib/mutos_root
+.TH MUTOS_CC 1 "2026-12-06" "MUTOS 1700 Cross Toolchain" "MUTOS 1700"
+.SH NAME
+mutos_cc \- MUTOS 1700 C compiler
+.SH SYNOPSIS
+.B mutos_cc
+.RI [ option " ...]"
+.I file
+\&...
+.SH DESCRIPTION
+.B mutos_cc
+is the C compiler of MUTOS 1700.
+It translates programs written in C or in the assembly language of
+.BR mutos_as (7)
+and links them into a program for MUTOS 1700.
+It accepts several kinds of arguments.
+.PP
+An argument whose name ends in
+.B .c
+is a C source.
+It is compiled, and the object is written to a file in the current
+directory whose name is the last component of the source's name with
+.B .o
+in place of
+.BR .c .
+When a single C source is compiled and linked in one step, its object
+file is removed after a successful link.
+.PP
+An argument whose name ends in
+.B .s
+is an assembler source; it is assembled into a
+.B .o
+file in the same way.
+.PP
+A name counts as a source by its suffix only when its last component
+has 3 to 14 characters and the suffix is the dot and one letter at its
+end.
+Every other argument \(em an object made by an earlier run, a library,
+an option the compiler does not know \(em is passed on to the link
+editor
+.BR mutos_ld (1),
+which links all of them with the objects of the compiled sources, in
+the order given, into the executable file
+.IR a.out .
+An object named twice is passed only once.
+.PP
+The compiler runs its passes one after the other: the preprocessor
+.BR cpp ,
+the parser
+.BR c0 ,
+the code generator
+.BR c1 ,
+with
+.B \-O
+the optimizer
+.BR c2 ,
+then the assembler
+.BR mutos_as (1)
+and the link editor
+.BR mutos_ld (1).
+It finds them under their MUTOS paths
+.IR /lib/cpp ,
+.IR /lib/c0 ,
+.IR /lib/c1 ,
+.IR /lib/c2 ,
+.I /bin/as
+and
+.I /bin/ld
+in the MUTOS root (see
+.BR mutos_intro (7)).
+A source is assembled with
+.RS
+.B "as \-gC \-o"
+.I file.o file.s
+.RE
+and the link is
+.RS
+.B "ld \-X /lib/crt0.o"
+.RB [ \-o
+.IR output ]
+.I argument
+\&...
+.B \-lc
+.RE
+where the arguments are the objects, libraries and options of the
+command line in their order.
+.PP
+The options:
+.TP
+.B \-c
+Compile and assemble only: the link is left out and the object files are
+kept.
+.TP
+.B \-p
+Make code that counts how often each function is called.
+.B c0
+gets a fourth argument for it, and the program is linked with
+.I /lib/mcrt0.o
+in place of
+.IR /lib/crt0.o ,
+which arranges for the counts to be written to a file
+.I mon.out
+when the program ends; see
+.BR monitor (3)
+and
+.BR prof (1)
+on MUTOS.
+The MUTOS root of the cross toolchain does not supply
+.IR mcrt0.o .
+.TP
+.B \-O
+Run the optimizer
+.B c2
+between
+.B c1
+and the assembler.
+When
+.B c2
+fails, the assembler gets the output of
+.B c1
+instead.
+.TP
+.B \-S
+Compile the C sources into assembly language, in files named after them
+with
+.B .s
+in place of
+.BR .c ,
+and stop there: nothing is assembled or linked.
+With
+.B \-O
+the assembly language is the optimizer's.
+.TP
+.B \-P
+Run only the preprocessor on each source, into a file named after it
+with
+.B .i
+in place of
+.BR .c ,
+without the line marks
+.RB ( "# n \(dqfile\(dq" )
+of its usual output.
+Nothing is compiled or linked, with or without
+.BR \-S .
+.TP
+.B \-E
+Run only the preprocessor on each argument, whatever its suffix, and
+write its output, line marks included, to the standard output.
+The output is meant for checking the compiler; it is not accepted as
+its input.
+With
+.BR \-E ,
+the compiler's own messages go to the standard error.
+.TP
+.BI \-o " output"
+Name the linked program
+.I output
+instead of
+.IR a.out ;
+an existing
+.I a.out
+is left as it is.
+When
+.I output
+ends in
+.B .c
+or
+.BR .o ,
+or begins with
+.BR \- ,
+it is not taken as the program's name but as an argument like any other,
+and the program is named after the next object that is passed to the
+link editor, without its suffix and directory:
+.B "mutos_cc \-o hello.c"
+compiles
+.I hello.c
+and writes the program
+.IR hello .
+.TP
+.BI \-D name = def
+.TQ
+.BI \-D name
+Define
+.I name
+to the preprocessor, as
+.B #define
+does; without a definition the name is defined as 1.
+.TP
+.BI \-U name
+Remove the definition of
+.I name
+that the preprocessor has at its start
+.RB ( mutos )
+or from a
+.B \-D
+option.
+.TP
+.BI \-I dir
+Look for
+.B #include
+files whose names do not begin with
+.B /
+in
+.I dir
+too.
+A name in quotes is looked for first in the directory of the file that
+includes it, then in the directories of the
+.B \-I
+options in their order, then in
+.I /usr/include
+of the MUTOS root; a name in angle brackets is looked for in the
+.B \-I
+directories and then in
+.IR /usr/include .
+An absolute name is a path of the MUTOS file system and is looked for
+under the MUTOS root.
+At most eight
+.B \-I
+options are taken.
+.TP
+.B \-C
+Keep the comments in the preprocessor's output.
+.IP
+.BR \-D ,
+.BR \-U ,
+.B \-I
+and
+.B \-C
+go to the preprocessor in their order; at most 100 of them are taken
+.RB ( "Too many DIUC options" ).
+.TP
+.B \-f
+Make code with the instructions of the arithmetic processor
+K 1810 WM 87 (8087): the passes
+.I /lib/c0f
+and
+.I /lib/c1f
+take the place of
+.B c0
+and
+.BR c1 ,
+the assembler
+.I /bin/asf
+takes the place of
+.BR as ,
+and the library
+.B \-lf
+is linked before
+.BR \-lc .
+Without this option every floating-point operation is done by routines
+of the C library.
+The MUTOS root of the cross toolchain supplies none of these files: the
+compiler says
+.BR "Can't find /lib/c0f" .
+.TP
+.BI \-B string
+Take the passes
+.BR cpp ,
+.BR c0 ,
+.B c1
+and
+.B c2
+from the files named
+.I string
+followed by
+.BR cpp ,
+.BR c0 ,
+.B c1
+and
+.BR c2 .
+An empty
+.I string
+stands for
+.I /usr/src/cmd/c/o
+(the backup passes
+.IR ocpp ,
+.IR oc0 ,
+.IR oc1 ,
+.IR oc2 ).
+.I string
+is a name of the host; the default is a path of the MUTOS root.
+A second
+.B \-B
+replaces the first and counts as an error
+.RB ( "\-B overwrites earlier option" ).
+.TP
+.BR \-t [ p012 ]
+Take only the passes named by the letters
+.RB ( p
+.BR cpp ,
+.B 0
+.BR c0 ,
+.B 1
+.BR c1 ,
+.B 2
+.BR c2 )
+from the files that
+.B \-B
+names; the others are the usual ones.
+.B \-t
+alone names all four.
+Without
+.BR \-B ,
+the
+.I string
+is
+.IR /usr/src/cmd/c/ .
+A second
+.B \-t
+replaces the first and counts as an error
+.RB ( "\-t overwrites earlier option" ).
+.TP
+.B \-a
+Print a line on the standard output before each pass:
+.BR "Executing cpp..." ,
+.BR "Executing c0..." ,
+.BR "Executing c1..." ,
+.BR "Executing Optimizer..." ,
+.B "Assembler as ..."
+and
+.BR "Loader..." .
+.TP
+.BI \-K n
+Give
+.B c1
+the option
+.BI s n\c
+: a function whose local variables take
+.I n
+bytes or more calls the library routine
+.B chkstk
+to make sure the stack has room for them.
+Without
+.BR \-K ,
+.I n
+is 100.
+.TP
+.B \-2
+Link with
+.I /lib/crt2.o
+in place of
+.IR /lib/crt0.o .
+.TP
+.B \-20
+Link with
+.I /lib/crt20.o
+in place of
+.I /lib/crt0.o
+and with the library
+.B \-l2
+in place of
+.BR \-lc .
+The MUTOS root of the cross toolchain supplies neither
+.I crt2.o
+nor
+.IR crt20.o .
+.TP
+.B \-F
+The corrected mode (see
+.B "CORRECTED MODE"
+below).
+.TP
+.B \-H
+The original mode (see
+.B "ORIGINAL MODE"
+below).
+.TP
+.B \-1
+Make 80186/V30 code (see
+.B "80186/V30 CODE"
+below).
+.PP
+An option's letter follows the
+.B \-
+directly, its value the letter (but for
+.BR \-o ,
+whose value is the next argument).
+Any other option \(em
+.BR \-s ,
+.BR \-i ,
+.BR \-n ,
+.BR \-x ,
+.BR \-u ,
+.BI \-l x
+and the like \(em goes to the link editor, in its place among the
+arguments.
+.SS "The passes"
+The passes are programs of their own, in the
+.I lib
+directory of the MUTOS root; they can be run by hand.
+The compiler gives them their arguments, and its own temporary files
+.I /tmp/ctm0nnnnnn
+to
+.I /tmp/ctm5nnnnnn
+(see
+.BR FILES )
+between them.
+.TP
+.B cpp
+.RB [ \-P ]
+.RB [ \-C ]
+.RB [ \-R ]
+.RB [ \-E ]
+.RB [ \-D \c
+.IR name [= def ]]
+.RB [ \-U \c
+.IR name ]
+.RB [ \-I \c
+.IR dir ]
+.RI [ input
+.RI [ output ]]
+.IP
+The preprocessor of Version 7 Unix with a longer name.
+It reads
+.I input
+(the standard input without one) and writes to
+.I output
+(the standard output without one).
+.B \-P
+leaves out the line marks
+.B "# n \(dqfile\(dq"
+that tell
+.B c0
+where a line came from;
+.B \-C
+keeps the comments;
+.B \-R
+lets a macro's expansion go on beyond 1000 nested levels instead of
+reporting a recursion;
+.B \-E
+and an argument
+.B \-
+alone are accepted and have no effect;
+.BR \-D ,
+.B \-U
+and
+.B \-I
+are as for
+.BR mutos_cc ;
+from the 22nd on,
+.B \-D
+and
+.B \-U
+options are ignored with a message, and so is a ninth
+.BR \-I .
+Its messages go to the standard error as
+.IB file ": " line ": " message\c
+\&.
+.IP
+The language is that of Version 7 Unix:
+.BR #define ,
+.BR #undef ,
+.BR #include ,
+.BR #if ,
+.BR #ifdef ,
+.BR #ifndef ,
+.BR #else ,
+.BR #endif ,
+.B #line
+\(em no
+.BR #elif ,
+no
+.B #
+or
+.B ##
+operators, and a directive only with its
+.B #
+in the first column.
+In
+.BR #if ,
+.BI defined( name )
+and
+.BI "defined " name
+are 1 or 0, any other name left after the expansion is 0.
+A name is significant to 128 characters and may contain
+.BR $ .
+The names
+.BR mutos ,
+.B __LINE__
+and
+.B __FILE__
+are defined at the start.
+A comment ends a token:
+.B a/**/b
+is the two names
+.B a
+and
+.BR b .
+The table holds 1000 names and 32000 bytes of definitions.
+The exit status is the number of errors, 8 when the input cannot be
+opened or the output cannot be made.
+.TP
+.B c0
+.I input temp1 temp2
+.RI [ p ]
+.IP
+The parser: it reads the preprocessed C source
+.I input
+and writes the program's code as trees to
+.I temp1
+and its strings to
+.IR temp2 .
+Any fourth argument makes it count the calls of each function
+.RB ( \-p ).
+Its messages go to the standard error as
+.IB file : line ": " message\c
+; the exit status is 1 after an error.
+.TP
+.B c1
+.I temp1 temp2 output
+.RI [ options ]
+.RB [ \-1 ]
+.IP
+The code generator: it reads the trees of
+.I temp1
+and the strings of
+.I temp2
+.RB ( \-
+for none) and writes assembly language to
+.IR output .
+The
+.I options
+are letters in the arguments after the three names:
+.B b
+and
+.B a
+write each expression tree before and after its optimization into the
+output as comments,
+.B c
+and
+.B r
+each step of the code generation with its tree,
+.B d
+each delayed side effect;
+.BI s n
+is the frame size from which a function calls
+.B chkstk
+(100 without it).
+.B \-1
+makes 80186/V30 code.
+Its messages go to the standard error as
+.IB line ": " message\c
+; the exit status is 1 after an error.
+.TP
+.B c2
+.RB [ \-1 ]
+.RB [ + ]
+.RB [ \- ]
+.RI [ input
+.RI [ output ]]
+.IP
+The optimizer: it reads assembly language from
+.I input
+(the standard input without one) and writes the optimized code to
+.I output
+(the standard output without one).
+It removes jumps to jumps, code after jumps, jumps to the next line,
+labels never used and redundant moves, merges identical code before a
+jump, moves code, inverts loops, renames registers, turns a
+.B mov
+and a
+.B push
+of a register into one
+.BR push ,
+simplifies tests and moves of zero, and makes a branch short when its
+target is near enough.
+It works on one function at a time, from one
+.B .globl
+to the next.
+.B \-
+writes how often each optimization was done to the standard error at
+the end;
+.B +
+is accepted and has no effect;
+.B \-1
+makes 80186/V30 code, and must come first.
+A line of more than 510 characters ends it
+.RB ( "C2: Sorry, input line too long" ,
+exit status 1).
+.SS "The language"
+The language is the C of Version 7 Unix, with these properties of the
+8086:
+.B char
+is a signed byte;
+.B int
+and the pointers are 16-bit words with their low byte first;
+.B long
+is 32 bits, two words of which the high word comes first in memory;
+.B float
+is 4 bytes and
+.B double
+8, both computed by routines of the C library (or with
+.B \-f
+by the 8087).
+A function's arguments are passed on the stack, its value returned in AX
+(a
+.B long
+in DX:AX).
+Names are significant to eight characters; an external name gets an
+underscore in front of it, so that seven of its characters are
+significant.
+.SH "ORIGINAL MODE"
+With
+.B \-H
+or
+.BR MUTOS_MODE=original ,
+the compiler and its passes do what the original MUTOS 1700 compiler
+does, bugs included: for the same source the assembly language, the
+object and, linked with the original library
+.IR /lib/libc.a ,
+the program are the original's, byte for byte.
+The compiler puts the mode into the environment of the passes, the
+assembler and the link editor it runs.
+The bugs that the corrected mode corrects are listed in the next
+section; those of both modes under
+.BR BUGS .
+.SH "CORRECTED MODE"
+With
+.BR \-F ,
+with
+.BR MUTOS_MODE=corrected ,
+or with neither switch nor variable, the code generator corrects the
+bugs below.
+Everything else the compiler writes is the original's.
+The compiler puts the mode into the environment of its passes, of the
+assembler (see
+.BR mutos_as (1))
+and of the link editor, which links the corrected C library
+.I /lib/fixed/libc.a
+(see
+.BR mutos_ld (1)
+and
+.BR mutos_intro (7)).
+.SS "Wrong code without a message"
+.TP 8
+.B C1\-01
+A test of the value of
+.BI ~ e\c
+,
+.BI ! e
+or a shift by a computed count
+.RB ( "if (~x)" ,
+.BR "while (x >> n)" )
+branches on the flags of an earlier instruction: the 8086's
+.B not
+and
+.B mov
+set none.
+The corrected mode tests the value.
+.TP
+.B C1\-02
+.BI "" e " * 0"
+and
+.BI "" e " & 0"
+drop the side effects of
+.IR e :
+.B "f() * 0"
+never calls
+.BR f .
+The corrected mode keeps them.
+.TP
+.B C1\-03
+.BI "x = " l ++
+for a
+.B long
+.I l
+and an
+.B int
+.I x
+loses the carry into
+.IR l 's
+high word.
+.TP
+.B C1\-05
+A floating
+.B +=
+or
+.B \-=
+inside a comparison whose value is used is stored without removing its
+value from the floating-point stack: values pile up there, and enough
+such statements in one file end in
+.BR "Floating point stack overflow; simplify expression" .
+.TP
+.B C1\-06
+.BI "" l " <<= " i
+and
+.BI "" l " >>= " i
+on a local
+.B long
+or one reached through a pointer jump into the middle of an instruction
+when
+.I i
+is 0.
+.TP
+.B C1\-14
+A relation compared with 0 by
+.B <
+or
+.B >=
+.RB ( "(f() > 1) < 0" )
+is folded to 0 or 1 and its side effects are dropped.
+The corrected mode keeps them.
+.TP
+.B C1\-15
+A signed comparison with 0 of a shift by a constant count other than 1
+.RB ( "if ((x << 3) < 0)" )
+branches on the overflow flag, which the 8086 leaves undefined after
+such a shift.
+The corrected mode tests the shift's value.
+.TP
+.B C1\-16
+The 0 or 1 to which C1\-14 folds a relation is the compiler's only node
+of that constant: a later fold in the statement writes into it, and
+every 0 or 1 of the rest of the file can be wrong.
+.TP
+.B C1\-17
+.BI *p " <<= " e
+and
+.BI *p " >>= " e
+with a computed count, and a
+.B long
+.B "*lp <<= 1"
+or
+.B ">>= 1"
+whose value is used, read the count or the long back through a register
+they never set.
+.TP
+.B C1\-19
+A call returning a floating value, as one arm of
+.B ?:
+in an argument
+.RB ( "f(c ? g(x) : ++i, 1.0)" ),
+makes the other arm use the register of a register variable, which it
+overwrites.
+.TP
+.B C1\-20
+A relation compared with 0 from the left
+.RB ( "0 <= (a > b)" ,
+.BR "0 > r" )
+is folded by the operator before the operands are swapped: the wrong
+result.
+.TP
+.B C1\-21
+A bit-field's
+.BR += ,
+.BR \-= ,
+.B ++
+and
+.B \-\-
+work on the whole word: where the field wraps, the carry or borrow goes
+into the field above it.
+The corrected mode keeps the other fields.
+.TP
+.B C1\-22
+A value assigned to a bit-field through a computed address, the value
+used
+.RB ( "x = (t[i].f = y)" ),
+replaces the address and is or-ed into the word at the value's own
+address.
+.TP
+.B C1\-23
+A bit-field's
+.B &=
+ands the whole word: every other field of the word is cleared.
+.TP
+.B C1\-24
+.BR += ,
+.BR &= ,
+.BR |= ,
+.B ^=
+by a constant and
+.B \-=
+by a constant or a name, through a computed address, the value used
+.RB ( "y = (*p += 1)" ,
+.BR "y = (a[i] \-= x)" ),
+never compute the address: the operation goes through whatever the
+register holds.
+.SS "Valid C the original refuses or garbles"
+.TP 8
+.B C1\-04
+An assignment passed as a floating argument
+.RB ( "f(d = e)" )
+removes its value from the floating-point stack twice: the original
+compiler reports
+.B "floating point stack underflow"
+and fails.
+The corrected mode compiles it.
+.TP
+.B C1\-07
+A
+.B long
+constant shifted by a constant
+.RB ( "1L >> 2" ,
+.BR "5L << 0" )
+is folded by a jump into the middle of an instruction of the original
+compiler.
+In the original mode the compiler refuses such a source; the corrected
+mode folds it.
+.TP
+.B C1\-08
+A
+.B long
+value tested inside an enclosing comparison of longs in one statement
+.RB ( "if (l > ((l & m) ? m : 7L))" )
+makes the original read past a table.
+In the original mode the compiler refuses the source; the corrected
+mode compiles it.
+.TP
+.B C1\-09
+An
+.B unsigned
+converted to a floating value after a computed operation
+.RB ( "d = (d * e) + u" )
+makes the original print 118 bytes of a table as a register name, which
+the assembler rejects.
+In the original mode the compiler refuses the source; the corrected
+mode compiles it.
+.TP
+.B C1\-11
+A bit-field's
+.BR *= ,
+.BR /= ,
+.BR %= ,
+.B <<=
+and
+.B >>=
+are rejected
+.RB ( "Unimplemented field operator" ,
+.BR "No code table for op" ).
+The corrected mode compiles them.
+.TP
+.B C1\-12
+A relation of two constants, one of them a
+.B long
+constant cast to
+.B int
+(or a product or AND with 0), gives
+.B "C error: const"
+and is replaced by its left constant.
+The corrected mode folds it.
+.TP
+.B C1\-13
+A relation of two
+.B long
+constants is written as a comparison of two immediate values, which the
+assembler rejects.
+The corrected mode folds it.
+.SS "Constants and the corrected library"
+The code generator folds constant expressions with the routines of the
+C library.
+In the corrected mode it follows the corrected copy, so that a folded
+constant has the value the program computes at run time with it (see
+.BR mutos_intro (7),
+.BR "THE C LIBRARY" ):
+.TP 8
+.B L\-01
+An
+.B int
+constant made a floating one is exact; where the original wrote a
+.B double
+constant, a
+.B float
+one can now do.
+.TP
+.B L\-03
+An
+.B int
+initialized with a floating constant from -32768 to -32768.99... gets
+-32768; the original refuses it.
+.TP
+.B L\-04
+The quotient and the remainder of
+.B long
+constants are C's.
+.TP
+.B L\-05
+The text of a floating constant is converted with a correctly rounded
+product: some
+.B double
+constants change in their last bits, a few
+.B float
+constants become exact.
+.TP
+.B L\-11
+A
+.B long
+initialized with a floating constant from 2**30 to 2**31 in magnitude is
+folded; the original refuses it.
+.SH "80186/V30 CODE"
+With
+.BR \-1 ,
+in either mode, the compiler gives the option to
+.BR c1 ,
+.B c2
+and the assembler, and the code uses three forms of the 80186 and the
+NEC V20 and V30:
+.TP 12
+.B V30\-SHIFT
+.RB ( c1 )
+a shift of a register by a constant from 3 to 15 is
+.BI "sal " r ,* n
+in place of
+.BI "mov cx,*" n
+and
+.BI "sal " r ,cl\c
+;
+.TP
+.B V30\-IMUL
+.RB ( c1 ,
+.BR c2 )
+a product by a constant is
+.BI "imul ax,*" n
+(\-128 to 127) or
+.BI "imul ax,#" n
+in place of loading the constant into CX and
+.BR "imul cx" ;
+.TP
+.B V30\-PUSH
+.RB ( c2 ,
+with
+.B \-O
+only) a constant loaded into a register only to be pushed is pushed
+directly:
+.BI push " constant\c"
+\&.
+.PP
+At the end of each assembly the assembler reports on the standard error
+how many 80186/V30 instructions the object holds:
+.RS
+.B "as: \-1: 3 80186/V30 instructions: push 1, shift 1, imul 1"
+.RE
+.PP
+.B "Such a program must not be run on an 8086"
+(see
+.BR mutos_intro (7)).
+.SH ENVIRONMENT
+.TP
+.B MUTOS_ROOT
+The MUTOS root, in which the passes, the startup routine, the libraries,
+the header files and the temporary files are found; the compiler gives
+it to the programs it runs.
+.TP
+.B MUTOS_MODE
+The mode, when neither
+.B \-F
+nor
+.B \-H
+is given.
+.TP
+.B MUTOS_RULELOG
+A file to which the passes, the assembler and the link editor append a
+line for each correction or 80186/V30 rule they meet (see
+.BR mutos_intro (7));
+the compiler then names the source for them in
+.BR MUTOS_RULELOG_SRC .
+.SH FILES
+.TP 24
+.IR file .c
+input file
+.TP
+.IR file .o
+object file
+.TP
+.I a.out
+linked program
+.TP
+.I \*(Mr/tmp/ctm[0\-5]*
+temporary files
+.TP
+.I \*(Mr/lib/cpp
+preprocessor
+.TP
+.I \*(Mr/lib/c[01]
+compiler
+.TP
+.I \*(Mr/lib/c2
+optimizer
+.TP
+.I \*(Mr/bin/as
+.TQ
+.I \*(Mr/bin/ld
+assembler and link editor
+.TP
+.I \*(Mr/lib/crt0.o
+startup routine
+.TP
+.I \*(Mr/lib/libc.a
+C library
+.TP
+.I \*(Mr/lib/fixed/libc.a
+corrected C library
+.TP
+.I \*(Mr/usr/include
+directory of the
+.B #include
+files
+.PP
+These files of the original are not supplied:
+.I /lib/c[01]f
+and
+.I /bin/asf
+(code for the K 1810 WM 87),
+.I /usr/src/cmd/c/oc[012]
+and
+.I /usr/src/cmd/c/ocpp
+(backup passes),
+.I /lib/mcrt0.o
+(startup routine for
+.BR \-p ),
+.I /lib/crt2.o
+and
+.IR /lib/crt20.o ,
+.I /lib/libf.a
+and
+.IR /lib/lib2.a .
+.SH "SEE ALSO"
+.BR mutos_as (1),
+.BR mutos_ld (1),
+.BR mutos_make (1),
+.BR mutos_a.out (5),
+.BR mutos_as (7),
+.BR mutos_intro (7)
+.SH DIAGNOSTICS
+The messages of the passes explain themselves.
+When several sources are compiled, each one's name is printed before its
+passes run
+.RI ( file.c: ).
+The compiler's own messages go to the standard output (with
+.B \-E
+to the standard error):
+.B "Can't find"
+.I pass
+for a pass that is not there,
+.B "Fatal error in"
+.I pass
+for a pass killed by a signal,
+.BR "cc: cannot create temp" ,
+.BR "Too many source files" ,
+.BR "Too many object/library files" .
+.PP
+The exit status is the number of errors \(em each source whose passes
+failed, each message of the compiler's own \(em with the link editor's
+status or-ed in; 8 when a pass was killed by a signal, 100 when the
+compiler was interrupted.
+The compiler removes its temporary files at the end and when it is
+interrupted.
+.PP
+Where an input makes the original compiler depend on the state of a
+MUTOS 1700 machine, the command refuses it: a message ending in
+.B refused
+and exit status 2 (see
+.BR mutos_intro (7)).
+.SH BUGS
+These bugs of the original compiler remain in both modes.
+.SS cc
+.TP 8
+.B CC\-01
+A source's name of 50 characters or more runs over the compiler's
+memory: a wrong name for a later pass or file.
+Refused where the overrun reaches memory the host does not model.
+.TP
+.B CC\-02
+More than 100
+.B \-P
+or
+.B \-E
+options overwrite the compiler's memory: the preprocessor gets wrong
+arguments.
+Refused from about 150.
+.TP
+.B CC\-03
+A
+.B \-K
+option of nine characters or more overwrites the names of the passes:
+.BR "Can't find" .
+.TP
+.B CC\-04
+A
+.B \-B
+prefix of more than 17 characters runs into the name of the next pass.
+.TP
+.B CC\-05
+.B \-o
+before an option and no object after it: the link editor gets a
+garbage name for its output.
+.TP
+.B CC\-06
+With
+.BR \-P ,
+the names of three temporary files are not set; nothing visible comes
+of it.
+.SS cpp
+.TP 8
+.B CPP\-01
+An octal character constant in
+.B #if
+.RB ( '\e101' )
+is tested and converted wrongly.
+.TP
+.B CPP\-02
+After
+.B "illegal macro name"
+nothing is written up to the next
+.B #endif
+or
+.BR #else .
+.TP
+.B CPP\-03
+Eight
+.B \-I
+options switch off
+.BR \-P ;
+a 21st
+.B \-D
+or
+.B \-U
+changes the next setting.
+.TP
+.B CPP\-04
+The parser of
+.B #if
+takes one level more than its stack holds before
+.BR "yacc stack overflow" .
+.TP
+.B CPP\-05
+Arguments of a macro call longer than 512 bytes overwrite the
+preprocessor's memory before
+.BR "actuals too long" :
+a wrong expansion.
+Refused where the overrun goes further.
+.TP
+.B CPP\-06
+.B #include
+.B \(dqname
+without the closing quote: the name is not ended.
+Refused.
+.TP
+.B CPP\-07
+Parameter names of a macro longer than 512 bytes overwrite the
+preprocessor's memory.
+Refused.
+.TP
+.B CPP\-08
+A
+.B \-D
+option longer than about 510 bytes overwrites the preprocessor's memory.
+Refused.
+.TP
+.B CPP\-09
+The line ends of a macro call are pushed back without a check of the
+buffer.
+Refused where it reaches memory the host does not model.
+.TP
+.B CPP\-10
+A comment's line ends inside a macro call's arguments are written twice:
+the line numbers of the output run off.
+.TP
+.B CPP\-11
+A macro with parameters named without
+.B (
+loses the next token and leaves a wrong
+.B "unterminated macro call"
+at the end of the input.
+.TP
+.B CPP\-12
+An
+.B #if
+whose expression does not parse (empty, or
+.BR "syntax error" )
+counts as true.
+.TP
+.B CPP\-13
+The token after the name of a macro without parameters is dropped,
+whatever it is:
+.B "#define X+1"
+defines
+.B X
+as
+.BR 1 .
+.TP
+.B CPP\-14
+.B "Can't find include file"
+names the line after the
+.BR #include .
+.SS c0
+.TP 8
+.B C0\-01
+Folding
+.B "\-32768 / \-1"
+or
+.B "\-32768 / 1"
+(or
+.BR % )
+is an 8086 divide error.
+Refused.
+.TP
+.B C0\-02
+A name, a comment or a
+.B #
+line that runs into the end of the file makes
+.B c0
+read on for ever.
+Refused.
+.TP
+.B C0\-03
+An initialized array of elements of size 0 divides by 0.
+Refused.
+.TP
+.B C0\-04
+A structure member declared again with another type gets its offset and
+size from an uninitialized word.
+Refused.
+.TP
+.B C0\-05
+Holes in a structure are not counted against the limit of 128 members:
+a large structure overwrites the parser's memory.
+Refused.
+.TP
+.B C0\-06
+.BI goto " expression"
+stores its tree through a stale pointer.
+Refused where it overwrites live data.
+.TP
+.B C0\-07
+A byte from 0200 to 0377 outside a string is looked up past the end of
+a table.
+Refused for 0210 to 0247.
+.TP
+.B C0\-08
+A number longer than 64 characters overwrites the parser's memory.
+Refused beyond 94 characters.
+.TP
+.B C0\-09
+A file name of more than 63 characters in a line mark runs into the
+next buffer.
+.TP
+.B C0\-10
+After a syntax error in a constant expression, the value is a word of
+the code segment's address; it differs between machines.
+.TP
+.B C0\-11
+.B "undefined; func."
+before the first function prints garbage bytes.
+.TP
+.B C0\-12
+The size of an
+.B enum
+is a stale register: whether a tag declared again is reported depends
+on the storage class.
+.SS c1
+.TP 8
+.B C1\-10
+A second floating-point overflow in one compilation kills
+.BR c1 :
+no message, the output cut.
+.TP
+.B C1\-18
+A
+.B long
+.BR *= ,
+.B /=
+or
+.B %=
+on an element of an external array with a computed index
+.RB ( "a[i] *= x" )
+gives
+.B "No code table for op: &"
+and a call without its first argument.
+.SS c2
+.TP 8
+.B C2\-01
+A destination equal to a constant, or empty, makes the optimizer loop
+for ever.
+Refused.
+.TP
+.B C2\-02
+"mov/push converted to push" is never counted in the statistics of
+.BR \- .
+.TP
+.B C2\-03
+An operand or first token of 32 characters or more overwrites the
+optimizer's memory: the destination is lost, further on its tables.
+Refused where the lookup leaves the memory the host models.
+.TP
+.B C2\-04
+A
+.B test
+without a comma is removed as redundant.
+.TP
+.B C2\-05
+A
+.B lea
+into memory clears a byte of the statistics of
+.BR \- .
+.TP
+.B C2\-06
+A branch to a label that is followed by a jump to an undefined label
+turns every later
+.B br
+of the run into
+.BR beq .
+.TP
+.B C2\-07
+An empty line after a label alone on its line makes a jump go to a
+label that is never written, or the code into a circle.
+Refused where the optimizer would not end.
+.PP
+The compiler's messages are terse, and some errors are reported by the
+assembler only.

@@ -45,8 +45,9 @@ the originals runs in the original mode itself, and the kernel in the
 corrected mode has its guide (`docs/KERNEL_BUILD_CORRECTED.md`); on
 2026-12-05 that kernel booted and worked on the owner's A7100 ("The result
 on the A7100" there), and so stage F is done too. `make install` was
-decided and done on 2026-12-05 (section 8, decision 17). Next: the manual
-pages (section 8.3).
+decided and done on 2026-12-05 (section 8, decision 17), and the manual
+pages were written on 2026-12-06 (section 8.4, decision 18): the plan is
+done.
 
 **The test of it all (2026-11-07)**: the project owner built the MUTOS 1700
 kernel on Linux with its original, unchanged makefile, through `mutos_make` and
@@ -152,7 +153,7 @@ oracles (2026-10-20)"; the points that shape this plan are in section 5.
    list of three rules (decision 15, section 7).
 9. **`mutos_as` is not ported now.** It takes `-g` and `-C` (which the
    original `cc` always passes): `-g` has no effect in the original and
-   none here; `-C` leaves the defined, non-global symbols starting with `L`
+   none here (it is on from the start, 2026-12-06: AS-01); `-C` leaves the defined, non-global symbols starting with `L`
    out of the symbol table - measured on the original, 2026-10-25, and done
    in `mutos_as`. No 8087 support is needed. A differential fuzzer against
    the emulated original measured the differences (step 5, done
@@ -333,7 +334,7 @@ Details and evidence: `docs/devlog/originals_and_ports.md`.
 ## 6. Open questions
 
 - ~~What `as`'s `-g`, `-C` and `-l` do~~: measured 2026-10-25 (step 5). `-g`
-  no effect; `-C` leaves the defined, non-global symbols starting with `L` out
+  no effect (on from the start - `-ng` turns it off, found 2026-12-06: AS-01); `-C` leaves the defined, non-global symbols starting with `L` out
   of the symbol table; `-l` writes a listing `x.L` beside the object (not
   implemented in `mutos_as`); `-e` keeps only the external symbols (not
   implemented either). (`cc`'s "Executing ..." messages: its option `-a`, read
@@ -689,14 +690,15 @@ they install without a change to it:
   one has not goes into `RETIRED_MAN` in `scripts/install.sh`
   (`man1/mutos_c0.1`), which `install` and `uninstall` remove - the pages
   of today's `man/` that section 8.3 drops (`mutos_c0.1`, `mutos_c1.1`,
-  `mutos_cpp.1`, and `mutos_aout.h.5` if it is renamed) among them, since
+  `mutos_cpp.1`, and mutos_aout.h.5 if it is renamed) among them, since
   an installation made before then has them.
 - **The check**: with the pages, `tests/install/check_install.py` gets
   the check that every installed command has its page in section 1.
 
 ### 8.3 Order
 
-`make install` (done 2026-12-05), then the manual pages: written as
+`make install` (done 2026-12-05), then the manual pages (done 2026-12-06,
+section 8.4): written as
 decision 12 says (English, no development details, references to the other
 tools, one wording and structure), with what section 8.2 asks for, and
 with what the work before them left for them - among it `-1`'s warning
@@ -704,3 +706,49 @@ that its code must not run on an 8086 (section 7.4), the options of `as`
 as the binary takes them (AS-01, `docs/MUTOS_ORIGINAL_BUGS.md`), the
 corrected mode and the original's behaviour (`-F`, `-H`, `MUTOS_MODE`),
 `MUTOS_ROOT`, and `ld`'s extension `-r`/`-d`.
+
+### 8.4 Decision 18: the manual pages (2026-12-06)
+
+18. **The manual pages**, chosen by the project owner on 2026-12-06 from
+    Claude's questions (in brackets the alternatives not taken), with the
+    requirements of decision 12 - English, references to the other tools,
+    one wording and structure - and his: in the manner of the MUTOS 1700
+    pages, every switch described in detail, the original mode, the
+    80186/V30 code and the corrected mode clearly apart:
+    - **The pages**: one per command in section 1 (`man/mutos_cc.1` ..
+      `man/mutos_em.1`), and `mutos_intro(7)` - the MUTOS root,
+      `MUTOS_ROOT`, the modes, `MUTOS_MODE`, the rule log, the C library and
+      its corrected copy, the refusals -, the file formats `mutos_a.out(5)`
+      (in place of mutos_aout.h.5) and `mutos_ar(5)`, and the assembly
+      language in a page of its own, `mutos_as(7)` (the original pointed to
+      a separate manual). The passes `cpp`, `c0`, `c1`, `c2` with every
+      option of their command lines in `mutos_cc(1)` (decision 17). (Not
+      taken: section 1 alone.)
+    - **The modes**: in `mutos_cc(1)`, `mutos_as(1)` and `mutos_ld(1)` the
+      common behaviour under DESCRIPTION, then a section each, `ORIGINAL
+      MODE`, `CORRECTED MODE` and `80186/V30 CODE`, with exactly what
+      differs; the other commands, which have the original mode only, a
+      section `MODES` saying so. (Not taken: the modes at each option; the
+      modes only in `mutos_intro(7)`.)
+    - **The bugs of the originals**: each one by itself, its effect as a
+      user meets it and its identifier (`AS-04`, `C1-03`, ...), the
+      corrected ones under `CORRECTED MODE`, the others under `BUGS`;
+      `mutos_intro(7)` names `docs/MUTOS_ORIGINAL_BUGS.md` of the source
+      distribution as the place of the details - the one reference to a
+      development document, which decision 12 otherwise excludes. (Not
+      taken: without identifiers; a summary per tool.)
+    - **The form**: the sections of the original pages - NAME, SYNOPSIS,
+      DESCRIPTION with the options in it, FILES, SEE ALSO, DIAGNOSTICS, BUGS
+      - with ENVIRONMENT and the sections of the modes added; the header
+      "MUTOS 1700". The content follows the original pages where they still
+      describe the programs, in English words of the project's own (the
+      original pages are Robotron's, not licensed by the project); where
+      the binary and its manual differ, the pages describe the binary
+      (AS-01). (Not taken: the structure alone; a modern structure with
+      OPTIONS, EXIT STATUS, EXAMPLES.)
+
+    **Done 2026-12-06**: the seventeen pages; `mutos_c0.1`, `mutos_c1.1`,
+    `mutos_cpp.1` and mutos_aout.h.5 removed and named in `RETIRED_MAN` of
+    `scripts/install.sh`; `tests/install/check_install.py` checks that every
+    command has its page in section 1 and that every page another page
+    refers to is there (`STATUS.md`, "The manual pages").

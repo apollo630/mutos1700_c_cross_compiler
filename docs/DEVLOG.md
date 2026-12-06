@@ -179,9 +179,10 @@ The plan of 2026-11-08, section 7: the bugs of the originals corrected in a corr
 
 ## [Milestone 8 — `make install` and the manual pages](devlog/m8_install.md)
 
-The plan's section 8 (decided 2026-12-05). `make install` (2026-12-05): why the tools are built a second time with the installed root compiled in (and not wrappers, nor a root found at run time), why the recipe has no `+` (`make -n install`), the libraries' times, the string `Mr` that gives a page the installed root, `RETIRED_MAN`, what uninstall leaves, and a check that stages with `DESTDIR` and moves into place.
+The plan's section 8 (decided 2026-12-05). `make install` (2026-12-05): why the tools are built a second time with the installed root compiled in (and not wrappers, nor a root found at run time), why the recipe has no `+` (`make -n install`), the libraries' times, the string `Mr` that gives a page the installed root, `RETIRED_MAN`, what uninstall leaves, and a check that stages with `DESTDIR` and moves into place. The manual pages (2026-12-06): the owner's choices, how each switch was taken from the binary and run, the assembly language read from the grammar and the bytes where the manual differs, and two findings (`as`'s `-g` on from the start, `bc`/`bnc`).
 
 - `make install` (2026-12-05)
+- The manual pages (2026-12-06)
 
 ## [Recurring process lessons](devlog/process_lessons.md)
 

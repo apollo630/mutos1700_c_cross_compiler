@@ -1,0 +1,199 @@
+.\" mutos_ar.1 - the MUTOS 1700 archiver
+.\" Formatted with the man(7) macros: man ./mutos_ar.1
+.ds Mr /usr/local/lib/mutos_root
+.TH MUTOS_AR 1 "2026-12-06" "MUTOS 1700 Cross Toolchain" "MUTOS 1700"
+.SH NAME
+mutos_ar \- MUTOS 1700 archive and library maintainer
+.SH SYNOPSIS
+.B mutos_ar
+.I key
+.RI [ posname ]
+.I afile
+.IR name " ..."
+.SH DESCRIPTION
+.B mutos_ar
+maintains groups of files combined into a single archive file,
+.IR afile ,
+in the format of
+.BR mutos_ar (5).
+Its main use is to make and update libraries for the link editor
+.BR mutos_ld (1),
+but it can be used for any similar purpose.
+.PP
+.I key
+is one character of the set
+.BR drqtpmx ,
+optionally combined with one or more of
+.BR vuaibcln ;
+the characters can come in any order.
+The
+.I names
+are the files to put into the archive or the members to work on.
+A member is named by the last component of the file's name, cut to 14
+characters.
+.TP
+.B d
+Delete the named members from the archive.
+.TP
+.B r
+Replace the named members by the files of those names; a file that is
+not yet a member is added at the end.
+With
+.BR u ,
+only the members whose file has been modified since the member was put
+into the archive are replaced.
+With one of the position characters
+.BR a ,
+.B b
+or
+.BR i ,
+the argument
+.I posname
+must be given: new files are put after
+.RB ( a )
+or before
+.RB ( b
+or
+.BR i )
+the member
+.IR posname .
+.B u
+alone is the same as
+.BR r .
+.TP
+.B q
+Append the named files to the end of the archive, quickly: position
+characters are ignored, and no check is made whether a file is a member
+already.
+Building a large archive piece by piece this way avoids the work of
+.BR r .
+.TP
+.B t
+Print a table of the archive's contents: all members, or the named ones.
+.TP
+.B p
+Print the named members, or all of them, on the standard output.
+.TP
+.B m
+Move the named members to the end of the archive, or, with a position
+character and
+.IR posname ,
+to where
+.I posname
+says, as for
+.BR r .
+.TP
+.B x
+Extract the named members, or all of them, into files in the current
+directory, with the members' modes; the files are dated at the time of
+extraction.
+The archive is not changed.
+.TP
+.B v
+Verbose: report each file the command works on, such as
+.B "d \- file1"
+when
+.I file1
+is deleted.
+With
+.B t
+it prints for each member the mode, the owner and the group, the size,
+the date and the name; with
+.BR p ,
+the name of each member before its contents.
+.TP
+.B c
+.B r
+and
+.B q
+make the archive when it does not exist and report it
+.RB ( "ar: creating"
+.IR afile );
+.B c
+suppresses the report.
+.TP
+.B l
+Make the temporary files in the current directory instead of in
+.IR /tmp .
+.TP
+.B n
+Accepted; it has no effect.
+.SH MODES
+.B mutos_ar
+has only the original mode: it does what the original MUTOS 1700
+program does, bugs included, and reads no
+.BR MUTOS_MODE .
+.B \-F
+and
+.B \-H
+are not its keys (see
+.BR mutos_intro (7)).
+.SH ENVIRONMENT
+.TP
+.B MUTOS_ROOT
+The MUTOS root, in whose
+.I /tmp
+the temporary files are made.
+.SH FILES
+.TP 24
+.I \*(Mr/tmp/v*
+temporary files
+.SH "SEE ALSO"
+.BR mutos_ld (1),
+.BR mutos_lorder (1),
+.BR mutos_ranlib (1),
+.BR mutos_ar (5),
+.BR mutos_intro (7)
+.SH DIAGNOSTICS
+The usage message
+.B "usage: ar [uvnbail][mrxtdpq] archive files ..."
+goes to the standard output, the other messages
+.RB ( "ar: bad option" ,
+.BR "ar: cannot open" ,
+.IB "ar: name" " not found" ,
+.IB "ar: name" " not in archive format" ,
+\&...) to the standard error.
+The exit status is 1 after an error that ends the command, otherwise the
+number of named members that were not found.
+.PP
+Where an input makes the original depend on the state of a MUTOS 1700
+machine \(em a directory named as a file, among others \(em the command
+refuses it: a message ending in
+.B refused
+and exit status 125 (see
+.BR mutos_intro (7)).
+.SH BUGS
+If the same file is named twice, it may be put into the archive twice.
+.PP
+A file named with
+.B r
+that cannot be opened leaves its member as it is; the message
+.B "cannot open"
+appears only when names were given.
+.TP 8
+.B AR\-01
+A name longer than 14 characters never matches a member:
+.B r
+adds the file again each time,
+.B d
+reports it
+.BR "not found" .
+.TP
+.B AR\-02
+A member shorter than its header says is reported as a
+.BR "phase error" ,
+but written whole, its tail taken from the old contents of the copy
+buffer, and the exit status is 0.
+.TP
+.B AR\-03
+The owner's and the group's numbers are characters:
+.B tv
+shows an owner of 200 as \-56.
+.TP
+.B AR\-04
+A key character given 256 times counts as not given.
+.TP
+.B AR\-05
+A member whose size lies 32M bytes (or a multiple of it) past the
+archive's end is copied or skipped without a
+.BR "phase error" .

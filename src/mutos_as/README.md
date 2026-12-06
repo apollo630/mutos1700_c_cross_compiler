@@ -11,7 +11,7 @@ binary is the specification and the original under the emulator
 (`tests/realbin/mutosemu.py`) the oracle, as for the ports of `c0`, `c1`,
 `c2` and `ld`. In the original mode (`-H`, `MUTOS_MODE=original`) the port
 does what the original does, its bugs included (`docs/MUTOS_ORIGINAL_BUGS.md`,
-AS-01 to AS-18), and refuses where the original's output depends on state it
+AS-01 to AS-19), and refuses where the original's output depends on state it
 does not model: exit status 2 and one line, `as: <what> - the original
 depends on state the port does not model here; refused`. Since step F5 of
 `docs/TOOLCHAIN_PLAN.md` (2026-12-03) the corrected mode is the default

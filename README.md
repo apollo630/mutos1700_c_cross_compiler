@@ -29,6 +29,12 @@ make uninstall PREFIX=$HOME/.local  # remove it again, with the same variables
 default, `libc.a`'s corrected copy; `MUTOS_ROOT` names another root). See [`docs/TOOLCHAIN_PLAN.md`](docs/TOOLCHAIN_PLAN.md),
 decision 17.
 
+The manual pages (`man/`, installed with the tools) describe every command and
+switch: `man mutos_intro` for the overview - the MUTOS root, the original and
+the corrected mode, `-1`, the C library -, `man mutos_cc` .. `man mutos_em` for
+the commands, `man 5 mutos_a.out`, `man 5 mutos_ar` and `man 7 mutos_as` (the
+assembly language). In the tree: `man ./man/mutos_cc.1`.
+
 ### Where to read on
 
 * [`STATUS.md`](STATUS.md) — what is built and verified, tool by tool.

@@ -1,0 +1,109 @@
+.\" mutos_lorder.1 - the MUTOS 1700 library order relation
+.\" Formatted with the man(7) macros: man ./mutos_lorder.1
+.ds Mr /usr/local/lib/mutos_root
+.TH MUTOS_LORDER 1 "2026-12-06" "MUTOS 1700 Cross Toolchain" "MUTOS 1700"
+.SH NAME
+mutos_lorder \- MUTOS 1700 order relation of the members of a library
+.SH SYNOPSIS
+.B mutos_lorder
+.I file
+\&...
+.SH DESCRIPTION
+The input is one or more object or library archive
+.IR files
+(see
+.BR mutos_ar (1)).
+The standard output is a list of pairs of object file names, one pair to
+a line: the first file of a pair refers to external symbols that the
+second defines.
+Each object is also paired with itself, so that an object that refers to
+nothing and defines nothing is named.
+.PP
+The output can be given to
+.BR mutos_tsort (1)
+to find an order of the members in which
+.BR mutos_ld (1)
+can search the library in a single pass.
+This command line, for example, makes a new library of existing
+.I .o
+files:
+.IP
+.B "mutos_ar cr library \(gamutos_lorder *.o | mutos_tsort\(ga"
+.PP
+.B mutos_lorder
+is a shell script.
+It runs the program
+.I /bin/nm
+of the MUTOS root,
+.BR mutos_nm (1),
+with
+.BR \-g ;
+a symbol of type
+.B T
+or
+.B D
+is a definition, every other symbol a reference.
+The lists are sorted and joined by the host's
+.BR sed (1),
+.BR sort (1)
+and
+.BR join (1),
+in the C locale.
+.SH MODES
+.B mutos_lorder
+has only the original mode: it does what the original MUTOS 1700
+script does, bugs included, and reads no
+.B MUTOS_MODE
+(see
+.BR mutos_intro (7)).
+.SH ENVIRONMENT
+.TP
+.B MUTOS_ROOT
+The MUTOS root, whose
+.I bin/nm
+is run.
+.SH FILES
+.TP 24
+.I *symref
+.TQ
+.I *symdef
+working files, in the current directory
+.TP
+.I \*(Mr/bin/nm
+the symbol table printer
+.SH "SEE ALSO"
+.BR mutos_ar (1),
+.BR mutos_ld (1),
+.BR mutos_nm (1),
+.BR mutos_ranlib (1),
+.BR mutos_tsort (1),
+.BR mutos_intro (7)
+.SH DIAGNOSTICS
+The messages are those of
+.BR mutos_nm (1).
+When
+.B mutos_nm
+refuses a file, so does
+.BR mutos_lorder :
+it ends with exit status 125 before it prints anything (see
+.BR mutos_intro (7)).
+.SH BUGS
+.TP 8
+.B LO\-01
+Only symbols of type
+.B T
+and
+.B D
+are definitions: an object that defines a bss or an absolute symbol is
+taken as referring to it, and the pair is left out.
+.TP
+.B LO\-02
+The working files are written to the current directory, not to
+.IR /tmp .
+.TP
+.B LO\-03
+The names of the objects, inside and outside libraries, must end in
+.BR .o ;
+a member of another name is dropped without a message.
+A file name with a blank or a wildcard is taken apart, and a symbol name
+with a control character breaks the sort.

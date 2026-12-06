@@ -42,7 +42,7 @@ output depends on state that is not modelled; "linked unchanged" (a
 routine of `libc.a` that no tool of the project re-enacts) that every
 program linked with `libc.a` gets the original routine, bug and all.
 
-Last updated: 2026-12-03.
+Last updated: 2026-12-06.
 
 ## Overview
 
@@ -104,6 +104,7 @@ Last updated: 2026-12-03.
 | AS-16 | `as` | an empty character constant (`''`) has the value of a byte of the stack that an earlier call left | code reading | refused |
 | AS-17 | `as` | after an "Illegal relocatable expression" in pass 2 the bytes written for the statement carry the type of an earlier expression (`6752`, a stale return address, before the first) into the object the original still writes | code reading | reproduced |
 | AS-18 | `as` | a byte constant `*n` out of range is written without a message: its low byte - sign-extended into a word operand (`add bx,*200.` is `add bx,-56`), cut for a byte operand (`mov al,*300.` is `mov al,44`) and for `int` | emulator | reproduced; `-1`'s `push` and `imul` check it (an extension) |
+| AS-19 | `as` | after "cannot open output file" the temporary file `/tmp/ASXXXXXX` is left behind (also for a source read from the standard input without `-o`) | emulator | reproduced |
 | C0-01 | `c0` | folding `-32768 / -1`, `-32768 / 1` (or `%`) faults (8086 divide error) | emulator | refused |
 | C0-02 | `c0` | reads past the end of the file for ever: a name, a comment or a `#` line that runs into it | emulator, fuzzing | refused |
 | C0-03 | `c0` | an initialized array of zero-length elements divides by 0 | emulator, fuzzing | refused |
@@ -1687,7 +1688,11 @@ integers of every length). L-08 to L-14 were found with it.
   none of them in either manual. Options are read letter by letter.
   What they do (measured 2026-10-25 on the 216 runs of the corpus
   and the compiler's goldens, `tests/realbin/ascmp.py options`):
-  `-g` nothing; `-C` leaves out of the symbol table every symbol that is
+  `-g` nothing - it is on from the start: its flag is a byte of the
+  binary's data initialized to 1 (data 6066, read 2026-12-06 for the
+  manual pages), and a letter `n` before `e`, `g` or `l` turns that option
+  off; with `-ng` a name that is used and defined nowhere is the error
+  "Undefined symbol" in pass 2; `-C` leaves out of the symbol table every symbol that is
   defined, not `.globl` and whose name starts with a capital `L` (the
   compiler's `L<number>` labels, an assignment `La = 5`, a label in
   `.data` or `.bss`) - undefined symbols, `.comm`s and `.globl`s stay,
@@ -1695,8 +1700,8 @@ integers of every length). L-08 to L-14 were found with it.
   undefined is written after all the others; one made external by `.globl`
   or `.comm` takes its place at that directive); `-e` writes only the
   external symbols; `-l` writes a listing (line number, address, bytes,
-  source line) to the input's name with its last character replaced by
-  `L` (`x.s` -> `x.L`).
+  source line) to the output's name with its last character replaced by
+  `L` (`x.s` -> `x.o` -> `x.L`; `-o y.o x.s` -> `y.L`).
 - **Evidence.** Real hardware for `-L` (`docs/DEVLOG.md`, the `-L`
   experiment); emulator for the others (2026-10-20 and 2026-10-25,
   `docs/devlog/originals_and_ports.md`).
@@ -1710,7 +1715,7 @@ integers of every length). L-08 to L-14 were found with it.
 - **Fix idea.** Implement the manual's options, or correct the manual.
   **Not to be corrected** (the owner, 2026-12-02, `docs/TOOLCHAIN_PLAN.md`,
   step F4b): the manual pages, written at the end of the project, describe
-  the binary's options.
+  the binary's options - so `man/mutos_as.1` does since 2026-12-06.
 
 ### AS-02 Unknown mnemonics become undefined symbols
 
@@ -2220,6 +2225,24 @@ integers of every length). L-08 to L-14 were found with it.
   it is sign-extended into a word, -128..255 for a byte operand, 0..255 for
   `int` - and report it as an error (for `*n`; `#n` is C's conversion to a
   char in the compiler's output).
+
+### AS-19 The temporary file is left when the output cannot be opened
+
+- **Symptom.** `as -o nodir/x.o x.s` (a directory that is not there) says
+  "cannot open output file nodir/x.o" and ends with status 4; the
+  intermediate file of pass 1, `/tmp/ASXXXXXX`, stays in `/tmp`. So it
+  does for a source read from the standard input without `-o`: the
+  output's name is then made from no name, and is empty.
+- **Why.** `pass2()` (text 2f88) opens the output four times; when one of
+  the first two fails it prints the message and calls `exit(4)` - unlike
+  `onintr()` and `fatal()`, which close and remove the intermediate file
+  first.
+- **Evidence.** Emulator (2026-12-06, writing the manual pages: a run left
+  `tmp/AS010995` in the emulator's root); the port does the same.
+- **This project.** Reproduced: `mutos_as` leaves the file in the MUTOS
+  root's `tmp` (in an installed root, `/tmp`). Not corrected - it changes
+  no output; `man/mutos_as.1` lists it.
+- **Fix idea.** Close and remove the intermediate file before `exit(4)`.
 
 ## `c0`
 
@@ -4157,6 +4180,18 @@ these.
   `getree()`. Code reading; `mutos_c1` refuses.
 - **`c1`, a STRASG's degree** is never set by `getree()`: the `a`/`b`
   traces print a leftover word. Only in the traces.
+- **`as`, `bc` and `bnc`** (found 2026-12-06, writing the manual pages): a
+  long conditional branch is a short jump on the opposite condition over a
+  `jmp`, and the word table holds that short jump's opcode (`beq`: `75`,
+  `jne`). For `bc` it holds `72` (`jc`) and for `bnc` `73` (`jnc`), so `bc
+  lab` is `72 03 e9 ..` and reaches `lab` when the carry is clear, `bnc lab`
+  when it is set - as `bhis` (`72`) and `blo` (`73`) do. Read from the
+  binary's table (`tests/realbin/astables.py --optab`, `optab` at data 455c);
+  `mutos_as` has the table and does the same. Whether it is meant is not
+  known: the manual's table of branches (`docs/MUTOS1700_Assembler_as.pdf`,
+  Anlage B) has neither word, and the PDP-11's `bcc` ("carry clear") may be
+  the model of `bc`; the compiler writes neither, and no source of the tree
+  has one. `man/mutos_as.7` says what they do.
 - **`cc`, `-o` with a `.c` or `.o` name**: v7's `cc` refuses it ("Would
   overwrite"); the MUTOS `cc` takes the name as an input file as well
   and writes the output under the name without suffix and directory -

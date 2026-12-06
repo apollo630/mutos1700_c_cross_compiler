@@ -90,7 +90,7 @@ def load(path):
 def relocs(rel):
     """{field offset: (type, pc-relative, symbol index)} of a relocation
     table - a tag per word, bit 15 moving the field one byte up
-    (man/mutos_aout.h.5)."""
+    (man/mutos_a.out.5)."""
     out = {}
     for o in range(0, len(rel), 2):
         tag = struct.unpack('<H', rel[o:o + 2])[0]

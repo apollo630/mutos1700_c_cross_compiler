@@ -18,8 +18,10 @@ tools look for their root, and checks:
      file, usr/lib/ is empty, tmp is a link to /tmp, and nothing else is
      there; share/man/manN/ holds every page of the pages given to the
      install - man/ and a page of the check's that defines the string Mr -
-     with Mr's value the installed root, every other line as it is; nothing
-     was put outside <tmp>/stage<tmp>/usr;
+     with Mr's value the installed root, every other line as it is; a page
+     in section 1 for every command, and every page a page refers to as
+     mutos_<name>(N) among them; nothing was put outside
+     <tmp>/stage<tmp>/usr;
   2. the root compiled in: no installed file holds the build tree's root
      (<tree>/mutos_root) or the staging directory, and each tool that looks
      up the root - cc, cpp, as, ld, ar, ranlib, make, strip, ed, em and the
@@ -47,6 +49,7 @@ Exit status 1 on any failure.
 """
 import base64
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -237,12 +240,29 @@ def check_files(usr, mansrc):
         if not os.path.isfile(p):
             continue
         src = read(os.path.join(mansrc, n))
+        if src.startswith(b'.ds Mr ') or b'\n.ds Mr ' in src:
+            lines = src.split(b'\n')
+            k = [i for i, l in enumerate(lines) if l.startswith(b'.ds Mr ')]
+            check(len(k) == 1, 'man%s/%s defines Mr once' % (n[-1], n))
+            lines[k[0]] = b'.ds Mr ' + root.encode()
+            src = b'\n'.join(lines)
         if n == 'mutos_installtest.7':
-            src = src.replace(b'.ds Mr /usr/local/lib/mutos_root\n',
-                              b'.ds Mr ' + root.encode() + b'\n', 1)
             check(src.count(root.encode()) == 1, 'the test page\'s Mr: one line')
         check(read(p) == src, 'man%s/%s: the page, Mr the installed root' % (n[-1], n))
         check(os.stat(p).st_mode & 0o777 == 0o644, 'man%s/%s mode 644' % (n[-1], n))
+    # every installed command has its page in section 1 (decision 17,
+    # docs/TOOLCHAIN_PLAN.md, section 8.2), and every page of man/ that
+    # another page refers to as name(N) is there
+    check(set(c + '.1' for c in COMMANDS) <= set(pages),
+          'a page in section 1 for every command: missing %s'
+          % sorted(set(c + '.1' for c in COMMANDS) - set(pages)))
+    refs = set()
+    for n in pages:
+        for m in re.finditer(rb'\b(mutos_[a-z_.0-9]+) ?\(([1-9])\)',
+                             read(os.path.join(mansrc, n)).replace(b'\\', b'')):
+            refs.add(m.group(1).decode() + '.' + m.group(2).decode())
+    check(refs <= set(pages), 'the pages refer to pages that are there: missing %s'
+          % sorted(refs - set(pages)))
 
 
 def check_compiled_in(usr, stage):

@@ -22,7 +22,7 @@ Guideline 11).
 | — | Claude has no write access to the repository. Changes are delivered as a git patch against the owner's current `HEAD`, checked with `git apply --check` on a fresh clone; the owner applies, commits and pushes. Never push. | `CLAUDE.md`, Workflow Guideline 7 |
 | 2026-10-14 | Every bug found in an original MUTOS 1700 binary goes into `docs/MUTOS_ORIGINAL_BUGS.md` in the change that finds it, so that it can be fixed later. | Workflow Guideline 9 |
 | — | A tracked document with a `Last updated: YYYY-MM-DD` stamp (today `STATUS.md` and `docs/MUTOS_ORIGINAL_BUGS.md`) gets the stamp bumped to the commit's date in the same edit; `scripts/check_docs.py` (check 5) fails otherwise. | `make check-docs`, CI, the pre-commit hook |
-| 2026-10-20 | Manual pages (`man/`) are written at the end of the project, in English, without development details, with references to the other tools and one wording and structure throughout; the existing ones stay as they are until then. | Workflow Guideline 10; `docs/TOOLCHAIN_PLAN.md`, decision 12 |
+| 2026-10-20 | Manual pages (`man/`) are written at the end of the project, in English, without development details, with references to the other tools and one wording and structure throughout; the existing ones stay as they are until then. Written 2026-12-06 (the owner's choices: the table below); since then a change to a tool's behaviour, a switch or a bug's state changes its page in the same change. | Workflow Guideline 10; `docs/TOOLCHAIN_PLAN.md`, decisions 12 and 18 |
 | — | Everything in the repository is English (code comments, documents, manual pages). The owner writes to Claude in German; answers to him are German, what goes into the repository English. | `CLAUDE.md`, "AI Collaboration Persona & Rules" |
 | — | Decisions on direction are the owner's: Claude measures, recommends and waits. Open ones are listed below. | — |
 | 2026-11-07 | Claude's conversation memory of the claude.ai project is synced into this file: what Claude files there goes into this file in the same session's patch (a patch of this file alone if the session delivers no other); what the automatic memory pass files after a turn is caught at the next session start, when Claude compares its memory with this file. Where the two disagree, the repository wins and the memory is corrected. | `CLAUDE.md`, Workflow Guideline 11 and the Session-Start Protocol |
@@ -62,7 +62,7 @@ Guideline 11).
 | 2026-11-21 | `_isNEC` and `_hdio` in the kernel's `mch.c` (and so `mch.s`, `mch_insw_outsw.s`) are the owner's code, `_isNEC` after "Processor Identification" by Chris Dragan and Chili. | `NOTICE.md`, section 1 |
 | 2026-11-21 | Also the owner's code: the other `#ifdef V30IDE` part of `mch.c`, in `_haltcpu` (the CPU back to the slow clock before a reboot or the return to the monitor), and the `V30IDE` lines of the kernel's makefile (`tests/mutos_ed/kernel/conf.Makefile`). | `NOTICE.md`, section 1 |
 | 2026-11-21 | The MUTOS 1700 files marked plainly as historical files of the GDR (VEB Kombinat Robotron), provided exclusively for archival, scientific and educational purposes, with immediate removal offered if a rights holder objects. | `NOTICE.md`, section 3; `README.md`; `mutos/README.md` |
-| 2026-11-21 | MUTOS 1700 is not binary- or architecture-compatible with V7 (V7 ran on the PDP-11): it is based on V7 and keeps V7's system call numbers (its `sysent`) and `a.out` format. The wrong claim corrected everywhere, the two manual pages that made it included (a correction of the fact, not the end-of-project rewrite). | `README.md`, "Overview"; `CLAUDE.md`, "Project Background & Goal"; `man/mutos_aout.h.5`, `man/mutos_ld.1` |
+| 2026-11-21 | MUTOS 1700 is not binary- or architecture-compatible with V7 (V7 ran on the PDP-11): it is based on V7 and keeps V7's system call numbers (its `sysent`) and `a.out` format. The wrong claim corrected everywhere, the two manual pages that made it included (a correction of the fact, not the end-of-project rewrite). | `README.md`, "Overview"; `CLAUDE.md`, "Project Background & Goal"; `man/mutos_a.out.5` (until 2026-12-06 man/mutos_aout.h.5), `man/mutos_ld.1` |
 | 2026-11-21 | `LICENSE` points to `NOTICE.md` in a paragraph above the MIT text; the MIT text itself stays the standard text. | `LICENSE`; `CLAUDE.md`, Workflow Guideline 12 |
 | 2026-11-21 | `README.md`'s bullet "100% V7 Compatibility" removed. | `README.md` |
 | 2026-11-21 | The kernel with `-1` is booted first with the tree's own `arith.a`; the corrected copy of `arith.a` follows as an optional second boot once the first works (it changes no result of this kernel: none of its long divisions meets L-04 or L-08). | `docs/KERNEL_BUILD_V30.md`, step 8; `STATUS.md` |
@@ -71,13 +71,17 @@ Guideline 11).
 | 2026-12-01 | `as` is ported from its binary (Claude's recommendation, option B of three: not `mutos_as` made like the original for `.comm` alone, nor that first and the port later), in a step of its own after F4 and before F5; every 80186/V30 feature of `mutos_as` is kept - `-1` with its words and refusals, the report of `-1` - and so are `-F`/`-H` and L-05. The `.comm` difference goes with the port; `mutos_as` is not changed for it before. | `docs/TOOLCHAIN_PLAN.md`, decision 9 and step AS |
 | 2026-12-02 | After the port of `as`, from Claude's recommendations (step F4b, not started): the corrected mode corrects the bugs of `as` - AS-03 to AS-18, AS-17 by leaving no object after an error - but not AS-01 (the manual pages describe the binary's options) and not AS-02 (a name alone is a statement; `c1` writes data words so). `-1` keeps only the 80186/V30 words and forms: the eight other spellings (`inb`, `outb`, `movsw`, `scas`, `scasb`, `repe`, `repne`, `bloss`) go; its error for a byte constant out of range stays; a shift count of `-1` must be 0 to 31 and known in pass 1. | `docs/TOOLCHAIN_PLAN.md`, decision 9 and step F4b; `STATUS.md`, "Step AS" |
 | 2026-12-05 | `make install` (Claude's recommendations, chosen by the owner): the thirteen commands `mutos_cc` .. `mutos_em` in `$(PREFIX)/bin` (`PREFIX` by default `/usr/local`); the passes `cpp`, `c0`, `c1`, `c2` only in the installed root's `lib/`, as on MUTOS, described in `mutos_cc(1)` (not as `mutos_cpp` .. `mutos_c2` in `bin/` with pages of their own); the installed root `$(PREFIX)/lib/mutos_root`, compiled into the installed tools; its `tmp` a link to `/tmp` (not a directory with mode 1777); the original German manual pages not installed (not into the root's `usr/man/`). The manual pages to come are taken into account: named as the commands, section by suffix, the installed root through the string `Mr`. | `docs/TOOLCHAIN_PLAN.md`, decision 17 and section 8; `STATUS.md`, "`make install`" |
+| 2026-12-06 | The manual pages, from Claude's questions (asked before writing, as he wished): besides the thirteen pages of the commands, `mutos_intro(7)` (the root, the modes, the C library), `mutos_a.out(5)` and `mutos_ar(5)`, the passes with all their options in `mutos_cc(1)`, the assembly language in a page of its own (`mutos_as(7)`); the original mode, the corrected mode and `-1` in sections of their own in the pages of `cc`, `as`, `ld` (the others: a section `MODES`, the original mode only); every bug of the originals by itself, its effect and its identifier, the corrected ones under `CORRECTED MODE`, the others under `BUGS`, `mutos_intro(7)` naming `docs/MUTOS_ORIGINAL_BUGS.md` for the details; the sections of the MUTOS 1700 pages, ENVIRONMENT and the modes' added, the original pages' content where it still holds. His requirements: English, cross-references, one wording, in the manner of the MUTOS 1700 pages, every switch in detail, the modes clearly apart. | `docs/TOOLCHAIN_PLAN.md`, decision 18; `CLAUDE.md`, Workflow Guideline 10; `STATUS.md`, "The manual pages" |
 | 2026-12-03 | Confirmed, the three points where step F4b's measurement changed the plan's wording: AS-13's limit is 126 characters (the buffer's; a statement of 127 is already a syntax error after which the original drops the rest of the file, a comment of 127 counts as two lines - in the corrected mode both are the error); AS-18 checks the byte constant `*n` only, not `#n` (`c1` writes C's conversion to a char that way: the kernel's `amx.c`, `dlock.c`, `slp.c`); AS-12 needs no new syntax - the original has `jmpi off,#seg` (rule 58), and the error of the form without a segment names it. Then: step F5. | `docs/TOOLCHAIN_PLAN.md`, step F4b; `STATUS.md`, "Step F4b" |
 
 Still the owner's to do or decide (`docs/TOOLCHAIN_PLAN.md`, sections 3, 6,
-7 and 8, and `STATUS.md`, "Next up"): the manual pages. (The port of
+7 and 8, and `STATUS.md`, "Next up"): nothing planned - the plan is done with
+the manual pages of 2026-12-06. Open: whether `as`'s `bc` and `bnc`, which
+branch on the carry clear and set the other way round from what their names
+suggest, are a bug (`docs/MUTOS_ORIGINAL_BUGS.md`, "Suspect"). (The port of
 `as` and the `.comm` difference were decided on 2026-12-01, the corrections
 of `as` and the shape of `-1` on 2026-12-02, `make install` on 2026-12-05, the
-table above.)
+manual pages on 2026-12-06, the table above.)
 
 ## The owner's setup
 
@@ -393,3 +397,15 @@ table above.)
   `usr/lib/` excepted. The recipe has no `+`, so `make -n install` installs
   nothing. `tests/install/check_install.py` in `make test`. What the pages
   must bring for it is in the plan's section 8.2. Next: the manual pages.
+- 2026-12-06, the manual pages (decision 18; `STATUS.md`, "The manual
+  pages"): asked for them with five requirements (English, cross-references
+  and one wording, in the manner of the MUTOS 1700 pages, every switch in
+  detail, the original mode, `-1` and the corrected mode clearly apart) and
+  for questions first; chose Claude's recommendations on all four (the
+  extra pages - all four offered -, a section per mode, each bug by effect
+  and identifier, the original pages' sections with ENVIRONMENT and the
+  modes added). Seventeen pages; the four old ones retired. Found while
+  writing them: the original `as` has `-g` on from the start (its flag byte
+  is initialized to 1; `-ng` makes an undefined name an error), and its
+  `bc`/`bnc` branch on the carry clear and set respectively (listed as
+  suspect).

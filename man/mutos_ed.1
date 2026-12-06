@@ -1,0 +1,678 @@
+.\" mutos_ed.1 - the MUTOS 1700 text editor
+.\" Formatted with the man(7) macros: man ./mutos_ed.1
+.ds Mr /usr/local/lib/mutos_root
+.TH MUTOS_ED 1 "2026-12-06" "MUTOS 1700 Cross Toolchain" "MUTOS 1700"
+.SH NAME
+mutos_ed \- MUTOS 1700 text editor
+.SH SYNOPSIS
+.B mutos_ed
+.RB [ \- ]
+.RB [ \-q ]
+.RB [ \-x ]
+.RI [ name ]
+.SH DESCRIPTION
+.B mutos_ed
+is the standard text editor of MUTOS 1700, the editor of Version 7 Unix
+with two changes of MUTOS (the commands
+.B j
+and
+.BR m ,
+below).
+.BR mutos_em (1)
+is an extended editor with some more commands.
+.PP
+When a
+.I name
+is given,
+.B mutos_ed
+simulates an
+.B e
+command on the named file: the file is read into the editor's buffer so
+that it can be edited.
+The options:
+.TP
+.B \-
+Do not print the counts of characters of the commands
+.BR e ,
+.B r
+and
+.BR w ,
+and do not warn when
+.B q
+or
+.B e
+would lose changes not written.
+.TP
+.B \-q
+Let the quit signal end the editor (with a core dump), instead of
+ignoring it; this also undoes a
+.B \-
+before it.
+.TP
+.B \-x
+Simulate an
+.B x
+command first, to edit an encrypted file (see
+.BR BUGS ).
+.PP
+.B mutos_ed
+works on a copy of the file it is editing; changes made to the copy have
+no effect on the file until a
+.B w
+(write) command is given.
+The copy of the text being edited resides in a temporary file called the
+buffer.
+.PP
+Commands to
+.B mutos_ed
+have a simple and regular structure: zero, one or two addresses followed
+by a single-character command, possibly followed by parameters to the
+command.
+The addresses specify one or more lines in the buffer.
+Missing addresses are supplied by default.
+Only one command may appear on a line, but most commands may be
+followed by
+.B p
+or
+.BR l ,
+which prints or lists the current line afterwards.
+.PP
+Some commands read text into the buffer: the editor is then in input
+mode, in which no commands are recognized and all input is collected.
+A line consisting of a single period
+.B .
+ends input mode.
+.SS "Regular expressions"
+.B mutos_ed
+supports a limited form of regular expression notation.
+A regular expression specifies a set of strings of characters; a member
+of this set is said to be matched by the regular expression.
+In the following, a character is any character but newline.
+.TP 5
+1.
+An ordinary character (not one of those discussed below) is a regular
+expression and matches that character.
+.TP
+2.
+A
+.B .
+matches any character.
+.TP
+3.
+A
+.B \e
+followed by any character but a digit or a parenthesis matches that
+character.
+.TP
+4.
+A nonempty string
+.I s
+in brackets,
+.BI [ s ]
+.RB "(or " [^ \c
+.IB s ] )\c
+, matches any character in (or not in)
+.IR s .
+In
+.IR s ,
+.B \e
+has no special meaning, and
+.B ]
+may only appear as the first character.
+A range
+.IB a \- b\c
+, with
+.I a
+and
+.I b
+in ascending ASCII order, stands for the characters from
+.I a
+to
+.IR b .
+.TP
+5.
+A regular expression of form 1\-4 followed by
+.B *
+matches a sequence of 0 or more matches of the regular expression.
+.TP
+6.
+A regular expression
+.I x
+of form 1\-8, bracketed
+.BI \e( x \e)\c
+, matches what
+.I x
+matches.
+.TP
+7.
+A
+.B \e
+followed by a digit
+.I n
+matches a copy of the string that the bracketed regular expression
+beginning with the
+.IR n th
+.B \e(
+matched.
+.TP
+8.
+A regular expression
+.I x
+of form 1\-8 followed by a regular expression
+.I y
+of form 1\-7 matches a match for
+.I x
+followed by a match for
+.IR y ,
+with the
+.I x
+match being as long as possible while still permitting a
+.I y
+match.
+.TP
+9.
+A regular expression of form 1\-8 preceded by
+.B ^
+(or followed by
+.BR $ )
+is constrained to matches that begin at the left (or end at the right)
+end of a line.
+.TP
+10.
+A regular expression of form 1\-9 picks out the longest among the
+leftmost matches in a line.
+.TP
+11.
+An empty regular expression stands for a copy of the last regular
+expression encountered.
+.PP
+Regular expressions are used in addresses to specify lines, and in the
+command
+.B s
+to specify a portion of a line to be replaced.
+To use one of the special characters
+.B "\&^ . * [ $ \e"
+or the delimiter of the expression (usually
+.BR / )
+as an ordinary character, it is preceded by
+.BR \e .
+.SS Addresses
+There is always a current line, usually the last line affected by a
+command; each command below says where it leaves the current line.
+Addresses are constructed as follows:
+.TP 5
+1.
+The character
+.B .
+addresses the current line.
+.TP
+2.
+The character
+.B $
+addresses the last line of the buffer.
+.TP
+3.
+A decimal number
+.I n
+addresses the
+.IR n th
+line of the buffer.
+.TP
+4.
+.BI \(aq x
+addresses the line marked with the name
+.IR x ,
+a lower-case letter, by the command
+.BR k .
+.TP
+5.
+A regular expression enclosed in slashes
+.B /
+addresses the line found by searching forward from the line after the
+current line to the first line that contains a match; the search wraps
+around from the end of the buffer to its beginning.
+.TP
+6.
+A regular expression enclosed in question marks
+.B ?
+addresses the line found by searching backward from the line before the
+current line, wrapping around from the beginning to the end.
+.TP
+7.
+An address followed by
+.B +
+or
+.B \-
+and a decimal number is that address plus or minus that many lines; the
+plus sign may be left out.
+.TP
+8.
+An address that begins with
+.B +
+or
+.B \-
+is taken relative to the current line:
+.B \-5
+is
+.BR .\-5 .
+.TP
+9.
+An address that ends with
+.B +
+or
+.B \-
+has 1 added or subtracted.
+So
+.B \-
+alone is the line before the current one, and
+.B \-\-
+the line two before it.
+.TP
+10.
+For compatibility with earlier versions,
+.B ^
+in an address is the same as
+.BR \- .
+.PP
+Commands may require zero, one or two addresses.
+A command that takes none regards an address as an error.
+A command that takes one or two supplies its default when they are
+missing; when more addresses are given than it takes, the last one or
+two are used.
+.PP
+Addresses are separated by a comma
+.RB ( , )
+or by a semicolon
+.RB ( ; );
+after a semicolon the current line is set to the previous address before
+the next one is interpreted \(em to fix the starting line of a search.
+The second of two addresses must not be before the first.
+.SS Commands
+The default addresses are shown in parentheses; the parentheses are not
+part of the address.
+.TP
+.RB ( . ) a
+.TQ
+.I text
+.TQ
+.B .
+Append: read the text and put it after the addressed line, which may be
+0 (the text goes to the beginning of the buffer).
+The current line is the last line read, or the addressed line when
+nothing was read.
+.TP
+.RB ( .,. ) c
+.TQ
+.I text
+.TQ
+.B .
+Change: delete the addressed lines and put the text read in their
+place.
+The current line is the last line read, or the line before the deleted
+ones when nothing was read.
+.TP
+.RB ( .,. ) d
+Delete the addressed lines.
+The line after them becomes the current line; when they were at the end
+of the buffer, the new last line.
+.TP
+.BI e " filename"
+Edit: delete the whole buffer and read the named file into it.
+The current line is the last line of the buffer.
+The number of characters read is printed.
+.I filename
+is remembered as the default name for later
+.BR e ,
+.B r
+and
+.B w
+commands; without it the remembered name is used.
+.TP
+.BI E " filename"
+The same as
+.BR e ,
+but without the warning when the buffer has changes not written.
+.TP
+.BI f " filename"
+Print the remembered file name; with a
+.IR filename ,
+remember that name instead.
+.TP
+.RB ( 1,$ ) g/\c
+.IB "regular expression" / "command list"
+Global: first mark every line that matches the regular expression, then
+run the command list for each marked line, with that line as the current
+line.
+A single command, or the first of several, is on the same line as the
+.BR g ;
+every line of a list of several commands but the last ends in
+.BR \e .
+.BR a ,
+.B i
+and
+.B c
+with their input are allowed; the
+.B .
+that ends the input can be left out on the last line of the list.
+.B g
+and
+.B v
+are not allowed in the list.
+.TP
+.RB ( . ) i
+.TQ
+.I text
+.TQ
+.B .
+Insert the text before the addressed line.
+The current line is the last line read, or the line before the addressed
+line when nothing was read.
+.TP
+.RB ( .,.+1 ) j
+Join the addressed lines into one line, removing the newlines between
+them.
+The joined line becomes the current line.
+On MUTOS a single address joins that line and the next.
+.TP
+.RB ( . ) k\c
+.I x
+Mark the addressed line with the name
+.IR x ,
+a lower-case letter; the address
+.BI \(aq x
+then addresses it.
+.TP
+.RB ( .,. ) l
+List the addressed lines in an unambiguous form: a character that is
+not printable is shown as two octal digits, and long lines are folded.
+.B l
+may follow any command but
+.BR e ,
+.BR f ,
+.BR r
+and
+.BR w .
+.TP
+.RB ( .,. ) m\c
+.I a
+Move the addressed lines after the line
+.IR a .
+The last line moved becomes the current line.
+On MUTOS a move to the line before the first one moved, or onto the
+first one itself, does nothing.
+.TP
+.RB ( .,. ) p
+Print the addressed lines.
+The last line printed becomes the current line.
+.B p
+may follow any command but
+.BR e ,
+.BR f ,
+.B r
+and
+.BR w .
+.TP
+.RB ( .,. ) P
+The same as
+.BR p .
+.TP
+.B q
+Quit the editor.
+The file is not written.
+.TP
+.B Q
+The same as
+.BR q ,
+but without the warning when the buffer has changes not written.
+.TP
+.RB ( $ ) r\c
+.I " filename"
+Read the named file after the addressed line, which may be 0.
+Without a
+.I filename
+the remembered name is used; the name is remembered when there is none
+yet.
+The number of characters read is printed; the last line read becomes the
+current line.
+.TP
+.RB ( .,. ) s/\c
+.IB "regular expression" / replacement /
+.TQ
+.RB ( .,. ) s/\c
+.IB "regular expression" / replacement /g
+Substitute: in each addressed line, replace the first match of the
+regular expression \(em every match, with
+.B g
+\(em by the replacement.
+It is an error when no line has a match.
+Any character but blank and newline can be the delimiter instead of
+.BR / .
+The last line changed becomes the current line.
+.IP
+In the replacement,
+.B &
+stands for the matched string
+.RB ( \e&
+for an ampersand), and
+.BI \e n\c
+, for a digit
+.IR n ,
+for the string matched by the
+.IR n th
+bracketed subexpression, counted by its
+.B \e(
+from the left.
+A line is split by a newline in the replacement, preceded by
+.BR \e .
+.TP
+.RB ( .,. ) t\c
+.I a
+Transfer: as
+.BR m ,
+but a copy of the addressed lines is put after the line
+.IR a ,
+which may be 0.
+The last line of the copy becomes the current line.
+.TP
+.B u
+Undo: restore the current line as it was before the last substitution
+on it.
+.TP
+.RB ( 1,$ ) v/\c
+.IB "regular expression" / "command list"
+As
+.BR g ,
+but for the lines that do not match.
+.TP
+.RB ( 1,$ ) w\c
+.I " filename"
+Write the addressed lines to the named file, which is made with mode 0666
+(less the umask) when it does not exist.
+The name is remembered when there is none yet; without a
+.I filename
+the remembered name is used.
+The current line is not changed.
+The number of characters written is printed.
+.TP
+.RB ( 1,$ ) W\c
+.I " filename"
+As
+.BR w ,
+but the lines are appended to the file.
+.TP
+.B x
+Ask for a key on the standard input; then
+.BR e ,
+.B r
+and
+.B w
+encrypt and decrypt the text with it, as
+.BR crypt (1)
+does.
+An empty key switches the encryption off (see
+.BR BUGS ).
+.TP
+.RB ( $ )=
+Print the line number of the addressed line; the current line is not
+changed.
+.TP
+.BI ! command
+Send the rest of the line to the shell as a command, then print
+.BR ! .
+The current line is not changed.
+The command is run by the host's
+.I /bin/sh
+with the
+.I bin
+directory of the MUTOS root in front of the search path, so that
+.BR cc ,
+.B make
+and the like are the MUTOS programs.
+.TP
+.RB ( .+1 )
+An address alone on a line prints the addressed line; an empty line is
+the same as
+.BR .+1 ,
+so that the text can be stepped through.
+.PP
+After an interrupt signal
+.B mutos_ed
+prints
+.B ?
+and goes back to reading commands.
+A hangup signal writes the buffer to the file
+.I ed.hup
+in the current directory.
+.PP
+Some limits: 512 characters to a line, 256 characters to the command
+list of a global command, 64 characters to a file name, 128K characters
+in the temporary file.
+The number of lines depends on the memory: each line takes a word.
+.PP
+When it reads a file,
+.B mutos_ed
+removes the null characters and drops the characters after the last
+newline.
+It does not read a file with a character of code 0200 or more
+.RB ( ? );
+characters typed in lose their eighth bit.
+.SH MODES
+.B mutos_ed
+has only the original mode: it does what the original MUTOS 1700
+program does, bugs included, and reads no
+.B MUTOS_MODE
+(see
+.BR mutos_intro (7)).
+.SH ENVIRONMENT
+.TP
+.B MUTOS_ROOT
+The MUTOS root, in whose
+.I /tmp
+the buffer is made and whose
+.I bin
+directory comes first in the search path of
+.BR ! .
+.SH FILES
+.TP 24
+.I \*(Mr/tmp/e*
+the buffer
+.TP
+.I ed.hup
+the buffer, saved after a hangup
+.SH "SEE ALSO"
+.BR mutos_em (1),
+.BR mutos_make (1),
+.BR sed (1),
+.BR mutos_intro (7)
+.SH DIAGNOSTICS
+.BI ? name
+for a file that cannot be read or written,
+.B ?
+for any other error,
+.B ?TMP
+when the temporary file is full.
+.PP
+A
+.B q
+or
+.B e
+command after changes not written is an error, unless
+.B \-
+was given; a second one is obeyed.
+After an error the editor skips the rest of a script it reads from a
+file; a script read from a pipe goes on.
+.PP
+Where an input makes the original depend on the state of a MUTOS 1700
+machine, the command refuses it: a message ending in
+.B refused
+and exit status 125 (see
+.BR mutos_intro (7)).
+.SH BUGS
+The command
+.B l
+mishandles DEL.
+.br
+A
+.B !
+command cannot be subject to a
+.BR g .
+.br
+Since 0 is an illegal address for
+.BR w ,
+an empty file cannot be made with
+.BR mutos_ed .
+.TP 8
+.B ED\-01
+A file name of more than 63 characters runs into the line buffer and
+beyond; after a long name an
+.B e
+or
+.B f
+without a name copies the remembered name without end.
+Refused past the editor's arrays.
+.TP
+.B ED\-02
+The name of the command line is remembered without a bound.
+Refused past the editor's arrays.
+.TP
+.B ED\-03
+.B \-x
+without a terminal fails before the editor is ready, and a failed
+.B x
+leaves the encryption half set.
+Refused: the encryption cannot be used.
+.TP
+.B ED\-04
+Without the program
+.I /usr/lib/makekey
+no key can be made:
+.BR "?crypt: cannot generate key" .
+The MUTOS root does not supply it, so
+.B x
+always fails so (without a terminal earlier:
+.BR "?Input not tty" ).
+.TP
+.B ED\-05
+An empty
+.B \e(\e)
+repeated by
+.B \e1*
+loops for ever.
+Refused.
+.TP
+.B ED\-06
+A null byte in a pattern matches the end of a line, and the match runs on
+past it.
+Refused past the editor's arrays.
+.TP
+.B ED\-07
+The last line of a file without a newline is dropped, but its characters
+are counted.
+.TP
+.B ED\-08
+The numbers of an address are 16 bits and wrap:
+.BR 1+65536p ,
+.B 65537p
+and
+.B 1+32768p
+print line 1.

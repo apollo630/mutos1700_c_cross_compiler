@@ -1,0 +1,88 @@
+.\" mutos_strip.1 - the MUTOS 1700 symbol stripper
+.\" Formatted with the man(7) macros: man ./mutos_strip.1
+.ds Mr /usr/local/lib/mutos_root
+.TH MUTOS_STRIP 1 "2026-12-06" "MUTOS 1700 Cross Toolchain" "MUTOS 1700"
+.SH NAME
+mutos_strip \- MUTOS 1700 removal of symbols and relocation bits
+.SH SYNOPSIS
+.B mutos_strip
+.I name
+\&...
+.SH DESCRIPTION
+.B mutos_strip
+removes the symbol table and the relocation bits that the assembler and
+the link editor usually leave in an object file in the format of
+.BR mutos_a.out (5).
+This saves room once a program has been debugged.
+.PP
+The effect is the same as that of the option
+.B \-s
+of
+.BR mutos_ld (1).
+Each file is copied to a temporary file without its symbols and
+relocation, with the header's flag for removed relocation set, and then
+copied back over the file.
+The signals hangup, interrupt and quit are ignored while it works.
+.SH MODES
+.B mutos_strip
+has only the original mode: it does what the original MUTOS 1700
+program does, bugs included, and reads no
+.B MUTOS_MODE
+(see
+.BR mutos_intro (7)).
+.SH ENVIRONMENT
+.TP
+.B MUTOS_ROOT
+The MUTOS root, in whose
+.I /tmp
+the temporary file is made.
+.SH FILES
+.TP 24
+.I \*(Mr/tmp/s*
+temporary file
+.SH "SEE ALSO"
+.BR mutos_ld (1),
+.BR mutos_nm (1),
+.BR mutos_a.out (5),
+.BR mutos_intro (7)
+.SH DIAGNOSTICS
+The messages go to the standard output:
+.BI "cannot open " name\c
+,
+.IB name " not in a.out format" ,
+.IB name " already stripped" ,
+.IB name " cannot recreate" ,
+.IB name " unexpected eof"
+(the file is shorter than its header says),
+.IB name " unexpected write eof" ,
+.BR "cannot create temp file" .
+The exit status is 0, 1 when a file went wrong, and 2 when a write
+failed or the temporary file could not be made; the command then ends at
+once.
+.PP
+A directory named as a file is refused: a message ending in
+.B refused
+and exit status 125 (see
+.BR mutos_intro (7)).
+.SH BUGS
+.TP 8
+.B ST\-01
+The header is not cleared between the files: a short file passes for the
+one before it, and a file that holds only a magic number is reported as
+.BR "already stripped" .
+.TP
+.B ST\-02
+The file is emptied before the stripped copy is written back: when the
+write fails, the file is left cut short.
+.TP
+.B ST\-03
+The temporary file's name is made from the process number with only 25
+variants: when they are taken, or there is no
+.IR /tmp ,
+the command fails with
+.BR "cannot create temp file" .
+.TP
+.B ST\-04
+An object that still needs its relocation (a
+.I .o
+file) is stripped too, without a message: it can no longer be linked.

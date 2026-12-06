@@ -1,0 +1,149 @@
+.\" mutos_ranlib.1 - the MUTOS 1700 archive table of contents
+.\" Formatted with the man(7) macros: man ./mutos_ranlib.1
+.ds Mr /usr/local/lib/mutos_root
+.TH MUTOS_RANLIB 1 "2026-12-06" "MUTOS 1700 Cross Toolchain" "MUTOS 1700"
+.SH NAME
+mutos_ranlib \- MUTOS 1700 table of contents for an archive
+.SH SYNOPSIS
+.B mutos_ranlib
+.I archive
+\&...
+.SH DESCRIPTION
+.B mutos_ranlib
+converts each
+.I archive
+into a form the link editor
+.BR mutos_ld (1)
+can search much faster: it puts a table of contents,
+.BR __.SYMDEF ,
+in front of the archive, which says for every external symbol a member
+defines where that member is in the archive (see
+.BR mutos_ar (5)).
+With the table, the order of the members no longer matters to the link
+editor.
+.PP
+.B mutos_ranlib
+reads the symbol tables of the members that are objects, writes the table
+to the file
+.B __.SYMDEF
+in the current directory and has
+.B ar
+put it in front of the archive, or replace the table already there:
+.RS
+.B "ar rlb"
+.I "first archive"
+.B __.SYMDEF
+.br
+.B "ar rl"
+.I archive
+.B __.SYMDEF
+.RE
+.PP
+Then it dates the table five seconds into the future, so that the link
+editor finds it newer than the archive.
+.B ar
+is the program
+.I /bin/ar
+of the MUTOS root, which is
+.BR mutos_ar (1);
+since
+.B ar
+rebuilds the archive with its temporary files in the current directory,
+there must be room for them there.
+.SH MODES
+.B mutos_ranlib
+has only the original mode: it does what the original MUTOS 1700
+program does, bugs included, and reads no
+.B MUTOS_MODE
+(see
+.BR mutos_intro (7)).
+.SH ENVIRONMENT
+.TP
+.B MUTOS_ROOT
+The MUTOS root, whose
+.I bin/ar
+is run.
+.SH FILES
+.TP 24
+.I __.SYMDEF
+the table, made in the current directory
+.TP
+.I \*(Mr/bin/ar
+the archiver
+.SH "SEE ALSO"
+.BR mutos_ar (1),
+.BR mutos_ld (1),
+.BR mutos_lorder (1),
+.BR mutos_ar (5),
+.BR mutos_intro (7)
+.SH DIAGNOSTICS
+The messages go to the standard error and begin with
+.B nm:
+as those of
+.BR mutos_nm (1),
+whose program this is:
+.BI "nm: cannot open " archive\c
+,
+.BI "not archive: " file\c
+,
+.BI "nm: " member "\-\- no name list"
+(a member without symbols),
+.B "symbol table overflow"
+(more than 700 symbols, exit status 1).
+The exit status is otherwise 0.
+.PP
+Where an input makes the original depend on the state of a MUTOS 1700
+machine, the command refuses it: a message ending in
+.B refused
+and exit status 125 (see
+.BR mutos_intro (7)).
+An archive name the shell would take apart, or a command line for
+.B ar
+of 256 characters or more, are refused too (RL\-04, RL\-05).
+.SH BUGS
+Since making an archive with
+.BR mutos_ar (1)
+and making its table are separate steps, the two can get out of step.
+The link editor warns when an archive was modified after its table was
+made
+.RB ( "out of date (warning)" ),
+also when the archive was only copied.
+.TP 8
+.B RL\-01
+The message
+.B "\-\- no name list"
+for a member whose name has 14 characters prints the bytes of the header
+behind the name.
+Refused when there is no null byte in them.
+.TP
+.B RL\-02
+A file that is not an archive is not closed: the 18th such argument
+cannot be opened
+.RB ( "nm: cannot open" ).
+.TP
+.B RL\-03
+The headers and the symbol are not cleared between the files: an empty
+file after an archive without members passes for an archive.
+Refused where the stale symbol comes from the stack.
+.TP
+.B RL\-04
+The command line for
+.B ar
+is built in 256 bytes without a check.
+Refused.
+.TP
+.B RL\-05
+.B ar
+is run through the shell: an archive name with a blank or a character
+the shell expands is taken apart.
+Refused.
+.TP
+.B RL\-06
+A negative member size sends the scan round the archive for ever.
+A seek to a negative offset is refused.
+.TP
+.B RL\-07
+The first member of the archive is dated five seconds into the future
+whatever it is: when
+.B ar
+failed, that is the archive's first object.

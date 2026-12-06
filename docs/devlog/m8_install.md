@@ -60,7 +60,7 @@ the page defines `Mr` with the default path near its top and writes
 repository stays a valid page (`man ./man/mutos_cc.1` shows the default). A
 page dropped or renamed later would stay behind in an installation made
 before; `RETIRED_MAN` lists such pages, and both `install` and `uninstall`
-remove them - the pages of the passes and `mutos_aout.h.5` will be the first.
+remove them - the pages of the passes and mutos_aout.h.5 will be the first.
 
 **Uninstall** removes what the tree's install puts there, by the same lists,
 and then the root's directories that are empty; a library someone put into
@@ -79,3 +79,70 @@ compile still gave the same bytes, since the tree's root exists - the
 library in the installed root's `usr/lib/`, which only the installed root
 has, and the search of the binaries for the tree's path failed), a
 directory in place of the `tmp` link, and a page whose `Mr` was not set.
+
+---
+
+## The manual pages (2026-12-06)
+
+The owner asked for the pages with five requirements - English, references
+between them and one wording, in the manner of the MUTOS 1700 pages, every
+switch in detail, the original mode, the 80186/V30 code and the corrected
+mode clearly apart - and for questions before the writing. Four were asked,
+each with a recommendation, and he took the recommendations
+(`docs/TOOLCHAIN_PLAN.md`, decision 18): all four extra pages offered
+(`mutos_intro(7)`, `mutos_a.out(5)` and `mutos_ar(5)`, the passes' options in
+`mutos_cc(1)`, the language in `mutos_as(7)`); a section per mode; every bug by
+its effect and identifier; the sections of the original pages, ENVIRONMENT and
+the modes' added.
+
+**How the pages were written.** Each page starts from the original's
+(`mutos/mutos_man/`, read as text with the overstrike removed) for its
+structure and content, in the project's own English words - the original
+pages are Robotron's, translations of V7's in large part, and not licensed by
+the project. What a page says about a switch was taken from the port's source
+(the switch statements of `main()`, which are the binary's) and then run: every
+option of every command against a small input in a scratch directory, the
+messages read from the streams they go to. Where the binary and its manual
+differ, the page follows the binary - AS-01's rule, and it held for more than
+`as`'s options: the original `as.1.d` says the assembler concatenates its
+inputs and writes `a.out`, makes the object executable, and stops after an
+error in pass 1; the binary takes one input (a second is "More than one input,
+x used."), writes `x.o`, makes nothing executable and runs pass 2 whatever
+pass 1 found. The original `ld.1.d` says `-n` prints an error; the binary
+takes it as `-i` without a word.
+
+**The assembly language** (`mutos_as(7)`) was written from the port's
+grammar - `tests/realbin/astables.py --grammar` prints the 152 rules yacc's
+tables encode - and each construct assembled and its bytes read, because the
+manual (`docs/MUTOS1700_Assembler_as.pdf`, 11/87) describes a different
+assembler in several places. The binary has no `;` between statements, no
+C comments, no `#` line marks, no numeric labels `1:`/`1f` but local labels
+`1$:` (known between two ordinary labels), no `[ ]` grouping (`[name]` and
+`{name}` are primaries that stand for the name), no `.set`, `.lcomm`, `.org`,
+`.space`, `.int` or `.long`; it has `.insrt`, `.list`/`.nlist`, `.end` with an
+entry point, and `.targref`, `.textref` (no effect) and `.dlptr` ("long
+pointers not supported"). A leading `0` does not make a number octal - `^`
+does, `/` makes it hexadecimal; `!` is or, `^` (as an operator) the signed
+remainder, `>>` an arithmetic shift, and every operator has one precedence.
+`'ab'` is a word with `a` in its high byte. A displacement that is an absolute
+value from -128 to 127 is a byte. The duplicate label's message is spelt
+"Multilply defined symbol" by the original.
+
+**Two findings.** `as`'s `-g` is on from the start - the flag's byte in the
+data is 1 -, which is why step 5 measured "no effect"; `-ng` turns it off
+(AS-01 corrected to say so). And `bc`/`bnc` reach their label when the carry
+is clear and set, the other way round from their names, the same as `bhis`
+and `blo` (`docs/MUTOS_ORIGINAL_BUGS.md`, "Suspect"): nothing of the tree uses
+them, so whether this is meant is left open; `mutos_as(7)` says what they do.
+Also read for `ld(1)`: `-v name` is the remnant of a V7 overlay scheme - the
+second `-v` with the same name ends the link there - and `-S` drops each
+input's absolute symbols, external ones too, from the link.
+
+**The checks.** Every page is rendered without a warning by `groff -man -ww`
+and `mandoc -Tlint` (only the date, which mandoc does not parse, is noted).
+`tests/install/check_install.py` now checks that each command has its page in
+section 1, that every `mutos_<name>(N)` a page names is a page of `man/`, and
+that a page's `Mr` - every page that shows the root defines it - is the
+installed root after `make install`. The four pages that are gone
+(`mutos_c0.1`, `mutos_c1.1`, `mutos_cpp.1`, mutos_aout.h.5) are in
+`RETIRED_MAN`, so an installation of an earlier tree loses them.

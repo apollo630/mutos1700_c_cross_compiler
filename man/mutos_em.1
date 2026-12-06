@@ -1,0 +1,386 @@
+.\" mutos_em.1 - the MUTOS 1700 extended text editor
+.\" Formatted with the man(7) macros: man ./mutos_em.1
+.ds Mr /usr/local/lib/mutos_root
+.TH MUTOS_EM 1 "2026-12-06" "MUTOS 1700 Cross Toolchain" "MUTOS 1700"
+.SH NAME
+mutos_em \- MUTOS 1700 extended text editor
+.SH SYNOPSIS
+.B mutos_em
+.RB [ \- ]
+.RB [ \-s ]
+.RB [ \-e ]
+.RB [ \-l ]
+.RB [ \-q ]
+.RB [ \-x ]
+.RI [ name ]
+.br
+.B mutos_em
+.RI [ option " ...]"
+.B \-r
+.I log
+.SH DESCRIPTION
+.B mutos_em
+is the extended text editor of MUTOS 1700: the editor
+.BR mutos_ed (1)
+with a log of the session, some more commands, support for 8-bit text
+(such as umlauts) and a screen mode.
+Everything
+.BR mutos_ed (1)
+describes \(em the regular expressions, the addresses, the commands \(em
+holds for
+.B mutos_em
+too, with the additions and differences below.
+.PP
+.B mutos_em
+announces itself with
+.B Editor
+and writes the prompt
+.B >
+before each command it reads.
+The options:
+.TP
+.B \-
+.TQ
+.B \-s
+Silent: no
+.BR Editor ,
+no prompt, and no counts of characters for
+.BR e ,
+.B r
+and
+.BR w .
+.TP
+.B \-e
+Edit only the file named on the command line, silently:
+.BR e ,
+.BR f ,
+.B w
+and
+.B W
+are errors,
+.B r
+needs a name, and
+.B q
+writes the file before it ends.
+Without a
+.I name
+the editor ends at once with
+.B "no file"
+(exit status 255).
+.TP
+.B \-l
+Keep no log of the session.
+.TP
+.B \-q
+Let the quit signal end the editor (with a core dump), instead of
+ignoring it.
+.TP
+.BI \-r " log"
+Replay the session recorded in
+.I log
+(the log's name, not that of the file edited), then go on reading
+commands.
+.B \-r
+and the log must be the last arguments; otherwise, or when the log
+cannot be opened, the editor ends with
+.B "no recovery file"
+(exit status 255).
+.TP
+.B \-x
+As for
+.BR mutos_ed (1).
+.SS "The log of the session"
+When its standard input is a terminal,
+.B mutos_em
+records every character it reads in a log, so that the work is not lost
+when something goes wrong during the session (a crash of the system,
+say): the log replayed with
+.B \-r
+repeats the session.
+The log is the file
+.IB name .elog
+in the current directory, named after the last component of the file
+edited, cut to eight characters
+.RI ( elog
+without a file); a digit is appended while that name exists.
+It begins with the command that reads the file and the number of the
+current line.
+.B w
+without a name and
+.B e
+start a new log; the end of the session removes it, and
+.BI q " name"
+keeps it as
+.I name
+first.
+There is no log with
+.BR \-l ,
+with
+.BR \-e ,
+or when the standard input is not a terminal.
+.SS "Additional commands"
+.TP
+.B b+
+.TQ
+.B b\-
+Switch the line break on and off: a newline inserted when an input line
+is longer than a given length.
+It is on for a file whose name ends in
+.BR .n .
+(See
+.BR BUGS :
+the line break is not done.)
+.TP
+.B h
+.TQ
+.BI h name
+List the file
+.I /usr/lib/emhelp/commands
+(a list of the commands), or
+.I /usr/lib/emhelp/name
+when a name follows
+.B h
+without a blank, on the standard error.
+The MUTOS root of the cross toolchain does not supply these files:
+.IB name " not found" .
+.TP
+.B o
+Enter the screen mode
+.RB ( o+ ,
+.BR o; ,
+.BR o: ,
+.B o\-
+and a pattern choose where), which edits on the console with its function
+keys.
+The cross toolchain has no screen mode: the command is refused.
+.TP
+.RB ( .,. ) z/\c
+.IB "regular expression" / replacement /
+As
+.BR s ,
+but interactive: at each match the line is shown with the match between
+.B \(dq
+characters (on a fast terminal marked with
+.B ^
+below it), and the answer is read from the standard error.
+.B .
+makes the substitution, a newline leaves the match as it is; any other
+answer is asked again
+.RB ( "? '.' to confirm" ).
+Useful with
+.B g
+to change only some of the matches in a file.
+.TP
+.B \(dq
+Print the screen after the current line:
+.BI .+1,.+ lines \-2p\c
+, where
+.I lines
+is the terminal's number of lines (20 when the output is not a
+terminal).
+.TP
+.B &
+Print the screen before the current line:
+.BI .\- lines +3,.p\c
+\&.
+.TP
+.B %
+Print the lines around the current line, with rules of
+.B _
+above and below it; the current line is not changed.
+.TP
+.RB ( .,. )|\c
+.I command
+Write the addressed lines into a pipe to the shell
+.IR command :
+.B 1,25|lpr
+sends lines 1 to 25 to the printer.
+.TP
+.BI ! command
+As in
+.BR mutos_ed (1),
+but a
+.B %
+in the command is replaced by the name of the file, and a second
+.B !
+after the first by the last shell command (the command line is printed
+then):
+.B "!pr %"
+prints the file,
+.B "!! | lpr"
+the same on the printer.
+.TP
+.B >
+Switch the prompt and the counts off.
+.TP
+.B <
+Switch the prompt and the counts on.
+.TP
+.B /
+.TQ
+.B ?
+Search forward or backward for the last regular expression again (a
+short form of
+.B //
+and
+.BR ?? ).
+.SS Differences
+.TP
+.BI s/ re / text /n
+With
+.BR n ,
+the number of substitutions is printed
+.RB ( gn
+for both).
+A regular expression ended by the newline, without its closing
+delimiter, is the last one.
+A search or a substitution that finds nothing is
+.BR ?? .
+.TP
+.B q
+.TQ
+.B e
+With changes not written, they ask
+.B "sure? "
+and take
+.B y
+or
+.B n
+.RB ( "answer y or n \- " ).
+At the end of a standard input that is not a terminal,
+.B mutos_em
+ends without asking.
+.TP
+.B "8-bit text"
+Characters of code 0200 and above are taken as they are;
+.B l
+shows them as
+.B \e
+and three octal digits.
+.SH MODES
+.B mutos_em
+has only the original mode: it does what the original MUTOS 1700
+program does, bugs included, and reads no
+.B MUTOS_MODE
+(see
+.BR mutos_intro (7)).
+.SH ENVIRONMENT
+.TP
+.B MUTOS_ROOT
+The MUTOS root, in whose
+.I /tmp
+the buffer is made, whose
+.I /usr/lib/emhelp
+holds the help files, and whose
+.I bin
+directory comes first in the search path of
+.B !
+and
+.BR | .
+.SH FILES
+.TP 24
+.I \*(Mr/tmp/e*
+the buffer
+.TP
+.IR name .elog
+the log of the session
+.TP
+.I \*(Mr/usr/lib/emhelp/*
+help files (not supplied)
+.TP
+.I ed.hup
+the buffer, saved after a hangup
+.SH "SEE ALSO"
+.BR mutos_ed (1),
+.BR mutos_intro (7)
+.SH DIAGNOSTICS
+As for
+.BR mutos_ed (1),
+and
+.B ??
+for a search or a substitution that finds nothing.
+.PP
+Where an input makes the original depend on the state of a MUTOS 1700
+machine \(em among others the command
+.BR o ,
+and the encryption \(em the command refuses it: a message ending in
+.B refused
+and exit status 125 (see
+.BR mutos_intro (7)).
+.SH BUGS
+The bugs of
+.BR mutos_ed (1)
+are there too.
+.TP 8
+.B EM\-01
+.B !
+with nothing behind it takes the next line as the command.
+.TP
+.B EM\-02
+The buffer of the shell command (100 bytes) has no bound:
+.B !!
+appends to the last command each time, and
+.B %
+copies the file's name into it.
+Refused past the editor's arrays.
+.TP
+.B EM\-03
+A
+.B |
+command of more than 80 characters overwrites the editor's stack.
+Refused.
+.TP
+.B EM\-04
+The name of
+.BI h name
+has no bound.
+Refused past the buffer.
+.TP
+.B EM\-05
+.B "sure?"
+reads up to 128 bytes of a script from a file or a pipe as its answer; at
+the end of the input it asks for ever (refused).
+.TP
+.B EM\-06
+.B z
+reads its answers from the standard error: when that cannot be read, or
+is at its end, it reads for ever.
+Refused.
+.TP
+.B EM\-07
+The input's bytes come back signed: a byte 0377 is the end of the input.
+.TP
+.B EM\-08
+Characters of code 0200 and above in the replacement of
+.B s
+lose their eighth bit.
+.TP
+.B EM\-09
+At the end of a replayed log the first byte of the standard input is
+lost, and the editor sees the end of its input.
+.TP
+.B EM\-10
+The line break
+.RB ( b+ ,
+.BR b\- ,
+a name ending in
+.BR .n )
+sets a flag that nothing reads: no line is broken.
+.TP
+.B EM\-11
+The log's first line number is computed before the buffer is set up: it
+is 26231 at the start, the old buffer's after
+.BR e .
+.TP
+.B EM\-12
+.B >
+and
+.B <
+start reading commands again without reading the rest of their line:
+the newline behind them prints the next line.
+.TP
+.B EM\-13
+.B |
+leaves the pipe signal ignored and sets the interrupt and hangup signals
+to the editor's handlers afterwards, also when they were ignored at the
+start.

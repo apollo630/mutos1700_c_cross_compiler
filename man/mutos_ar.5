@@ -1,0 +1,114 @@
+.\" mutos_ar.5 - the MUTOS 1700 archive (library) format
+.\" Formatted with the man(7) macros: man ./mutos_ar.5
+.ds Mr /usr/local/lib/mutos_root
+.TH MUTOS_AR 5 "2026-12-06" "MUTOS 1700 Cross Toolchain" "MUTOS 1700"
+.SH NAME
+mutos_ar \- MUTOS 1700 archive (library) file format
+.SH SYNOPSIS
+.B #include <ar.h>
+.SH DESCRIPTION
+The archive command
+.BR mutos_ar (1)
+combines several files into one.
+Archives are used mainly as libraries to be searched by the link editor
+.BR mutos_ld (1).
+.PP
+A file made by
+.B mutos_ar
+begins with a magic number, followed by the files it holds, each
+preceded by a header.
+The magic number and the header are defined in the header file
+.I usr/include/ar.h
+of the MUTOS root:
+.PP
+.nf
+.ft B
+#define ARMAG   0177545
+struct  ar_hdr {
+        char    ar_name[14];
+        long    ar_date;
+        char    ar_uid;
+        char    ar_gid;
+        int     ar_mode;
+        long    ar_size;
+};
+.ft
+.fi
+.PP
+The magic number is a word, stored with the low byte first: the file
+begins with the bytes
+.BR "65 ff" .
+The header is 26 bytes.
+.I ar_name
+is the member's name, the last component of the file's name, padded
+with null bytes; a name of 14 characters has no null byte.
+.I ar_date
+is the file's modification time as
+.BR time (2)
+gives it, in seconds since 1 January 1970, 00:00 UTC.
+.I ar_uid
+and
+.I ar_gid
+are the numbers of the owner and the group,
+.I ar_mode
+the mode bits as
+.BR chmod (2)
+takes them, and
+.I ar_size
+the size of the member in bytes.
+.PP
+An
+.B int
+is a 16-bit word with its low byte first.
+A
+.B long
+is two words, the high word first, each with its low byte first: the
+long 0x12345678 is stored as the bytes
+.BR "34 12 78 56" .
+.PP
+Each member begins at an even offset.
+A null byte follows a member of odd size; it is not counted in
+.IR ar_size .
+.SS "The table of contents"
+.BR mutos_ranlib (1)
+puts a member named
+.B __.SYMDEF
+first in an archive: the table of contents, which the link editor
+reads instead of searching the members one after the other.
+It holds one entry of 12 bytes for every external symbol that a member
+defines (a text, data, bss or absolute symbol; not an undefined or
+common one):
+.PP
+.nf
+.ft B
+struct  tab {
+        char    name[8];     /* the symbol's name */
+        long    cloc;        /* the offset of the member's header */
+};
+.ft
+.fi
+.PP
+.I cloc
+is the offset of the defining member's header from the beginning of
+the archive file, the magic number included.
+The link editor takes the table as valid while the archive's
+modification time is not later than the table's
+.IR ar_date ;
+.B mutos_ranlib
+dates the table five seconds into the future for this reason.
+.SH FILES
+.TP 24
+.I \*(Mr/usr/include/ar.h
+the definitions above
+.SH "SEE ALSO"
+.BR mutos_ar (1),
+.BR mutos_ld (1),
+.BR mutos_nm (1),
+.BR mutos_ranlib (1),
+.BR mutos_a.out (5),
+.BR mutos_intro (7)
+.SH BUGS
+The owner's and the group's numbers are characters: a number above 255
+is cut, and one above 127 is shown as a negative number by
+.B mutos_ar tv
+(AR\-03).

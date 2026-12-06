@@ -1,0 +1,623 @@
+.\" mutos_intro.7 - introduction to the MUTOS 1700 cross toolchain
+.\" Formatted with the man(7) macros: man ./mutos_intro.7
+.ds Mr /usr/local/lib/mutos_root
+.TH MUTOS_INTRO 7 "2026-12-06" "MUTOS 1700 Cross Toolchain" "MUTOS 1700"
+.SH NAME
+mutos_intro \- introduction to the MUTOS 1700 cross toolchain
+.SH DESCRIPTION
+MUTOS 1700 is the operating system of the Robotron office computers
+A7100 and A7150.
+It is based on Version 7 Unix and keeps its system call numbers and its
+.I a.out
+object format, but runs on the 16-bit Intel 8086 (K 1810 WM 86) instead
+of the PDP-11.
+.PP
+The MUTOS 1700 cross toolchain runs the development programs of
+MUTOS 1700 on a Linux host.
+Each command is a port of the original MUTOS 1700 program: it reads the
+same input, writes the same files byte for byte, prints the same messages
+and ends with the same exit status as the original does on the A7100,
+unless one of the modes described below says otherwise.
+The commands carry the prefix
+.B mutos_
+so that they do not hide the host's programs of the same name:
+.TP 16
+.BR mutos_cc (1)
+C compiler, with its passes
+.BR cpp ,
+.BR c0 ,
+.B c1
+and
+.B c2
+.TP
+.BR mutos_as (1)
+assembler; its language is described in
+.BR mutos_as (7)
+.TP
+.BR mutos_ld (1)
+link editor
+.TP
+.BR mutos_ar (1)
+archive and library maintainer
+.TP
+.BR mutos_ranlib (1)
+table of contents for an archive
+.TP
+.BR mutos_make (1)
+maintainer of program groups
+.TP
+.BR mutos_nm (1)
+symbol table of an object file
+.TP
+.BR mutos_size (1)
+segment sizes of an object file
+.TP
+.BR mutos_strip (1)
+removal of symbols and relocation bits
+.TP
+.BR mutos_tsort (1)
+topological sort
+.TP
+.BR mutos_lorder (1)
+order relation of the members of a library
+.TP
+.BR mutos_ed (1)
+text editor
+.TP
+.BR mutos_em (1)
+extended text editor
+.PP
+The object, executable and archive files are those of MUTOS 1700:
+.BR mutos_a.out (5)
+and
+.BR mutos_ar (5)
+describe them.
+A program linked by the toolchain runs on MUTOS 1700; an object or a
+library made by it can be used by the original programs on the A7100,
+and the reverse.
+.SH "THE MUTOS ROOT"
+The original programs name some files by an absolute path of the MUTOS
+file system: the passes
+.I /lib/c0
+and
+.IR /lib/c1 ,
+the startup routine
+.IR /lib/crt0.o ,
+the library
+.I /lib/libc.a
+that
+.B \-lc
+stands for, the header directory
+.IR /usr/include ,
+the temporary directory
+.IR /tmp .
+The cross toolchain looks up every such path under one directory, the
+MUTOS root, which mirrors the MUTOS file system:
+.I /lib/c0
+is the file
+.I lib/c0
+of the root.
+The root is the value of the environment variable
+.B MUTOS_ROOT
+when it is set and not empty, otherwise the directory compiled into the
+commands:
+.I \*(Mr
+for an installed toolchain, the build tree's own
+.I mutos_root
+directory for the commands of the build tree.
+.PP
+Every other name is a name of the host.
+A file named on a command line \(em an input, an output, a directory of
+.B \-I
+or
+.B \-B
+\(em is found as the host finds it, absolute or relative to the current
+directory; so is a relative name a program has compiled in, such as
+.I a.out
+or
+.IR makefile .
+.PP
+The root holds:
+.TP 16
+.I bin/
+the commands under their MUTOS names
+.RB ( cc ,
+.BR as ,
+.BR ld ,
+.BR ar ,
+.BR ranlib ,
+.BR make ,
+.BR nm ,
+.BR size ,
+.BR strip ,
+.BR tsort ,
+.BR lorder ,
+.BR ed ,
+.BR em ),
+as symbolic links to the
+.B mutos_
+commands.
+.BR mutos_make (1)
+puts this directory first in the search path of the commands it runs,
+so that
+.B cc
+or
+.B ar
+in a makefile is the MUTOS program;
+.BR mutos_ranlib (1)
+and
+.BR mutos_lorder (1)
+run
+.B ar
+and
+.B nm
+from it.
+.TP
+.I lib/
+the passes of the compiler
+.RB ( cpp ,
+.BR c0 ,
+.BR c1 ,
+.BR c2 ),
+the startup routine
+.IR crt0.o ,
+the original C library
+.IR libc.a .
+.TP
+.I lib/fixed/
+.IR libc.a ,
+the corrected copy of the C library (see
+.B "THE C LIBRARY"
+below).
+.TP
+.I usr/include/
+the original MUTOS 1700 header files.
+.TP
+.I usr/lib/
+empty; for libraries of one's own, which
+.B \-l
+of
+.BR mutos_ld (1)
+finds there.
+.TP
+.I tmp
+the temporary files of
+.BR mutos_cc (1),
+.BR mutos_as (1),
+.BR mutos_ld (1),
+.BR mutos_ar (1),
+.BR mutos_strip (1),
+.BR mutos_ed (1)
+and
+.BR mutos_em (1);
+in an installed root a symbolic link to the host's
+.IR /tmp .
+.SH "THE MODES"
+The compiler, the assembler and the link editor can work in two modes,
+and can make code for two processors.
+These are three separate choices.
+.SS "The original mode"
+The program does what the original MUTOS 1700 program does, its bugs
+included: what it writes is the original's byte for byte.
+It is chosen by the switch
+.B \-H
+("historic") of
+.BR mutos_cc (1),
+.BR mutos_as (1)
+and
+.BR mutos_ld (1),
+or by
+.B MUTOS_MODE=original
+in the environment.
+.SS "The corrected mode"
+The program corrects the bugs of the original that the page of each
+program lists in its section
+.BR "CORRECTED MODE" :
+those that make wrong output without a message, that make the program
+crash or print garbage, or that make it refuse valid input.
+Everything else it writes is the original's, byte for byte: a source
+that meets none of these bugs is compiled and assembled to the same
+object in both modes.
+A linked program differs where it contains members of the corrected
+C library (below).
+The corrected mode is the default.
+It is chosen by the switch
+.B \-F
+("fixed"), by
+.B MUTOS_MODE=corrected
+in the environment, or by neither switch nor variable.
+In the corrected mode the link editor takes the corrected copy of the
+C library (below).
+What the corrected mode makes runs on MUTOS 1700 as it is; it needs
+neither a changed kernel nor a changed original program.
+.SS "80186/V30 code"
+The switch
+.B \-1
+of
+.BR mutos_cc (1)
+makes the compiler use three instructions of the Intel 80186 and of the
+NEC V20 and V30 that the 8086 does not have: a push of a constant, a
+shift by a constant count, a multiplication by a constant.
+To
+.BR mutos_as (1)
+it adds the 80186 instructions to the language (see
+.BR mutos_as (7))
+and makes it report, in one line on the standard error, how many of them
+an object holds.
+The switch can be given in either mode; there is no environment
+variable for it.
+.PP
+.B "A program that contains 80186/V30 instructions must not be run on an"
+.BR "8086" :
+there the bytes 0x60 to 0x6F are conditional jumps and 0xC0 and 0xC1
+are returns, and the program goes wrong without a message.
+It runs on an 80186, an 80188, a V20 or a V30.
+.SS "Choosing the mode"
+A switch counts over the variable; of
+.B \-F
+and
+.BR \-H ,
+the last one given counts.
+.B MUTOS_MODE
+unset or empty means the default, the corrected mode; any value but
+.B corrected
+and
+.B original
+is an error, and the program ends with exit status 1 after the message
+.IP
+.IB prog ": MUTOS_MODE=" value ": neither corrected nor original"
+.PP
+.BR mutos_cc (1)
+puts the mode its switch chose into the environment of the passes,
+the assembler and the link editor it runs, and gives
+.B \-1
+to the passes that use it.
+A makefile whose commands cannot carry a switch is made in a mode by the
+variable:
+.IP
+.B "MUTOS_MODE=original mutos_make"
+.PP
+Only
+.BR mutos_cc (1)
+with its passes
+.B c0
+and
+.BR c1 ,
+.BR mutos_as (1)
+and
+.BR mutos_ld (1)
+have the two modes.
+The preprocessor
+.BR cpp ,
+the optimizer
+.B c2
+and all the other commands work in the original mode only: they read no
+.BR MUTOS_MODE ,
+and the known bugs of their originals remain; their pages list them.
+.SS "Bug identifiers"
+Every known bug of an original program has an identifier: a prefix for
+the program and a number.
+The prefixes are
+.B CC
+.RB ( cc ),
+.B CPP
+.RB ( cpp ),
+.B C0
+.RB ( c0 ),
+.B C1
+.RB ( c1 ),
+.B C2
+.RB ( c2 ),
+.B AS
+.RB ( as ),
+.B LD
+.RB ( ld ),
+.B L
+(the C library),
+.B AR
+.RB ( ar ),
+.B RL
+.RB ( ranlib ),
+.B MK
+.RB ( make ),
+.B NM
+.RB ( nm ),
+.B SZ
+.RB ( size ),
+.B ST
+.RB ( strip ),
+.B TS
+.RB ( tsort ),
+.B LO
+.RB ( lorder ),
+.B ED
+.RB ( ed )
+and
+.B EM
+.RB ( em ).
+The pages of the commands name each bug by its identifier, in the section
+.B "CORRECTED MODE"
+when the corrected mode corrects it and in the section
+.B BUGS
+otherwise; the rule log (below) names the corrections so.
+The file
+.I docs/MUTOS_ORIGINAL_BUGS.md
+of the toolchain's source distribution describes each bug in full: a
+small input that shows it, its cause in the original program, and how it
+was found.
+.SH "THE C LIBRARY"
+The root holds the C library twice.
+.I lib/libc.a
+is the original MUTOS 1700 library; the link editor takes it in the
+original mode.
+.I lib/fixed/libc.a
+is the corrected copy, which it takes for
+.B \-lc
+in the corrected mode.
+The copy is the original library with nine members replaced: those of
+the arithmetic routines that compiled code calls without naming them
+(long division and remainder, the conversions, the floating-point
+operations).
+Every member keeps its interface, so that the copy can be linked as it
+is by the original
+.B cc
+and
+.B ld
+on the A7100 too.
+.PP
+The copy corrects these bugs of the original library:
+.TP 8
+.B L\-01
+An
+.B int
+converted to a floating value
+.RB ( itod ,
+.BR itof )
+gets a wrong low part: 1001 becomes 1001.0000152...
+.TP
+.B L\-03
+A floating value from 2**15 in magnitude converted to an
+.B int
+.RB ( dtoi ,
+.BR ftoi )
+is compared with the wrong word: -32768.0 raises SIGFPE.
+.TP
+.B L\-04
+Long division
+.RB ( / ,
+.BR /= )
+gives a wrong quotient for divisors from 98304 to 131071, for -2**31,
+and for a negative divisor of one word once the quotient reaches 65536;
+the remainder
+.RB ( % ,
+.BR %= )
+is wrong for -2**31.
+.B 99999L / 100000
+is 2.
+.TP
+.B L\-05
+A floating-point product
+.RB ( dmul ,
+and with it the conversion of a number's text by
+.BR atof )
+takes one partial product from the wrong word: products are not
+correctly rounded.
+.TP
+.B L\-08
+.B "l %= m"
+with a divisor outside -32768 to 32767 leaves a wrong value for the
+expression.
+.TP
+.B L\-10
+Two floating values are compared by subtracting them: large values of
+opposite signs raise SIGFPE, different values below about 1e-22 can
+compare equal.
+.TP
+.B L\-11
+A floating value converted to a
+.B long
+raises SIGFPE from 2**30 in magnitude, not from 2**31:
+.BR "(long)1.5e9" .
+.TP
+.B L\-12
+The ends of the floating-point stack are compared as signed numbers: a
+stack placed across address 0x8000 overflows at the first push or
+underflows at the first pop.
+.TP
+.B L\-14
+An addition or subtraction drops an operand 57 binary orders below the
+other: 2 \- 1.5e-17 is 2.
+.PP
+These bugs of the library remain in both copies:
+.TP 8
+.B L\-02
+.B ltof
+of 0 leaves six bytes of the previous value in its slot; no result
+changes.
+.TP
+.B L\-06
+.B ldexp
+lets the exponent wrap without a message.
+.TP
+.B L\-07
+.B atof
+overflows on valid numbers below about 1e-38 and raises SIGFPE.
+.TP
+.B L\-09
+.B fsubrs
+subtracts the wrong operand; compiled code does not call it.
+.TP
+.B L\-13
+.B chkstk
+wraps for a frame larger than the stack pointer's offset: no stack is
+requested, no SIGSEGV raised.
+.PP
+The compiler and the assembler compute constants with the routines of
+the library: in the corrected mode they follow the corrected copy (see
+.BR mutos_cc (1)
+and
+.BR mutos_as (1)),
+so that a constant folded at compile time has the value the program
+computes at run time.
+.SH "REFUSALS"
+Some bugs of the original programs make them read or write memory
+beyond a buffer, follow a pointer that was never set, or loop for ever;
+what the original does then depends on the state of a MUTOS 1700
+machine that the host does not have.
+At such a point the command stops: it prints a message that ends in
+.IP
+.B "\- the original depends on state the port does not model here; refused"
+.PP
+and ends with exit status 2
+.RB ( mutos_cc (1)
+and its passes,
+.BR mutos_as (1),
+.BR mutos_ld (1))
+or 125 (all others).
+Everything it wrote before is what the original writes.
+Apart from the screen mode of
+.BR mutos_em (1)
+and the encryption of
+.BR mutos_ed (1)
+and
+.BR mutos_em (1),
+which the cross toolchain does not have, a refusal is never the answer to
+an input that the original handles correctly; the pages list the bugs
+whose inputs are refused.
+.SH ENVIRONMENT
+.TP
+.B MUTOS_ROOT
+The MUTOS root; unset or empty, the compiled-in directory.
+Read by every command that names a MUTOS path.
+.TP
+.B MUTOS_MODE
+.B corrected
+or
+.BR original :
+the mode of
+.BR mutos_cc (1)
+and its passes,
+.BR mutos_as (1)
+and
+.BR mutos_ld (1)
+when no switch chooses it.
+.TP
+.B MUTOS_RULELOG
+The name of a file.
+When it is set and not empty,
+.BR mutos_cc (1)
+with its passes
+.B c1
+and
+.BR c2 ,
+.BR mutos_as (1)
+and
+.BR mutos_ld (1)
+append one line to the file at each place where a correction of the
+corrected mode, or a rule of
+.BR \-1 ,
+can change their output:
+.RS
+.IP
+.I tool rule what
+.RI [ key = value " ...]"
+.RE
+.IP
+.I tool
+is
+.BR c1 ,
+.BR c2 ,
+.B as
+or
+.BR ld ;
+.I rule
+is the bug's identifier
+.RB ( C1\-03 ,
+.BR LD\-08 )
+or the name of an 80186/V30 rule
+.RB ( V30\-PUSH ,
+.BR V30\-SHIFT ,
+.BR V30\-IMUL ),
+or
+.B LIBC\-F
+for the choice of the corrected library;
+.I what
+is
+.B applied
+when the rule changed the output and
+.B met
+when the original's path was taken there (in the original mode).
+The keys say where:
+.BI line= n
+(the source line),
+.BI src= name
+(the source file),
+.BI out= first\-end
+(the bytes of the output that came from it).
+.B mutos_cc
+passes the name of each source to its passes in
+.BR MUTOS_RULELOG_SRC .
+.TP
+.B PATH
+The search path of the commands
+.BR mutos_make (1)
+runs, and of the shell commands of
+.BR mutos_ed (1)
+and
+.BR mutos_em (1):
+the root's
+.I bin
+directory is put in front of it.
+.SH FILES
+.TP 24
+.I \*(Mr
+the MUTOS root of an installed toolchain
+.TP
+.I \*(Mr/bin/*
+the commands under their MUTOS names
+.TP
+.I \*(Mr/lib/cpp
+.TQ
+.I \*(Mr/lib/c[012]
+the passes of the compiler
+.TP
+.I \*(Mr/lib/crt0.o
+startup routine
+.TP
+.I \*(Mr/lib/libc.a
+the original C library
+.TP
+.I \*(Mr/lib/fixed/libc.a
+the corrected C library
+.TP
+.I \*(Mr/usr/include
+header files
+.TP
+.I \*(Mr/usr/lib
+further libraries
+.TP
+.I \*(Mr/tmp
+temporary files
+.SH "SEE ALSO"
+.BR mutos_cc (1),
+.BR mutos_as (1),
+.BR mutos_ld (1),
+.BR mutos_ar (1),
+.BR mutos_ranlib (1),
+.BR mutos_make (1),
+.BR mutos_nm (1),
+.BR mutos_size (1),
+.BR mutos_strip (1),
+.BR mutos_tsort (1),
+.BR mutos_lorder (1),
+.BR mutos_ed (1),
+.BR mutos_em (1),
+.BR mutos_a.out (5),
+.BR mutos_ar (5),
+.BR mutos_as (7)
+.SH BUGS
+A MUTOS 1700 process has 64K bytes for its data, its heap and its stack
+together.
+The commands keep the limits of the originals that follow from this \(em
+the number of symbols, of macros, of archive members \(em and report
+them as the originals do, also where the host would have room.

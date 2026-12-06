@@ -1,0 +1,80 @@
+.\" mutos_tsort.1 - the MUTOS 1700 topological sort
+.\" Formatted with the man(7) macros: man ./mutos_tsort.1
+.TH MUTOS_TSORT 1 "2026-12-06" "MUTOS 1700 Cross Toolchain" "MUTOS 1700"
+.SH NAME
+mutos_tsort \- MUTOS 1700 topological sort
+.SH SYNOPSIS
+.B mutos_tsort
+.RI [ file ]
+.SH DESCRIPTION
+.B mutos_tsort
+produces, from the partial order of items given in
+.IR file ,
+a totally ordered list of the items, one to a line, on the standard
+output.
+Without a
+.IR file ,
+it reads the standard input.
+.PP
+The input is a sequence of pairs of non-empty strings, the items,
+separated by blanks, tabs or newlines.
+A pair of different items says that the first comes before the second;
+a pair of the same item twice says only that the item exists.
+.PP
+Its intended use is the output of
+.BR mutos_lorder (1):
+the order of the members of a library.
+.SH MODES
+.B mutos_tsort
+has only the original mode: it does what the original MUTOS 1700
+program does, bugs included, and reads no
+.B MUTOS_MODE
+(see
+.BR mutos_intro (7)).
+.SH "SEE ALSO"
+.BR mutos_ar (1),
+.BR mutos_ld (1),
+.BR mutos_lorder (1),
+.BR mutos_intro (7)
+.SH DIAGNOSTICS
+An odd number of items is reported as
+.B "tsort: odd data"
+(exit status 1).
+A cycle among the pairs is reported as
+.B "tsort: cycle in reverse order"
+and the items of the cycle, one to a line, on the standard error; the
+cycle is broken and the list goes on.
+.BI "tsort: cannot open " file
+ends the command with exit status 1,
+.B "tsort: too many items"
+when the items do not fit into the 64K bytes of memory (about 2000 items
+of eight characters).
+.PP
+Where an input makes the original depend on the state of a MUTOS 1700
+machine, the command refuses it: a message ending in
+.B refused
+and exit status 125 (see
+.BR mutos_intro (7)).
+.SH BUGS
+.TP 8
+.B TS\-01
+An item of 50 characters or more overwrites its neighbour: wrong items.
+Refused for an item of 54 or more characters in the first place of a
+pair, 104 or more in the second.
+.TP
+.B TS\-02
+A byte of 0200 or more is looked up past the end of a table.
+Refused.
+.TP
+.B TS\-03
+The exit status is not set: it is 255 for an empty input, otherwise 0,
+or 255 once the standard output has failed.
+.TP
+.B TS\-04
+When the memory is used up, a list of predecessors is written to
+address 0 without a message.
+Refused.
+.TP
+.B TS\-05
+About 2000 items of eight characters fill the memory:
+.BR "tsort: too many items" .
