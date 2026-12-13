@@ -32,7 +32,8 @@ the dates of each check.
 | The manual pages | **written 2026-12-06** (the owner's choices of that day, section 8.4 of the plan): a page per command in section 1 (`mutos_cc` with its passes), `mutos_a.out(5)`, `mutos_ar(5)`, `mutos_as(7)` (the assembly language), `mutos_intro(7)` (the root, the modes, the C library); the original mode, the corrected mode and `-1` in sections of their own, every switch described, every known bug of the originals by its identifier; the four old pages retired | "The manual pages" |
 | `bc` and `bnc` (AS-20) | **decided and done 2026-12-13** (the owner's choice of that day): the question the manual pages left - `bc` and `bnc` reach their label when the carry is clear and set, the other way round from their names - settled as AS-20: an error in the corrected mode, the original's bytes with `-H` | "`bc` and `bnc`: AS-20" |
 | The last open points | **settled 2026-12-13** (the owner's choices of that day, Claude's recommendations): step F6 decided (decision 19); `cc -o name.c` meant, not a bug; `atof.o` and `ecvt.o` made byte for byte from v7's sources (`tests/mutos_cc/libc_recon/`, in `make test`); not coming: the goldens of Milestone 1, the 8087 passes (no arithmetic processor in the owner's A7100), `em`'s screen mode; as far as the owner knows, no MUTOS source for the V30 exists; C0-09 found by the patch's `make test` (a valid source given by a path of 64 characters or more fails) and added to F6 | "The decisions of 2026-12-13" |
-| Next | step F6 (decision 19, not started): AS-19, C1-10, LD-10, LD-11, CC-01, C0-09, C1-18 corrected in the corrected mode; names of more than 14 characters refused by `cc` (CC-07) and `ar` (AR-01) in both modes | `docs/TOOLCHAIN_PLAN.md`, section 9 |
+| Step F6 (decision 19) | **done 2026-12-13**, a patch per bug: AS-19, C1-10, LD-10, LD-11, CC-01, C0-09 and C1-18 corrected in the corrected mode, each a rule with its triggers; names of more than 14 characters refused by `cc` (CC-07: a source's) and `ar` (AR-01) in both modes. Found on the way: AS-19 also after a floating overflow, C1-18 also through a pointer in memory, LD-11 also for a cut inside a part's first word | "Step F6" |
+| Next | nothing planned; the owner's to decide | `docs/TOOLCHAIN_PLAN.md`, section 9 |
 
 ---
 
@@ -1403,8 +1404,9 @@ The order of [`docs/TOOLCHAIN_PLAN.md`](docs/TOOLCHAIN_PLAN.md), section 3 (deci
    done 2026-12-05** ("`make install`" below; `docs/TOOLCHAIN_PLAN.md`, decision 17).
    **The manual pages written 2026-12-06** ("The manual pages" below;
    `docs/TOOLCHAIN_PLAN.md`, section 8.4); the question they left, `bc` and
-   `bnc`, decided 2026-12-13 ("`bc` and `bnc`: AS-20" below). Nothing further
-   is planned.
+   `bnc`, decided 2026-12-13 ("`bc` and `bnc`: AS-20" below); step F6, the
+   last corrections, done 2026-12-13 ("Step F6" below). Nothing further is
+   planned.
 
 With steps 0 to 9 done, the MUTOS kernel was built with the cross toolchain on
 2026-11-07 - its original makefile unchanged, all 61 objects the real-hardware goldens,
@@ -4374,6 +4376,140 @@ closed by himself. He chose Claude's recommendations throughout;
   `mutos_em(1)` without a warning from `groff -man
   -ww` and `mandoc -Tlint`. No tool changed, so `make check-realbin` was not
   run; the emulator was asked through `cccmp.py files` (CC-07, C0-09).
+
+## Step F6: the last corrections (done 2026-12-13, verified 2026-12-13)
+
+Decision 19 of 2026-12-13 (`docs/TOOLCHAIN_PLAN.md`, section 9.1): seven bugs
+corrected in the corrected mode, each a rule of `docs/RULES.md` with its
+triggers, and two kinds of names refused in both modes - a patch for each,
+in the plan's order.
+
+1. **AS-19** (`src/mutos_as/asrules/as_19.c`, hooked in `aslib.c`'s
+   `as_exit()`, which every way out passes): an intermediate file that is
+   still there at the end is closed and removed. Found on the way: the
+   original leaves it not only after "cannot open output file" but also
+   after the floating overflow that aborts an assembly (`onfpe()`; the
+   tree's `tests/mutos_as/float_open/fltsig.s`) - the entry says so, the
+   rule covers both. `check_corrected.py`: two triggers (the output in a
+   directory that is not there; the standard input without `-o`) with the
+   number of files left in the root's `tmp/` pinned - one in the original
+   mode, none corrected -, every corrected trigger and every corrected
+   assembly of the tree's 369 sources without one, and "cannot open" counted
+   as an error message where an assembly must end with an error.
+2. **C1-10** (`src/mutos_cc/c1rules/c1_10.c`, hooked in `c1lib.c`'s
+   `c1_atof()`): from the second floating constant `atof()` cannot convert
+   (L-07) on, `fpeintr()` answers as for the first - the message, the value
+   1.0 -, where the original's `c1` is killed; its `.s` whole, exit status 1.
+   The rule writes its entry at once (the original mode ends right after
+   it), with `tail=1` from where the original's file ends. `check_corrected.py`
+   has a new part for the corrections that change how a compilation ends:
+   a command line of `mutos_cc` in the five ways, the exit status, the
+   messages and the files left pinned; two triggers - two constants in the
+   data (the original's `.s` empty), and one in each of two functions after
+   512 bytes of code (the original's `.s` cut at 1,024) - and the corrected
+   `.s` the same as the source's with `1.0` written for each constant.
+3. **LD-10** (`src/mutos_ld/ldrules/ld_10.c`, hooked in `ld.c`'s
+   `endload()`): pass 2 pads `-D`'s data until the data so far - `dorigin`
+   less the data's origin (the text's size without `-i` and `-r`) - reaches
+   the number, as pass 1 counted; the comparison unsigned. The hook gets the
+   end of the pad from the rule, the original's end worked out the original's
+   way in the original mode. The output's bytes change, which no rule of `ld`
+   did before: the log entry says so (`bytes=1`), and `check_corrected.py`
+   and `check_accounting.py` compare the bytes across the modes only where
+   no rule says that. Triggers: `-D 40` before data with a symbol ("Multiply
+   defined" in the original mode, linked with `-F`), `-D 4000` after the files
+   (the original's output 10 bytes short of its header), `-D 40 -i` the same
+   in both.
+4. **LD-11** (`src/mutos_ld/ldrules/ld_11.c`, hooked in `ld.c`'s
+   `readhdr()`): once an object's header is read, each part of a size other
+   than 0 - text, data, their relocation (unless the header says there is
+   none), symbols, at the places `load2()` reads them - is compared with the
+   file's length in words; one that starts at or past the end is "Premature
+   EOF", exit status 4, as a part cut short is. Not in `dseek()`, which the
+   fix idea offered: `ld` itself finds the end of an archive and a file
+   without a word by reading past the end there. Found on the way: an object
+   cut inside the first word of a part is one of these (a last odd byte is no
+   word), which the entry now says. Triggers: a header alone, an object
+   without its symbols, an archive member of its header alone asked for by
+   `-u` ("Undefined" in the original mode), and an object cut inside its
+   symbols, "Premature EOF" in both.
+5. **CC-01** (`src/mutos_cc/ccrules/cc_01.c`, hooked in `cc.c`'s `copy()`):
+   a name that would not fit into what is left of `ts[]` or its block gets a
+   new block before the copy, as large as the original's or as the name;
+   the check after the copy stays. `cc`'s first rule: `ccrules/` with its
+   mode, which `cc_mode_init()` finds before the original's `main()` reads
+   the arguments - a source's name is copied while they are read, and a
+   `-F` after it must count -, `check_rules.py` knows `cc` as a tool. Two
+   triggers with stand-ins for the passes, which write the names `as` and
+   `ld` get: `cccmp.py`'s `ts[] full at tsa + 1000` (the original's `ld`
+   gets `!` for `b.o`) and `malloc() blocks, one overrun` (refused in the
+   original mode, all 40 names right with `-F`).
+6. **C0-09** (`src/mutos_cc/c0rules/c0_09.c`, hooked in `c00.c`'s
+   `symbol()`, the loop that copies a line mark's file name): the name stops
+   at `filename + 63`, where its 0 goes; the rest is read and dropped. The
+   first rule of `c0`, with `c0rules/` (`c0rules.h`; the mode was there,
+   `c0lib.c`'s `c0_mode`). Two triggers through `mutos_cc`: a valid source
+   by a path of 77 characters ("Symbol table overflow" in the original
+   mode, an object with `-F`) and a message after a path of 74 (the name
+   with `z` from `symbuf`, cut to 63 characters with `-F`).
+7. **C1-18** (`src/mutos_cc/c1rules/c1_18.c`, hooked in `c12.c`'s
+   `unoptim()`, the `AMPER` case): `&` of op 89 - the indirection through an
+   addition that `unoptim()` made before `hardlongs()` asked for its address
+   - is that addition again, typed as the address. Found with the triggers:
+   the original refuses not only `a[i] *= x` but also `lp[1] *= 3` and
+   `sp->l *= 5` through a pointer that is no register variable (the emulated
+   original the same, `cctrace.py`); the entry says so. Two programs in
+   `check_corrected.py`'s values (external and static arrays; pointers, a
+   member, an array of structures), C's value with `-F`. `x86sim.py` learnt
+   the operands `_a+2(bx)` and `-4.+_a`, which these programs are the first
+   to need.
+8. **CC-07**, refused in both modes (`ccport/cc.c`'s `getsuf()`, the port's
+   own check, no rule): a name that ends in `.c` or `.s` with more than 14
+   characters after its last `/` - a source the original would not take for
+   one - ends `mutos_cc` with exit status 2 ("a source's name of more than 14
+   characters after its last '/' (MUTOS cuts it: CC-07) - ... refused").
+   Other long names - objects, libraries, a program's name - pass as before;
+   a long directory does not count. `cccmp.py cases` has four more refusals
+   (171 the same, 6 refused, of 177 runs: `long name`, `many long names`
+   and two sources of 16 and 17 characters), `ccfuzz.py` 1,000 with seed 1
+   891 the same, 109 refused (the generator draws such names on purpose);
+   every refusal a prefix of what the original wrote, as the comparison
+   requires.
+9. **AR-01**, refused in both modes (`ar.c`'s `longnames()`, before the
+   command runs): a name of more than 14 characters after its last `/` -
+   a file to put in, a member to look for, a position name - ends
+   `mutos_ar` with exit status 125. `arcmp.py cases`: 348 runs, 342 the
+   same, 6 refused (fewer runs than the 366 before: a case stops at its
+   refusal) - four more refusals, `long names added twice`, `d a long
+   name`, `ra with a long position name` and `names past 14 characters`,
+   split from `names`, which with `everything` keeps to 14 characters now
+   to test what it was for. `arfuzz.py` drew such names so often that they
+   ended half its cases; it draws them seldom now: 300 with seed 1, 288 the
+   same, 12 refused; damaged (`--mutate 0.12`), 289 the same, 10 refused, 1
+   limits.
+
+- **Verified** (2026-12-13), the nine patches `f6_01_as19` .. `f6_09_ar01`
+  against `e88a41f`, each on a fresh clone with the ones before it: `make`
+  without a warning, `make test` exit 0 and `make check-docs` clean after
+  each; `check_corrected.py` at the end with 51 triggers of 28 corrections
+  of `c1` (two of C1-18), 6 of `cc`, `c0` and `c1` (CC-01, C0-09, C1-10),
+  20 of 5 of `ld` (seven of LD-10 and LD-11), 80 of 17 of `as` (two of
+  AS-19), the tree's 369 assembler sources without an intermediate file
+  left; `check_rules.py` 59 rules; `check_accounting.py` with the cases of
+  LD-10 and LD-11; every changed page without a warning from `groff -man
+  -ww` and `mandoc -Tlint`. Of `make check-realbin`, the parts of the
+  tools changed, on the final tree: `check_corrected.py --realbin` (C1-18's
+  programs linked and run under the emulator with and without `c2`; the
+  emulated original `ld` and `as` on every trigger), `astables`, `ascmp.py
+  goldens` and `cases` as pinned, `asfuzz.py`'s three runs; `ldtables`,
+  `ldcmp.py goldens` and `cases`, `ldfuzz.py`'s four runs (in the corrected
+  mode LD-10's bytes and LD-11's missing output now "corrected"),
+  `check_rflag.py`; `c0tables`, `c0cmp.py goldens`, `c0fuzz.py`'s two runs;
+  `cctrace.py goldens`, `cctables`, `cccmp.py cases`, `run`, `programs`,
+  `goldens`, `ccfuzz.py`; `artables`, `arcmp.py cases`, `arfuzz.py`'s two
+  runs; `c1tables`, `check_real.py goldens` and `coverage`, `c1trees.py`
+  at depths 2 to 4, `c1fuzz.py` - the original mode as before, which the
+  rest of `check-realbin` checks.
 
 ---
 

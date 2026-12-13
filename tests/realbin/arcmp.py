@@ -515,11 +515,13 @@ def cases():
                     'dst.txt', 'a.txt'], ['tv', A]])
     case('times u', [['r', A, 'zero.txt', 'one.txt', 'late.txt', 'neg.txt', 'y2k.txt'],
                      ['ru', A, 'zero.txt', 'one.txt', 'late.txt', 'neg.txt', 'y2k.txt']])
-    case('names', [['rv', A, 'exactly14chars', 'fifteen_chars_15',
-                    'a_name_longer_than_fourteen.c', 'sub/e.txt', './a.txt'],
-                   ['tv', A], ['t', A, 'exactly14chars'], ['t', A, 'fifteen_chars_15'],
-                   ['t', A, 'a_name_longer_than_fourteen.c'], ['t', A, 'e.txt'],
+    case('names', [['rv', A, 'exactly14chars', 'sub/e.txt', './a.txt'],
+                   ['tv', A], ['t', A, 'exactly14chars'], ['t', A, 'e.txt'],
                    ['t', A, 'sub/e.txt'], ['t', A, 'a.txt/']])
+    # past DIRSIZ: refused since step F6 (AR-01)
+    case('names past 14 characters', [['rv', A, 'fifteen_chars_15',
+                                       'a_name_longer_than_fourteen.c'],
+                                      ['t', A, 'fifteen_chars_15']])
     case('long names added twice', [['r', A, 'a_name_longer_than_fourteen.c'],
                                     ['r', A, 'a_name_longer_than_fourteen.c'], ['tv', A],
                                     ['x', A, 'a_name_longer_than_fourteen.c'],
@@ -695,7 +697,8 @@ def cases():
     case('archive named like a member', [['rv', 'a.txt', 'b.txt']])
     case('archive as a member', [['r', A, 'a.txt'], ['rv', A, A], ['tv', A], ['qv', A, A]])
     case('everything', [['rv', A] + sorted(k for k in b if not k.endswith('/')
-                                           and k not in ('neg.txt',)),
+                                           and k not in ('neg.txt',)
+                                           and len(os.path.basename(k)) <= 14),
                         ['tv', A], ['xv', A], ['dv', A, 'a.txt', 'big.bin'], ['tv', A]])
     case('many members', [['rv', A] + ['m%03d' % i for i in range(120)], ['tv', A],
                           ['dv', A] + ['m%03d' % i for i in range(0, 120, 3)], ['t', A]],

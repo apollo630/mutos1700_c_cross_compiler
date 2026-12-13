@@ -338,6 +338,7 @@ uint16_t	c_strcpy(uint16_t s1, uint16_t s2);
 uint16_t	c_strncpy(uint16_t s1, uint16_t s2, uint16_t n);
 uint16_t	c_strlen(uint16_t s);
 int16_t		c_unlink(uint16_t name);
+int		as_file_exists(uint16_t name);	/* EXTENSION: AS-19 */
 void		as_signals(void);
 uint16_t	as_hoststr(const char *s);
 void		as_hoststr_free(void);

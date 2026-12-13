@@ -117,6 +117,7 @@ static void	longt(void);
 static void	pmode(void);
 static void	select_(const int *);
 static void	wrerr(void);
+static void	longnames(void);
 
 /* the MUTOS path of a temporary file, in the three calls ar makes of it */
 static int
@@ -230,6 +231,7 @@ main(int argc, char **argv)
 	arnam = argv[2];
 	namv = argv + 3;
 	namc = argc - 3;
+	longnames();
 	if (comfun == 0) {
 		if (flg['u' - 'a'] == 0) {
 			fprintf(stderr, "ar: one of [%s] must be specified\n", man);
@@ -240,6 +242,41 @@ main(int argc, char **argv)
 	(*comfun)();
 	done(notfound());
 	return 0;
+}
+
+/*
+ * A name of more than 14 characters after its last '/' (trailing slashes
+ * left out) - a file to put in, a member to look for, the position name
+ * of a, b or i - is refused (AR-01): the member a file is stored under is
+ * that name cut to 14 characters (DIRSIZ), but match() and bamatch()
+ * compare the whole name, so that it never matches - put in twice, never
+ * found -, and MUTOS cuts such a name where the host does not, so that it
+ * names another file there than here (as mutos_make refuses one, MK-12).
+ * Not the original's: a check of the port's, before the command runs.
+ */
+static size_t
+lastlen(const char *s)
+{
+	size_t n = strlen(s), k;
+
+	while (n > 0 && s[n - 1] == '/')
+		n--;
+	for (k = n; k > 0 && s[k - 1] != '/'; k--)
+		;
+	return n - k;
+}
+
+static void
+longnames(void)
+{
+	int i;
+
+	for (i = 0; i < namc; i++)
+		if (lastlen(namv[i]) > 14)
+			break;
+	if (i < namc || (ponam != NULL && lastlen(ponam) > 14))
+		artrap("a file name of more than 14 characters after its last '/' "
+		    "(MUTOS cuts it: AR-01)");
 }
 
 /* setcom (026a) */

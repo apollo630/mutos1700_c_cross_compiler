@@ -17,6 +17,7 @@
  * the store), the port does it in the binary's order.
  */
 #include "cc.h"
+#include "../ccrules/ccrules.h"
 
 #include <stddef.h>
 
@@ -515,7 +516,12 @@ error(uint16_t s, uint16_t x)
 /*
  * 0d54 getsuf - same: the character after a '.' that is the last but one
  * of a name of 3 to 14 characters after its last '/'; else 0. Chars are
- * signed (a suffix 0200..0377 is negative).
+ * signed (a suffix 0200..0377 is negative). EXTENSION: a name that would
+ * be a source - ".c" or ".s" - but has more than 14 characters after its
+ * last '/' is refused, in both modes (CC-07, decision 19): the original
+ * does not look at its suffix - "cc -c a_rather_long_name.c" does nothing,
+ * with exit status 0 -, and MUTOS cuts such a name to 14 characters where
+ * the host does not (as mutos_make refuses one, MK-12).
  */
 static int16_t
 getsuf(uint16_t as)
@@ -529,6 +535,10 @@ getsuf(uint16_t as)
 		else
 			c = (int16_t)(uint16_t)((uint16_t)c + 1);
 	}
+	if (c > 14 && rb((uint16_t)(s - 3)) == '.' &&
+	    (rb((uint16_t)(s - 2)) == 'c' || rb((uint16_t)(s - 2)) == 's'))
+		cctrap("a source's name of more than 14 characters after its last '/' "
+		    "(MUTOS cuts it: CC-07)");
 	s = (uint16_t)(s - 3);
 	if (c <= 14 && c > 2 && rb(s++) == '.')
 		return rb(s);
@@ -597,9 +607,14 @@ callsys(uint16_t f, uint16_t v)
 static uint16_t
 copy(uint16_t as)
 {
-	uint16_t otsp = rw(tsp), s = as, a;
+	uint16_t otsp, s = as, a;
 	int16_t c;
 
+	if (rule_cc_01(as)) {	/* EXTENSION: CC-01, docs/RULES.md - room first */
+		error(S_NOSPACE, 0);
+		dexit();
+	}
+	otsp = rw(tsp);
 	do {
 		a = rw(tsp);
 		ww(tsp, (uint16_t)(a + 1));

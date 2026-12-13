@@ -57,7 +57,7 @@ Last updated: 2026-12-13.
 | C1-07 | `c1` | folding a long constant `>>` (any count) or `<<` (count 0) jumps into an instruction | emulator | refused; corrected in the corrected mode (`-F`) |
 | C1-08 | `c1` | `longrel()` stores a label in the saved `xzero`; `xlongrel()` then reads past `lrtab[]` | code reading, fuzzing | refused; corrected in the corrected mode (`-F`) |
 | C1-09 | `c1` | register "after" AX: `regname[-1]` prints 118 bytes of `_ctype_` as a register name | golden, emulator | refused; corrected in the corrected mode (`-F`) |
-| C1-10 | `c1` | the SIGFPE handler is not re-armed: a second floating overflow kills `c1` | emulator | reproduced; to be corrected in the corrected mode (step F6) |
+| C1-10 | `c1` | the SIGFPE handler is not re-armed: a second floating overflow kills `c1` | emulator | reproduced; corrected in the corrected mode (`-F`) |
 | C1-11 | `c1` | bit-field `*=`, `/=`, `%=`, `<<=`, `>>=` rejected | emulator | reproduced; corrected in the corrected mode (`-F`) |
 | C1-12 | `c1` | a relation of two constants, one a long constant cast to int (or a product or AND with 0): "C error: const", the relation replaced by its left constant | emulator, fuzzing | reproduced; corrected in the corrected mode (`-F`) |
 | C1-13 | `c1` | a relation of two long constants: `cmp` of two immediates, which `as` rejects | emulator, fuzzing | reproduced; corrected in the corrected mode (`-F`) |
@@ -65,7 +65,7 @@ Last updated: 2026-12-13.
 | C1-15 | `c1` | a signed comparison with 0 of a shift by a count other than 1 branches on the overflow flag, which the 8086 leaves undefined | code reading, fuzzing | reproduced; corrected in the corrected mode (`-F`) |
 | C1-16 | `c1` | a relation folded to 0 or 1 by `< 0` or `>= 0` is `c1`'s one node of that constant: a later fold in the statement writes into it, and every 0 or 1 of the node is wrong for the rest of the file - a relation's value, a shift by 2 | emulator | reproduced; corrected in the corrected mode (`-F`) |
 | C1-17 | `c1` | `*p <<= e` and `*p >>= e` (`e` computed), and a long `*lp <<= 1` or `>>= 1` as a value: the rows read the count, or the long back, through a register they never set | emulator, fuzzing | reproduced; corrected in the corrected mode (`-F`) |
-| C1-18 | `c1` | a long `*=`, `/=`, `%=` on an element of an external array with a computed index (`a[i] *= x`): "No code table for op: &", a call without its first argument | emulator, fuzzing | reproduced; to be corrected in the corrected mode (step F6) |
+| C1-18 | `c1` | a long `*=`, `/=`, `%=` on an element or member reached by an addition (`a[i] *= x` of an external array, `lp[1] *= x`, `sp->l *= x`): "No code table for op: &", a call without its first argument | emulator, fuzzing | reproduced; corrected in the corrected mode (`-F`) |
 | C1-19 | `c1` | a call's floating value pushed: `rcexpr()` returns the arguments' byte count as its register - `c ? f(x) : e` as an argument compiles `e` with SI, a register variable's, or with register 8 | emulator, fuzzing | reproduced (register 8: refused); corrected in the corrected mode (`-F`) |
 | C1-20 | `c1` | `0 <= (a > b)`, `0 > r`, `0 < r`, `0 >= r`: a relation compared with 0 from the left is folded by the operator before the operands were swapped | emulator, fuzzing | reproduced; corrected in the corrected mode (`-F`) |
 | C1-21 | `c1` | a bit-field's `+=`, `-=`, `++`, `--` work on the whole word: where the field wraps, the carry or borrow goes on into the bits above it (`s.b = 31; s.b += 1` adds 1 to the next field) | emulator | reproduced; corrected in the corrected mode (`-F`) |
@@ -104,7 +104,7 @@ Last updated: 2026-12-13.
 | AS-16 | `as` | an empty character constant (`''`) has the value of a byte of the stack that an earlier call left | code reading | refused; corrected in the corrected mode (`-F`) |
 | AS-17 | `as` | after an "Illegal relocatable expression" in pass 2 the bytes written for the statement carry the type of an earlier expression (`6752`, a stale return address, before the first) into the object the original still writes | code reading | reproduced; corrected in the corrected mode (`-F`) |
 | AS-18 | `as` | a byte constant `*n` out of range is written without a message: its low byte - sign-extended into a word operand (`add bx,*200.` is `add bx,-56`), cut for a byte operand (`mov al,*300.` is `mov al,44`) and for `int` | emulator | reproduced; `-1`'s `push` and `imul` check it (an extension); corrected in the corrected mode (`-F`) |
-| AS-19 | `as` | after "cannot open output file" the temporary file `/tmp/ASXXXXXX` is left behind (also for a source read from the standard input without `-o`) | emulator | reproduced; to be corrected in the corrected mode (step F6) |
+| AS-19 | `as` | after "cannot open output file" (also for a source read from the standard input without `-o`) and after the floating overflow that aborts an assembly the temporary file `/tmp/ASXXXXXX` is left behind | emulator | reproduced; corrected in the corrected mode (`-F`) |
 | AS-20 | `as` | `bc` and `bnc` branch on the opposite carry: `bc lab` reaches `lab` when the carry is clear (as `bhis`), `bnc lab` when it is set (as `blo`) | emulator, code reading | reproduced; an error in the corrected mode (`-F`) |
 | C0-01 | `c0` | folding `-32768 / -1`, `-32768 / 1` (or `%`) faults (8086 divide error) | emulator | refused |
 | C0-02 | `c0` | reads past the end of the file for ever: a name, a comment or a `#` line that runs into it | emulator, fuzzing | refused |
@@ -114,7 +114,7 @@ Last updated: 2026-12-13.
 | C0-06 | `c0` | `goto <expression>` stores the tree through the `cp` of before `tree()` | emulator, fuzzing | reproduced; refused where it hits live data |
 | C0-07 | `c0` | an input byte 0200..0377 outside strings indexes `ctab[]` past its end | emulator | reproduced; refused for 0210..0247 |
 | C0-08 | `c0` | a number longer than 64 characters runs over `numbuf` | emulator | reproduced up to 94 characters, refused beyond |
-| C0-09 | `c0` | a `# line` file name longer than 63 characters runs over `filename` into `symbuf`, `hshused` and `hshtab`: the messages name the file wrongly, and a source given to `cc` by a path of 64 characters or more can fail with "Symbol table overflow" | emulator | reproduced; to be corrected in the corrected mode (step F6) |
+| C0-09 | `c0` | a `# line` file name longer than 63 characters runs over `filename` into `symbuf`, `hshused` and `hshtab`: the messages name the file wrongly, and a source given to `cc` by a path of 64 characters or more can fail with "Symbol table overflow" | emulator | reproduced; corrected in the corrected mode (`-F`) |
 | C0-10 | `c0` | `conexp()` after a syntax error returns the word at data 8 (the code segment) | emulator | reproduced (the emulator's segment) |
 | C0-11 | `c0` | "undefined; func." before the first function prints bytes from data 000d | emulator | reproduced |
 | C0-12 | `c0` | an enum's size is a stale register: whether a redefined enum tag is reported depends on the storage class | emulator | reproduced |
@@ -141,15 +141,15 @@ Last updated: 2026-12-13.
 | LD-07 | `ld` | an object of 32K or more of text or data: its symbol table is looked for 64K too early | emulator, code reading | refused |
 | LD-08 | `ld` | a text of 65,530 bytes or more: the six bytes of "jmp $" wrap the text size | emulator | reproduced; corrected in the corrected mode (`-F`) |
 | LD-09 | `ld` | `-i` or `-n` and a text of 65,468 bytes or more: the rounding to 64 bytes wraps the text size | emulator | reproduced; corrected in the corrected mode (`-F`) |
-| LD-10 | `ld` | `-D` without `-i` pads the data by the text's size too little: a data symbol after it is "Multiply defined", without one the output is short | emulator | reproduced; to be corrected in the corrected mode (step F6) |
-| LD-11 | `ld` | an object that ends where one of its parts begins is read as if that part were empty: no message, the output short | emulator | reproduced; to be corrected in the corrected mode (step F6) |
-| CC-01 | `cc` | a source's name of 50 characters or more runs past `ts[]` into `av[]`, or past its `malloc()` block into the next block's header | emulator | reproduced; refused where a pointer leads past the break; to be corrected in the corrected mode (step F6) |
+| LD-10 | `ld` | `-D` without `-i` pads the data by the text's size too little: a data symbol after it is "Multiply defined", without one the output is short | emulator | reproduced; corrected in the corrected mode (`-F`) |
+| LD-11 | `ld` | an object that ends where one of its parts begins is read as if that part were empty: no message, the output short | emulator | reproduced; corrected in the corrected mode (`-F`) |
+| CC-01 | `cc` | a source's name of 50 characters or more runs past `ts[]` into `av[]`, or past its `malloc()` block into the next block's header | emulator | reproduced; refused where a pointer leads past the break; corrected in the corrected mode (`-F`) |
 | CC-02 | `cc` | `-P` and `-E` fill `ptemp[]` without a check: the 101st overwrites `main()`'s `pv`, `cpp` gets words of the frame as arguments | emulator | reproduced; refused from about 150 `-P` (libc.a's buffers) |
 | CC-03 | `cc` | a `-K` of 9 characters or more runs over the passes' paths (`Can't find `) | emulator | reproduced |
 | CC-04 | `cc` | a `-B` prefix of more than 17 characters runs into the next pass's path | emulator | reproduced |
 | CC-05 | `cc` | `-o` before an option, and no object after it: `ld` gets the string at address ffff as the output name | emulator | reproduced |
 | CC-06 | `cc` | with `-P`, `tmp1` .. `tmp3` are copies of a null pointer (crt0's code) | code reading, emulator | reproduced |
-| CC-07 | `cc` | a source's name whose last component has more than 14 characters is not a source: it goes to `ld` as an object (`Bad format`), and with `-c` nothing is done, exit status 0 | emulator, code reading | reproduced; to be refused in both modes (step F6) |
+| CC-07 | `cc` | a source's name whose last component has more than 14 characters is not a source: it goes to `ld` as an object (`Bad format`), and with `-c` nothing is done, exit status 0 | emulator, code reading | refused (in both modes) |
 | C2-01 | `c2` | `dest()` clears the register of a matching constant, not the constant, and an empty entry stays empty: a destination equal to a constant or empty loops for ever | emulator, fuzzing | refused |
 | C2-02 | `c2` | "mov/push converted to push" is never counted (the conversions count as redundant moves) | emulator | reproduced |
 | C2-03 | `c2` | operands and the first token copied without a check into `regs[12]`/`regs[13]` (32 bytes), `tmpop[32]`, `rt1[50]`/`rt2[50]`: from 32 characters the destination is lost, further on the opcode hash table and the nodes are overwritten | emulator, fuzzing | reproduced; refused where the opcode lookup follows text past the break |
@@ -157,7 +157,7 @@ Last updated: 2026-12-13.
 | C2-05 | `c2` | `lea` into memory clears `regs[-1]`: the low byte of the "redundant jumps" counter | emulator | reproduced |
 | C2-06 | `c2` | a branch to a label followed by a jump to an undefined label: `iterate()` increments the "node" at address 0 - `optab[0]`'s opcode: `br` becomes `beq` for the rest of the run | emulator | reproduced |
 | C2-07 | `c2` | an empty line (after a label alone on its line) equals the list's head: `xjump()` jumps to a label put before the head, never written, or leaves the list in a circle | emulator | reproduced; refused where the deletion after a branch never ends |
-| AR-01 | `ar` | a name longer than 14 characters never matches a member: `ar r` adds the file again each time, `ar d` says "not found" | emulator | reproduced; to be refused in both modes (step F6) |
+| AR-01 | `ar` | a name longer than 14 characters never matches a member: `ar r` adds the file again each time, `ar d` says "not found" | emulator | refused (in both modes) |
 | AR-02 | `ar` | a member cut short: "phase error on x" but the file is written whole, its tail the old bytes of the copy buffer, and the exit status is 0 | emulator | reproduced |
 | AR-03 | `ar` | owner and group are signed chars: `ar tv` shows an owner of 200 as `-56` | emulator | reproduced |
 | AR-04 | `ar` | a key given 256 times counts as not given (`flg[]` is a signed char) | emulator | reproduced |
@@ -693,9 +693,16 @@ Last updated: 2026-12-13.
 - **Evidence.** Emulator (`mutosemu.py` delivers signals as v7's kernel
   does).
 - **This project.** Reproduced (`mutos_c1` truncates its `.s` the same way
-  and exits with 128 + SIGFPE). Step F6 (decided 2026-12-13,
-  `docs/TOOLCHAIN_PLAN.md`, section 9) corrects it in the corrected mode.
+  and exits with 128 + SIGFPE). **Corrected** in the corrected mode since
+  step F6 (2026-12-13, decision 19; the rule C1-10, `docs/RULES.md`): every
+  overflow is the message and the constant 1.0, as the first one is; `c1`
+  writes its `.s` whole and ends with exit status 1.
 - **Fix idea.** `signal(SIGFPE, fpeintr)` in `fpeintr()`.
+- **Hook** (2026-12-13, [docs/RULES.md](RULES.md)): `rule_c1_10()` in
+  `c1_atof()`, at an overflow after the first. `tests/rules/check_corrected.py`
+  compiles two triggers in every mode: the messages, the `.s` cut (512
+  bytes a buffer) in the original mode, whole with `-F` and the same as with
+  1.0 written for each constant.
 
 ### C1-11 Bit-field `*=`, `/=`, `%=`, `<<=`, `>>=`
 
@@ -1035,23 +1042,34 @@ Last updated: 2026-12-13.
 - **Symptom.** `long a[4]; int i; ... a[i] *= i;` (also `/=`, `%=`, any
   computed index, in any function): "No code table for op: &" (exit
   status 1), and the code for the statement calls `almul` with its first
-  argument missing. `*lp *= 3`, `a[1] *= 3` and `lp[i] *= 3` compile.
+  argument missing. So do an element at a constant index and a long
+  member through a pointer that is no register variable - `long *lp;
+  lp[1] *= 3;`, `struct s { int x; long l; } *sp; sp->l *= 5;` (found
+  2026-12-13 with the correction's triggers; the emulated original the
+  same, `cctrace.py`). `*lp *= 3`, `a[1] *= 3` and `lp[i] *= 3` compile.
 - **Mechanism.** A long `*=`, `/=`, `%=` is a call of `almul`, `aldiv`,
   `alrem` with the left operand's address: `hardlongs()` (text 5a68)
   wraps the operand in `&` and optimizes it again, which turns `&*p` into
   `p`. But `unoptim()` has made the element of an external array with a
   computed index, `*(i * 4 + &a)`, into op 89 (`STARC`, the addition node
-  itself typed as the element: `#(R)` with the name as displacement), and
-  `&` of op 89 is neither folded nor in any code table.
+  itself typed as the element: `#(R)` with the name as displacement) - and
+  so an addition of a constant to a pointer that is no register variable,
+  `*(lp + 4)`, `*(sp + 2)` -, and `&` of op 89 is neither folded nor in any
+  code table.
 - **Evidence.** Emulator (the original `c1` gives the message and the
   `.s` of `mutos_c1`). Found 2026-12-01 in `c1fuzz.py`'s programs (with
   `regname[-1]` before it in the same program, C1-09).
-- **This project.** Reproduced. Not corrected yet: valid C that `c1`
-  refuses - step F4's group B, found after it was chosen -, which step F6
-  (decided 2026-12-13, `docs/TOOLCHAIN_PLAN.md`, section 9) corrects in the
-  corrected mode.
+- **This project.** Reproduced. **Corrected** in the corrected mode since
+  step F6 (2026-12-13, decision 19; the rule C1-18, `docs/RULES.md`) - valid
+  C that `c1` refuses, step F4's group B, found after it was chosen: `&` of
+  op 89 is the addition it was made of, typed as the address, which the
+  code tables compute and push (`add di,#_a`, `push di`) before the call.
 - **Fix idea.** `&` of op 89 is the addition with a pointer type: fold it
   where `&*p` is folded, or compute the address with `lea`.
+- **Hook** (2026-12-13, [docs/RULES.md](RULES.md)): `rule_c1_18()` in
+  `unoptim()`'s `AMPER` case. `tests/rules/check_corrected.py` runs two
+  programs, refused in the original mode, C's values with `-F` (with
+  `--realbin` linked and run under the emulator, with and without `c2`).
 
 ### C1-19 A call's floating value pushed: its register is the arguments' byte count
 
@@ -2232,24 +2250,35 @@ integers of every length). L-08 to L-14 were found with it.
   `int` - and report it as an error (for `*n`; `#n` is C's conversion to a
   char in the compiler's output).
 
-### AS-19 The temporary file is left when the output cannot be opened
+### AS-19 The temporary file is left when the assembly is abandoned
 
 - **Symptom.** `as -o nodir/x.o x.s` (a directory that is not there) says
   "cannot open output file nodir/x.o" and ends with status 4; the
   intermediate file of pass 1, `/tmp/ASXXXXXX`, stays in `/tmp`. So it
   does for a source read from the standard input without `-o`: the
-  output's name is then made from no name, and is empty.
+  output's name is then made from no name, and is empty. And so it does
+  after a floating constant that `atof()` cannot convert (L-07, AS-03:
+  `.float 1e300`, "floating point over/under flow- assembly aborted",
+  status 4; found 2026-12-13, emulator: `ascmp.py`'s `tmp`).
 - **Why.** `pass2()` (text 2f88) opens the output four times; when one of
   the first two fails it prints the message and calls `exit(4)` - unlike
   `onintr()` and `fatal()`, which close and remove the intermediate file
-  first.
+  first. `onfpe()` (text 2056) calls `exit(4)` after its message the same
+  way.
 - **Evidence.** Emulator (2026-12-06, writing the manual pages: a run left
   `tmp/AS010995` in the emulator's root); the port does the same.
 - **This project.** Reproduced: `mutos_as` leaves the file in the MUTOS
-  root's `tmp` (in an installed root, `/tmp`). Not corrected yet - it
-  changes no output; `man/mutos_as.1` lists it. Step F6 (decided 2026-12-13,
-  `docs/TOOLCHAIN_PLAN.md`, section 9) corrects it in the corrected mode.
+  root's `tmp` (in an installed root, `/tmp`). **Corrected** in the
+  corrected mode since step F6 (2026-12-13, decision 19; the rule AS-19,
+  `docs/RULES.md`): on every way out an intermediate file that is still
+  there is closed and removed. The assembler's object, messages and exit
+  status do not change.
 - **Fix idea.** Close and remove the intermediate file before `exit(4)`.
+- **Hook** (2026-12-13, [docs/RULES.md](RULES.md)): `rule_as_19()` in
+  `as_exit()` (`libc.a`'s `exit()`), which every way out passes.
+  `tests/rules/check_corrected.py` assembles two triggers in every mode,
+  pinning the files left in the root's `tmp/` (the overflow is the tree's
+  `fltsig.s`), and checks that no corrected assembly leaves the file.
 
 ### AS-20 `bc` and `bnc` branch on the opposite carry
 
@@ -2476,10 +2505,17 @@ integers of every length). L-08 to L-14 were found with it.
   `tests/install/check_install.py` compiled `01_floatbas.c` by its whole
   path, which in a checkout under `/home/<user>/` has more than 63
   characters (since 2026-12-13 it compiles it by its short name).
-- **This project.** Reproduced. Step F6 (decided 2026-12-13,
-  `docs/TOOLCHAIN_PLAN.md`, section 9) corrects it in the corrected mode -
-  the first rule of `c0`.
+- **This project.** Reproduced. **Corrected** in the corrected mode since
+  step F6 (2026-12-13, decision 19; the rule C0-09, `docs/RULES.md`) - the
+  first rule of `c0`: the name stops at its 63rd character, where its 0
+  goes, the rest of it read and dropped; messages name the source by those
+  63 characters.
 - **Fix idea.** Stop at `filename + 63`.
+- **Hook** (2026-12-13, [docs/RULES.md](RULES.md)): `rule_c0_09()` in the
+  loop that copies the name (`c0rules/`, new with it).
+  `tests/rules/check_corrected.py` compiles two triggers in every mode: a
+  valid source by a path of 77 characters ("Symbol table overflow" in the
+  original mode) and a message after a path of 74.
 
 ### C0-10 `conexp()` after a syntax error reads the null tree
 
@@ -2941,12 +2977,19 @@ like `-i`.
   when step F2's test of how a link must end (an executable as long as its
   header says, `tests/rules/check_corrected.py`) was tried on `ldfuzz.py`'s
   links (`ld z.a -D 4000`).
-- **This project.** Reproduced. Step F6 (decided 2026-12-13,
-  `docs/TOOLCHAIN_PLAN.md`, section 9) corrects it in the corrected mode, as
-  step F2 did LD-06, LD-08 and LD-09 - a link that ends wrongly without a
-  message.
+- **This project.** Reproduced. **Corrected** in the corrected mode since
+  step F6 (2026-12-13, decision 19; the rule LD-10, `docs/RULES.md`): pass
+  2 pads until the data so far - `dorigin` less the data's origin, as
+  `middle()` set it - reaches the number, compared unsigned; the data after
+  `-D` and its symbols are where pass 1 put them, and the output is as long
+  as its header says.
 - **Fix idea.** Pad while `dorigin` is below the data's origin plus the
   number (`iflag ? 0 : tsize`, as `middle()` set it).
+- **Hook** (2026-12-13, [docs/RULES.md](RULES.md)): `rule_ld_10()`, which
+  gives `endload()` the end of the pad (in the original mode worked out the
+  original's way). `tests/rules/check_corrected.py` links three triggers,
+  `tests/rules/check_accounting.py` one; the rule log's `bytes=1` says that
+  the output's bytes change.
 
 ### LD-11 An object that ends where one of its parts begins
 
@@ -2956,7 +2999,9 @@ like `-i`.
   its file name to the symbols - its 6 bytes of text and data, which the
   header counts, are missing from the output, and so is its symbol `_h`.
   Cut anywhere inside a part, the object gives `Premature EOF` (exit
-  status 4; `ldcmp.py cases`: `short object`, `short symbols`).
+  status 4; `ldcmp.py cases`: `short object`, `short symbols`) - but for a
+  cut inside the part's first word: `dseek()` counts in words, and a last
+  odd byte is not one.
 - **Mechanism.** `dseek()` (text 188a) reads the block of the position
   asked for; when the file ends at or before that position the read gives
   no word for it, and `dseek()` sets the stream's size to 0 (`if
@@ -2966,12 +3011,22 @@ like `-i`.
 - **Evidence.** Emulator (`ldcmp.py cases`: `an object of its header
   only`); found 2026-11-09 by the same test as LD-10, on a damaged
   object of `ldfuzz.py --mutate 0.5` (seed 3).
-- **This project.** Reproduced. Step F6 (decided 2026-12-13,
-  `docs/TOOLCHAIN_PLAN.md`, section 9) corrects it in the corrected mode,
-  with LD-10.
+- **This project.** Reproduced. **Corrected** in the corrected mode since
+  step F6 (2026-12-13, decision 19; the rule LD-11, `docs/RULES.md`):
+  `readhdr()` compares where each part of a size other than 0 starts - at
+  the places `load2()` reads them, the relocation only where the header
+  does not say there is none - with the file's length in words; one that
+  starts at or past the end is "Premature EOF", as a part cut short is
+  (error level 2, exit status 4, no output left). So is an archive member
+  of that kind at the archive's end, needed or not, as a member cut inside
+  its symbols already was.
 - **Fix idea.** Compare the sizes in the header with the file's length
   (`fstat()`) in `readhdr()`, or let `dseek()` report a part it cannot
-  reach.
+  reach. (`dseek()` may not report it itself: `ld` finds the end of an
+  archive, and a file without a word, that way.)
+- **Hook** (2026-12-13, [docs/RULES.md](RULES.md)): `rule_ld_11()` in
+  `readhdr()`, once the header is read. `tests/rules/check_corrected.py`
+  links four triggers, `tests/rules/check_accounting.py` one.
 
 ## `cc`
 
@@ -3018,11 +3073,20 @@ does the same in both modes.
   blocks, one overrun (refused)`).
 - **This project.** Reproduced in `ts[]`, `av[]` and the blocks; refused
   where a pointer leads past the break (memory the original has not
-  allocated: what MUTOS has there is not known). Step F6 (decided
-  2026-12-13, `docs/TOOLCHAIN_PLAN.md`, section 9) corrects it in the
-  corrected mode: on a host, long paths are common.
+  allocated: what MUTOS has there is not known). **Corrected** in the
+  corrected mode since step F6 (2026-12-13, decision 19; the rule CC-01,
+  `docs/RULES.md`) - on a host, long paths are common: a name that would
+  not fit into what is left of its buffer, its 0 included, gets a new block
+  before the copy (1050 bytes as the original's, or the name's length if it
+  is longer); the check after the copy stays the original's, so that `cc`
+  takes its blocks as the original does wherever no name runs past one.
 - **Fix idea.** Check before the copy (`if (tsp + strlen(as) + 1 > tsa +
   CHSPACE + 50)`), or `malloc()` each name.
+- **Hook** (2026-12-13, [docs/RULES.md](RULES.md)): `rule_cc_01()` at the
+  start of `copy()` - `cc`'s first rule, with `ccrules/` and its mode, found
+  before the original's `main()` reads the arguments.
+  `tests/rules/check_corrected.py` runs two triggers in every mode, the
+  passes stand-ins that write the names they get.
 
 ### CC-02 `-P` and `-E` fill `ptemp[]` without a check
 
@@ -3124,9 +3188,14 @@ does the same in both modes.
 - **Evidence.** Emulator (`cccmp.py files -c a_rather_long_name.c`: no
   pass run, exit status 0; `cccmp.py files a_rather_long_name.c`: the name
   given to `ld`, the port the same - 2026-12-13); code reading.
-- **This project.** Reproduced. Step F6 (decided 2026-12-13,
-  `docs/TOOLCHAIN_PLAN.md`, section 9) refuses such a name in both modes, as
-  `mutos_make` refuses a path component of more than 14 characters (MK-12).
+- **This project.** Reproduced until 2026-12-13; since step F6 (decision
+  19) refused in both modes, as `mutos_make` refuses a path component of
+  more than 14 characters (MK-12): a name that ends in `.c` or `.s` with
+  more than 14 characters after its last `/` - one that would be a source
+  if it were shorter - ends `mutos_cc` in `getsuf()` (exit status 2, "a
+  source's name of more than 14 characters after its last '/' (MUTOS cuts
+  it: CC-07)"), wherever it stands: a source, `-o`'s name. Other long names
+  - an object, a library, a program's name - are passed on as before.
 - **Fix idea.** Say that the name is too long, or cut its last component
   at 14 characters before `getsuf()`, as the kernel does.
 
@@ -3325,11 +3394,16 @@ time of the extraction.
   stored under is the last component cut at 14 characters (`DIRSIZ`).
 - **Evidence.** Emulator (`arcmp.py cases`: `long names added twice`, `d a
   long name`, `ra with a long position name`).
-- **This project.** Reproduced. Step F6 (decided 2026-12-13,
-  `docs/TOOLCHAIN_PLAN.md`, section 9) refuses a name of more than 14
-  characters in both modes, as `mutos_make` refuses a path component that
-  long (MK-12): on MUTOS the kernel cuts such a name to 14 characters, the
-  host's file system does not.
+- **This project.** Reproduced until 2026-12-13; since step F6 (decision
+  19) refused - in both modes, though `mutos_ar` has only the original one
+  -, as `mutos_make` refuses a path component that long (MK-12): on MUTOS
+  the kernel cuts such a name to 14 characters, the host's file system does
+  not. A name of more than 14 characters after its last `/` (trailing
+  slashes left out) - a file to put in, a member to look for, the position
+  name of `a`, `b` or `i` - ends `mutos_ar` before the command runs (exit
+  status 125, "a file name of more than 14 characters after its last '/'
+  (MUTOS cuts it: AR-01)"). The archive's own name is a host path and is
+  not looked at.
 - **Fix idea.** Compare at most 14 characters (`strncmp(a, b, 14)`) in
   `match()` and `bamatch()`.
 

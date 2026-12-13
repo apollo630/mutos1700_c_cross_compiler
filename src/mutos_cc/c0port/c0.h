@@ -588,4 +588,7 @@ void	c0_checkcrt0(void);
 #define	C0_STACKMIN	0xd000
 #define	C0_STACKTOP	0xfff0
 
+/* EXTENSION: the rules of the corrected mode (docs/RULES.md) */
+#include "../c0rules/c0rules.h"
+
 #endif

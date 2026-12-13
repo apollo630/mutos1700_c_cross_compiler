@@ -478,6 +478,8 @@ again:
 			return subtre->tr1;
 		if (subtre->op == NAME && subtre->class == OFFS)
 			return tree;
+		if (subtre->op == STARC && rule_c1_18(tree, subtre))	/* EXTENSION: C1-18, docs/RULES.md */
+			return subtre;
 		break;
 
 	case STAR:

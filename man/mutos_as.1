@@ -329,6 +329,18 @@ its bytes can carry the relocation type of an earlier expression.
 In the corrected mode no object is left after an error, so that a
 .BR mutos_make (1)
 run that is started again does not take it for current.
+.SS "A file left behind"
+.TP 8
+.B AS\-19
+After
+.B "cannot open output file"
+\(em also for a source read from the standard input without
+.B \-o
+\(em and after
+.B "floating point over/under flow\- assembly aborted"
+the original leaves its temporary file in
+.IR /tmp .
+The corrected mode removes it.
 .SS "Floating constants"
 .TP 8
 .B L\-05
@@ -486,14 +498,6 @@ instruction, an 80186 instruction without
 \(em is assembled without a message as a word that refers to an
 undefined external symbol of that name; the link editor then reports the
 symbol as undefined.
-.TP
-.B AS\-19
-After
-.B "cannot open output file"
-the temporary file is left in
-.IR /tmp ;
-so it is for a source read from the standard input without
-.BR \-o .
 .PP
 Names are significant to their full length in the assembler but only
 their first eight characters go into the object.

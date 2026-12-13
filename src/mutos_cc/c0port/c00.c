@@ -200,7 +200,8 @@ loop:
 		if (peekc == '"') {
 			sp = FILENAME;
 			while ((c = mapch('"')) >= 0)
-				B(sp++) = (signed char)c;
+				if (rule_c0_09(sp))	/* EXTENSION: C0-09, docs/RULES.md */
+					B(sp++) = (signed char)c;
 			B(sp++) = 0;
 			peekc = c0_getchar();
 		}

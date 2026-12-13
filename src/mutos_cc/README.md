@@ -329,7 +329,12 @@ on stderr ending in "refused" (`ccport/cclib.c`, `cctrap()`):
 - libc.a's data and BSS (the FILE structures, the stdio buffers, the
   signal table) - reached by about 150 `-P` (CC-02);
 - memory past the break - reached when a `malloc()` block's overrun
-  (CC-01) breaks the list of blocks;
+  (CC-01) breaks the list of blocks (in the original mode: the corrected
+  one gives each name its room);
+- a name that ends in `.c` or `.s` with more than 14 characters after its
+  last `/` (since step F6, in both modes; CC-07): the original takes it for
+  no source, and MUTOS cuts such a name to 14 characters where the host
+  does not (`getsuf()`);
 - a heap that reaches `main()`'s frame (MUTOS refuses such a break, the
   emulator gives it), arguments longer than about 32K;
 - a printf conversion the port's printf does not have (only from formats
@@ -549,6 +554,16 @@ corrections the owner chose on 2026-11-30 (`../../STATUS.md`, "Step F4",
   after that test instead of before it, which changes nothing without
   `-1`. V30-IMUL's half (`v30_imul.c`, hooked in `toofar()`): under `-1`
   the constant's bytes of an `imul` with an immediate counted.
+- `cc`'s rules are in `ccrules/` (since step F6, 2026-12-13): `ccrules.c`
+  (the mode, which `cc_mode_init()` finds before the original's `main()`
+  reads the arguments - `-F` or `-H` anywhere, else `MUTOS_MODE` - as the
+  passes get it) and one file per rule, reached through one hook line in
+  `ccport/`: CC-01 (`cc_01.c`, hooked in `copy()`), a name that would run
+  past `ts[]` or its block gets a new block first.
+- `c0`'s rules are in `c0rules/` (since step F6): `c0rules.h` and one file
+  per rule, reached through one hook line in `c0port/`; the mode is
+  `c0lib.c`'s `c0_mode`. C0-09 (`c0_09.c`, hooked in `symbol()`'s `#`
+  case): a line mark's file name stops at `filename + 63`.
 - `c1`'s rules are in `c1rules/`: `c1rules.c` (the mode, `-1`, the
   rule log: an entry noted at the hook, written with the bytes of output
   of the statement once it is compiled, `c1_rule_mark()` in `getree()` -
@@ -604,6 +619,9 @@ assembler step either way.
   state, libc.a's printf, `strcpy()`, `strcat()`, `malloc()`,
   `mktemp()`, the system calls on the host, the paths, the refusals),
   `ccdata.c` (generated: the binary's text and data), `main.c`.
+- `ccrules/` (since step F6) - `mutos_cc`'s rules of the corrected mode
+  (`../../docs/RULES.md`): `ccrules.h`, `ccrules.c` (the mode) and one
+  file per rule.
 - `c2port/` - `mutos_c2`, the port of the real `c2` (see "The port of
   the real `c2`"): `c2.h` (the image, the binary's addresses, the node),
   `c20.c` (`c20.o`'s functions, `main()` to `backjmp()`), `c21.c`
@@ -618,6 +636,8 @@ assembler step either way.
 - `c1port/` - `mutos_c1`, the port of the real `c1` (see "The port of
   the real `c1`"); invoked as v7's `cc` invokes `c1`: `mutos_c1 temp1
   temp2 output.s [options] [-1]`.
+- `c0rules/` (since step F6) - `mutos_c0`'s rules of the corrected mode
+  (`../../docs/RULES.md`): `c0rules.h` and one file per rule.
 - `c1rules/` - `mutos_c1`'s rules of the corrected mode and of `-1`
   (`../../docs/RULES.md`): `c1rules.h`, `c1rules.c` and one file per rule.
 - `c2rules/` (since step V1) - `mutos_c2`'s rules of `-1`

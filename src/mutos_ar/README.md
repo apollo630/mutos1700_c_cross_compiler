@@ -90,8 +90,11 @@ A situation the port does not model ends with exit status 125 and a last
 message line ending in `refused` (the temporary files are removed first):
 an opened directory (the original reads its entries as bytes; the
 emulator's `open()` of a directory answers ENOENT); a file name longer than
-the host's limits; a time the host's calendar cannot give. The comparators
-treat these as a class of their own.
+the host's limits; a time the host's calendar cannot give; since step F6
+(2026-12-13) a name of more than 14 characters after its last `/` - a file,
+a member, a position name -, which the original never matches with a member
+(AR-01) and MUTOS cuts where the host does not (`longnames()`, before the
+command runs). The comparators treat these as a class of their own.
 
 ## MUTOS paths
 

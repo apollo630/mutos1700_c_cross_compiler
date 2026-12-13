@@ -48,7 +48,8 @@ rules (ld_cases()),
 which the corpus never does: in the original mode each meets its rule;
 with -F or MUTOS_MODE=corrected the link may end otherwise (exit status,
 messages, the output's mode) only with an "applied" entry of ld, and its
-output's bytes are the same.
+output's bytes are the same - where both leave an output, and but where
+the entry says that the rule moves them (bytes=1: LD-10, -D's pad).
 
 --report prints, from the runs in the original mode, which rules the code
 met (the diagnostic hooks of step F0): per rule, how often and where.
@@ -450,10 +451,11 @@ def one(job):
 
 # ---- ld: the cases of its rules -------------------------------------------
 #
-# The corpus links never reach LD-06, LD-08 or LD-09; these cases do (those
-# of tests/realbin/ldcmp.py of those names, built here without the emulator).
-# ld's rules change what a link ends with - its exit status, its messages,
-# whether the output is made executable - never the bytes it writes.
+# The corpus links never reach LD-06, LD-08, LD-09, LD-10 or LD-11; these
+# cases do (those of tests/realbin/ldcmp.py, built here without the
+# emulator). ld's rules change what a link ends with - its exit status, its
+# messages, whether the output is made executable or left at all (LD-11) -,
+# and the bytes it writes only where the rule says so (LD-10: bytes=1).
 
 LIBC_SYMDEF_TIME = 602282477      # libc.a's __.SYMDEF time (ldcmp.py)
 
@@ -535,7 +537,7 @@ def ld_cases(ld):
     too; -F (first or last), and MUTOS_MODE=corrected, agree with each
     other and differ from the run in the original mode only with an
     applied entry of ld in their log, and then not in the bytes of the
-    output."""
+    output (where both leave one), unless the entry has bytes=1."""
     w = lambda *v: struct.pack('<%dH' % len(v), *v)
     main_o = mkobj(text=w(0xe8, 0, 0x90c3), syms=[('_main', 0x22, 0), ('_foo', 0x20, 0)])
     foo_o = mkobj(text=w(0x90c3), data=w(1, 2), syms=[('_foo', 0x22, 0)])
@@ -548,6 +550,13 @@ def ld_cases(ld):
                                              syms=[('_big', 0x22, 0)])}, None),
         ('LD-09', ['-i', 'big.o'], {'big.o': mkobj(text=b'\x90' * 65528,
                                                    syms=[('_big', 0x22, 0)])}, None),
+        # -D's pad, then data with a symbol; an object of its header alone
+        ('LD-10', ['m.o', '-D', '40', 'd.o'],
+         {'d.o': mkobj(text=w(0x90c3), data=w(1, 2), syms=[('_d', 0x23, 2)]),
+          'm.o': mkobj(text=w(0x90c3), syms=[('_main', 0x22, 0)])}, None),
+        ('LD-11', ['m.o', 'h.o'],
+         {'m.o': mkobj(text=w(0x90c3), syms=[('_main', 0x22, 0)]),
+          'h.o': mkobj(text=w(0x90c3), data=w(5, 6), syms=[('_h', 0x22, 0)])[:16]}, None),
     ]
     problems, met = [], []
     for rule, args, files, libt in cases:
@@ -574,7 +583,8 @@ def ld_cases(ld):
         res, log = corr[1:]
         if res != base[1] and not applied(log, ('ld',)):
             problems.append('%s -F: the link differs with no applied rule' % tag)
-        if res[3] != base[1][3]:
+        moves = any(x[3].get('bytes') == '1' for x in applied(log, ('ld',)))
+        if res[3] != base[1][3] and None not in (res[3], base[1][3]) and not moves:
             problems.append('%s -F: the output\'s bytes differ' % tag)
     return problems, met
 

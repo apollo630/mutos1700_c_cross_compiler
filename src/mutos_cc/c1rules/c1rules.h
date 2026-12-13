@@ -259,6 +259,18 @@ void	rule_c1_23(struct tnode *t, struct tnode *ws);
  */
 char	*rule_c1_24(struct tnode *tree, char *tabstring);
 /*
+ * C1-10: c1_atof()'s overflow after the first (c1lib.c) - 1 when fpeintr()
+ * is to answer it (the corrected mode: the handler re-armed), 0 when the
+ * signal kills c1, as in the original
+ */
+int	rule_c1_10(void);
+/*
+ * C1-18: unoptim()'s & of op 89 (STARC), an address hardlongs() asks for
+ * (c12.c) - 1 when the rule has made starc the address (PLUS), which
+ * unoptim() returns; else 0
+ */
+int	rule_c1_18(struct tnode *amper, struct tnode *starc);
+/*
  * C1-19: rcexpr()'s byte count of a call's arguments, its floating value
  * pushed (c10.c) - returns the register rcexpr() returns
  */

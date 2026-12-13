@@ -657,6 +657,21 @@ sys_fstat_mtime(int16_t fd, int32_t *mtime)
 	return 0;
 }
 
+/*
+ * EXTENSION (the rule LD-11, ldrules/ld_11.c): the length of the open
+ * file, or -1 - a question of the port's, answered on the host.
+ */
+int32_t
+sys_fstat_size(int16_t fd)
+{
+	struct stat st;
+	int h = hfd(fd);
+
+	if (h < 0 || fstat(h, &st) != 0)
+		return -1;
+	return st.st_size > 0x7fffffff ? 0x7fffffff : (int32_t)st.st_size;
+}
+
 /* ---- exit(), the signals -------------------------------------------------- */
 
 /* exit(): stdio's buffer flushed (the messages' last part), the status */

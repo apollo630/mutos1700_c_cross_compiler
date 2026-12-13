@@ -353,6 +353,7 @@ int16_t	sys_link(uint16_t name1, uint16_t name2);
 int16_t	sys_chmod(uint16_t name, int16_t mode);
 int16_t	sys_umask(int16_t mask);
 int16_t	sys_fstat_mtime(int16_t fd, int32_t *mtime);
+int32_t	sys_fstat_size(int16_t fd);	/* EXTENSION: LD-11 */
 int16_t	cstrncmp(uint16_t a, uint16_t b, int16_t n);
 
 /* ---- the extension: -r and -d (outside the image) -------------------- */

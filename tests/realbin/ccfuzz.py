@@ -21,7 +21,8 @@ What a command line is made of, in random order and number:
     last '/', in a subdirectory, absent files, empty suffixes ("a.",
     ".c"), duplicates; long paths to short sources, which the original
     copies whole into ts[] (a long name with more than 14 characters
-    after its last '/' has no suffix for getsuf() and is not copied);
+    after its last '/' has no suffix for getsuf() and is not copied -
+    the port refuses it where it ends in .c or .s, since step F6: CC-07);
   * at the limits, with a small probability: 50 to 110 -D options (ptemp[]
     and "Too many DIUC options"), up to 103 -P (ptemp[] runs into main()'s
     own pv), 95 to 101 sources or objects ("Too many ..."), dozens of

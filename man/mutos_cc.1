@@ -36,7 +36,14 @@ file in the same way.
 .PP
 A name counts as a source by its suffix only when its last component
 has 3 to 14 characters and the suffix is the dot and one letter at its
-end.
+end; a name ending in
+.B .c
+or
+.B .s
+whose last component is longer is refused (see
+.B CC\-07
+under
+.BR BUGS ).
 Every other argument \(em an object made by an earlier run, a library,
 an option the compiler does not know \(em is passed on to the link
 editor
@@ -634,9 +641,9 @@ With
 .BR \-F ,
 with
 .BR MUTOS_MODE=corrected ,
-or with neither switch nor variable, the code generator corrects the
-bugs below.
-Everything else the compiler writes is the original's.
+or with neither switch nor variable, the compiler corrects the bugs
+below.
+Everything else it writes is the original's.
 The compiler puts the mode into the environment of its passes, of the
 assembler (see
 .BR mutos_as (1))
@@ -860,6 +867,25 @@ A relation of two
 constants is written as a comparison of two immediate values, which the
 assembler rejects.
 The corrected mode folds it.
+.TP
+.B C1\-18
+A
+.B long
+.BR *= ,
+.B /=
+or
+.B %=
+on an element or a member reached by an addition \(em of an external or
+static array with a computed index
+.RB ( "a[i] *= x" ),
+at a constant index or a member through a pointer that is no register
+variable
+.RB ( "lp[1] *= x" ,
+.BR "sp\->l *= x" )
+\(em gives
+.B "No code table for op: &"
+and a call without its first argument.
+The corrected mode compiles it.
 .SS "Constants and the corrected library"
 The code generator folds constant expressions with the routines of the
 C library.
@@ -901,6 +927,36 @@ A
 .B long
 initialized with a floating constant from 2**30 to 2**31 in magnitude is
 folded; the original refuses it.
+.SS "How a compilation ends"
+.TP 8
+.B CC\-01
+A source's name of 50 characters or more \(em a long path \(em runs over
+the compiler's memory: a wrong name for a later pass or file.
+In the original mode it is refused where the overrun reaches memory the
+host does not model.
+In the corrected mode each name has the room it needs.
+.TP
+.B C0\-09
+A file name of more than 63 characters in a line mark \(em a source given
+by a path that long \(em runs into the parser's next buffers: the messages
+name the file wrongly, and a valid source can fail with
+.BR "Symbol table overflow" .
+In the corrected mode the name is cut to 63 characters.
+.TP
+.B C1\-10
+A second floating constant in one compilation that the code generator
+cannot convert
+.RB ( "1.00000000000000000e\-38" ;
+see
+.B L\-07
+in
+.BR mutos_intro (7))
+kills
+.BR c1 :
+no message, the output cut.
+In the corrected mode each such constant is the message
+.B "floating point over or under flow"
+and the value 1.0, as the first one is, and the output is whole.
 .SH "80186/V30 CODE"
 With
 .BR \-1 ,
@@ -1069,11 +1125,6 @@ and exit status 2 (see
 These bugs of the original compiler remain in both modes.
 .SS cc
 .TP 8
-.B CC\-01
-A source's name of 50 characters or more runs over the compiler's
-memory: a wrong name for a later pass or file.
-Refused where the overrun reaches memory the host does not model.
-.TP
 .B CC\-02
 More than 100
 .B \-P
@@ -1113,6 +1164,8 @@ is not compiled: the name goes to the link editor as an object's
 and with
 .B \-c
 nothing is done, exit status 0.
+MUTOS cuts such a name to 14 characters, the host does not.
+Refused, in both modes.
 .SS cpp
 .TP 8
 .B CPP\-01
@@ -1254,12 +1307,6 @@ Refused for 0210 to 0247.
 A number longer than 64 characters overwrites the parser's memory.
 Refused beyond 94 characters.
 .TP
-.B C0\-09
-A file name of more than 63 characters in a line mark runs into the
-next buffers: the messages name the file wrongly, and a valid source
-given by a path of 64 characters or more can fail with
-.BR "Symbol table overflow" .
-.TP
 .B C0\-10
 After a syntax error in a constant expression, the value is a word of
 the code segment's address; it differs between machines.
@@ -1273,25 +1320,6 @@ The size of an
 .B enum
 is a stale register: whether a tag declared again is reported depends
 on the storage class.
-.SS c1
-.TP 8
-.B C1\-10
-A second floating-point overflow in one compilation kills
-.BR c1 :
-no message, the output cut.
-.TP
-.B C1\-18
-A
-.B long
-.BR *= ,
-.B /=
-or
-.B %=
-on an element of an external array with a computed index
-.RB ( "a[i] *= x" )
-gives
-.B "No code table for op: &"
-and a call without its first argument.
 .SS c2
 .TP 8
 .B C2\-01

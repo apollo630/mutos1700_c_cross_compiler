@@ -76,6 +76,8 @@ A rule is in one of two states:
 
 | Rule | Tool | Switch | State | File | Hook | Record |
 |---|---|---|---|---|---|---|
+| CC-01 | cc | `-F` | active | `src/mutos_cc/ccrules/cc_01.c` | `src/mutos_cc/ccport/cc.c`, `copy()`: a name about to be copied into `ts[]` or a block - one that would run past it gets a new block first | [CC-01](MUTOS_ORIGINAL_BUGS.md) |
+| C0-09 | c0 | `-F` | active | `src/mutos_cc/c0rules/c0_09.c` | `src/mutos_cc/c0port/c00.c`, `symbol()`'s `#` case: a character of a `# line`'s file name copied into `filename[64]` - from the 64th on dropped, where the name's 0 must go | [C0-09](MUTOS_ORIGINAL_BUGS.md) |
 | C1-01 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_01.c` | `src/mutos_cc/c1port/c10.c`, `cexpr()`: the template of a row once matched | [C1-01](MUTOS_ORIGINAL_BUGS.md) |
 | C1-02 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_02.c` | `src/mutos_cc/c1port/c12.c`, `acommute()`: a product or AND that folds to 0 | [C1-02](MUTOS_ORIGINAL_BUGS.md) |
 | C1-03 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_03.c` | `src/mutos_cc/c1port/c10.c`, `delay()`: before the tree without its postfix `++`/`--` is compiled | [C1-03](MUTOS_ORIGINAL_BUGS.md) |
@@ -85,6 +87,7 @@ A rule is in one of two states:
 | C1-07 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_07.c` | `src/mutos_cc/c1port/c12.c`, `lconst()`: a long constant shifted by a constant, the count | [C1-07](MUTOS_ORIGINAL_BUGS.md) |
 | C1-08 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_08.c` | `src/mutos_cc/c1port/c11.c`, `cbranch()`: its call of `longrel()` for a long value or a relation of longs | [C1-08](MUTOS_ORIGINAL_BUGS.md) |
 | C1-09 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_09.c` | `src/mutos_cc/c1port/c10.c`, `rcexpr()`: on entry, the tree, its table and its register - compiled under an attempt ("Attempts" below) | [C1-09](MUTOS_ORIGINAL_BUGS.md) |
+| C1-10 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_10.c` | `src/mutos_cc/c1port/c1lib.c`, `c1_atof()`: a floating constant's `atof()` overflowed after the first - `fpeintr()` re-armed, the message and the constant 1.0 again | [C1-10](MUTOS_ORIGINAL_BUGS.md) |
 | C1-11 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_11.c` | `src/mutos_cc/c1port/c12.c`, `optim()`: a tree whose left operand is a bit-field, before it goes to `lvfield()` - the word's address pinned where it has a side effect ("Pins" below) | [C1-11](MUTOS_ORIGINAL_BUGS.md) |
 | C1-12 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_12.c` | `src/mutos_cc/c1port/c12.c`, `optim()`: a relation of two int constants, before `const_()` folds it | [C1-12](MUTOS_ORIGINAL_BUGS.md) |
 | C1-13 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_13.c` | `src/mutos_cc/c1port/c12.c`, `optim()`: a relation of a long constant and an int one, where the int constants are folded | [C1-13](MUTOS_ORIGINAL_BUGS.md) |
@@ -92,6 +95,7 @@ A rule is in one of two states:
 | C1-15 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_15.c` | `src/mutos_cc/c1port/c11.c`, `cbranch()`: a relation before it is compiled through `cctab` | [C1-15](MUTOS_ORIGINAL_BUGS.md) |
 | C1-16 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_16.c` | `src/mutos_cc/c1port/c12.c`, `optim()`: the same fold, C1-14's result | [C1-16](MUTOS_ORIGINAL_BUGS.md) |
 | C1-17 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_17.c` | `src/mutos_cc/c1port/c10.c`, `cexpr()`: the template of a row once matched | [C1-17](MUTOS_ORIGINAL_BUGS.md) |
+| C1-18 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_18.c` | `src/mutos_cc/c1port/c12.c`, `unoptim()`'s `AMPER` case: `&` of op 89 (`STARC`), which `hardlongs()` makes for a long `*=`, `/=`, `%=` - the addition it was made of, typed as the address | [C1-18](MUTOS_ORIGINAL_BUGS.md) |
 | C1-19 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_19.c` | `src/mutos_cc/c1port/c10.c`, `rcexpr()`: a call's floating value pushed, the register returned | [C1-19](MUTOS_ORIGINAL_BUGS.md) |
 | C1-20 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_20.c` | `src/mutos_cc/c1port/c12.c`, `optim()`: the operator a relation compared with 0 is folded by | [C1-20](MUTOS_ORIGINAL_BUGS.md) |
 | C1-21 | c1 | `-F` | active | `src/mutos_cc/c1rules/c1_21.c` | `src/mutos_cc/c1port/c12.c`, `lvfield()`: an assignment operator on a field made one on the field's word, before it is optimized - the word's address pinned where it has a side effect ("Pins" below) | [C1-21](MUTOS_ORIGINAL_BUGS.md) |
@@ -118,11 +122,14 @@ A rule is in one of two states:
 | AS-16 | as | `-F` | active | `src/mutos_as/asrules/as_16.c` | `src/mutos_as/as3.c`, `yylex()`: a character constant with no character - an error, the value 0 | [AS-16](MUTOS_ORIGINAL_BUGS.md) |
 | AS-17 | as | `-F` | active | `src/mutos_as/asrules/as_17.c` | `src/mutos_as/as2.c`, `main()`: an assembly with errors - its object removed, so that nothing takes it for current and no stale relocation type reaches a file | [AS-17](MUTOS_ORIGINAL_BUGS.md) |
 | AS-18 | as | `-F` | active | `src/mutos_as/asrules/as_18.c` | `src/mutos_as/as1.c`, `imm8()`: a byte constant `*n` that rules 17, 21, 42, 44 and 72 write as a byte, checked against the form's range - in pass 1, or in pass 2 for a value known only then (the byte's record flagged, `asrules.c`'s `as_byte_check()`) | [AS-18](MUTOS_ORIGINAL_BUGS.md) |
+| AS-19 | as | `-F` | active | `src/mutos_as/asrules/as_19.c` | `src/mutos_as/aslib.c`, `as_exit()`: every way out - an intermediate file still there (`pass2()` cannot open the output, `onfpe()`) closed and removed | [AS-19](MUTOS_ORIGINAL_BUGS.md) |
 | AS-20 | as | `-F` | active | `src/mutos_as/asrules/as_20.c` | `src/mutos_as/as1.c`, `action()`, before its switch and before AS-11's hook: rules 68 to 71, a long conditional branch - `bc` or `bnc` an error, nothing written (the original branches on the carry clear and set: `blo` and `bhis` are the words for set and clear) | [AS-20](MUTOS_ORIGINAL_BUGS.md) |
 | L-11 | c1 | `-F` | active | `src/mutos_cc/c1rules/l_11.c` | `src/mutos_cc/c1port/c1lib.c`, `c1_ftol()`: a floating constant from 2\*\*30 in magnitude converted (`doinit()`) | [L-11](MUTOS_ORIGINAL_BUGS.md) |
 | LD-06 | ld | `-F` | active | `src/mutos_ld/ldrules/ld_06.c` | `src/mutos_ld/ld.c`, `error()`: the error level set | [LD-06](MUTOS_ORIGINAL_BUGS.md) |
 | LD-08 | ld | `-F` | active | `src/mutos_ld/ldrules/ld_08.c` | `src/mutos_ld/ld.c`, `middle()`: the six bytes of `jmp $` added to the text | [LD-08](MUTOS_ORIGINAL_BUGS.md) |
 | LD-09 | ld | `-F` | active | `src/mutos_ld/ldrules/ld_09.c` | `src/mutos_ld/ld.c`, `middle()`: the text rounded to 64 bytes for `-i` and `-n` | [LD-09](MUTOS_ORIGINAL_BUGS.md) |
+| LD-10 | ld | `-F` | active | `src/mutos_ld/ldrules/ld_10.c` | `src/mutos_ld/ld.c`, `endload()`: pass 2's `-D`, where its zero words end - at the data's origin plus the number | [LD-10](MUTOS_ORIGINAL_BUGS.md) |
+| LD-11 | ld | `-F` | active | `src/mutos_ld/ldrules/ld_11.c` | `src/mutos_ld/ld.c`, `readhdr()`: an object's header read - a part of it that starts at or past the file's end "Premature EOF" | [LD-11](MUTOS_ORIGINAL_BUGS.md) |
 | V30-PUSH | c2 | `-1` | active | `src/mutos_cc/c2rules/v30_push.c` | `src/mutos_cc/c2port/c21.c`, `pushopt()`: the pair `mov r,`constant / `push r`, once `r` is seen not to be read again | [Section 7.4, step V1](TOOLCHAIN_PLAN.md) |
 | V30-SHIFT | c1 | `-1` | active | `src/mutos_cc/c1rules/v30_shift.c` | `src/mutos_cc/c1port/c10.c`, `cexpr()`: the template of a row once matched | [Section 7.4, step V2](TOOLCHAIN_PLAN.md) |
 | V30-IMUL | c1 | `-1` | active | `src/mutos_cc/c1rules/v30_imul.c` | `src/mutos_cc/c1port/c10.c`, `cexpr()`: the template of a row once matched | [Section 7.4, step V3](TOOLCHAIN_PLAN.md) |
@@ -136,8 +143,10 @@ mode of `as` and its switches `-1`, `-F`, `-H`, which `main()`'s option
 letters reach, `as2.c`; `-1` itself, an extension of the language and not
 a rule, is `src/mutos_as/v30/`), `src/mutos_cc/c2rules/` (since
 step V1; `c2rules.c`: the rule log of `c2`, which has `-1` - `c2_v30` -
-and no mode); `c0rules/` comes with its first rule. `c0` reads the mode
-already (`c0lib.c`'s `c0_mode`).
+and no mode), `src/mutos_cc/ccrules/` (since step F6; `ccrules.c`: the mode
+of `cc`, found before the original's `main()` reads the arguments, so that
+a rule can act while they are read), `src/mutos_cc/c0rules/` (since step
+F6, with its first rule; `c0` reads the mode in `c0lib.c`, `c0_mode`).
 
 ## The V30 rules
 

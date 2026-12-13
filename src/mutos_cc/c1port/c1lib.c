@@ -48,7 +48,7 @@ c1_atof(struct tnode *p, const char *text)
 	case FLT_OK:
 		return;
 	case FLT_RANGE:
-		if (fpecount++ == 0)
+		if (fpecount++ == 0 || rule_c1_10())	/* EXTENSION: C1-10, docs/RULES.md */
 			fpeintr(SIGFPE);
 		fflush(stdout);
 		if (ftruncate(fileno(stdout), ftell(stdout) & ~511L) != 0)

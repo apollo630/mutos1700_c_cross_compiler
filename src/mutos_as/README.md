@@ -28,7 +28,7 @@ depends on state the port does not model here; refused`. Since step F5 of
 | `aslib.c` | crt0's work, the system calls, `sbrk()`, and the old `libc.a` the binary was linked with - stdio with its buffers on the image, `_doprnt()`, `malloc()`, `mktemp()`, the string functions, `atof()` (through `fltconst.c`). |
 | `asdata.c` | The binary's initialized data (generated: `tests/realbin/astables.py --c`). |
 | `fltconst.c`, `fltconst.h` | `atof()` on the binary's floating-point runtime, re-enacted - also used by `c1`. |
-| `asrules/` | The switches `-F`, `-H` (`MUTOS_MODE`) and `-1`, and the rules of the corrected mode (`docs/RULES.md`): L-05, and since step F4b the corrections of the original's own bugs, AS-03 to AS-18 (`as_03.c` ... `as_18.c`; AS-06 with AS-10), and since 2026-12-13 AS-20 (`as_20.c`); `asrules.c` also has the check of pass 2 for a byte whose value only pass 2 knows, which `-1`'s `push` and `imul` and AS-18 share. |
+| `asrules/` | The switches `-F`, `-H` (`MUTOS_MODE`) and `-1`, and the rules of the corrected mode (`docs/RULES.md`): L-05, and since step F4b the corrections of the original's own bugs, AS-03 to AS-18 (`as_03.c` ... `as_18.c`; AS-06 with AS-10), and since 2026-12-13 AS-20 (`as_20.c`) and, with step F6, AS-19 (`as_19.c`); `asrules.c` also has the check of pass 2 for a byte whose value only pass 2 knows, which `-1`'s `push` and `imul` and AS-18 share. |
 | `v30/` | `-1`: the 80186/V30 instructions - an extension of the language, not a rule; `v30tab.c` the parser's tables with its forms (generated: `tests/realbin/astables.py --v30`). |
 
 `tests/realbin/asmap.txt` maps every function of the binary to its text
@@ -69,8 +69,9 @@ offset and its file here; `tests/realbin/asdis.py` disassembles one.
   division by zero (AS-09), a byte of 0200 or more in code (AS-14), `''`
   (AS-16), the overflow's message alone (AS-03), and since 2026-12-13
   `bc` and `bnc`, which branch on the opposite carry (AS-20; `blo` and
-  `bhis` are the words for a set and a clear carry) -; and no object is
-  left after an error (AS-17). Each is a rule of `docs/RULES.md` with its
+  `bhis` are the words for a set and a clear carry) -; no object is
+  left after an error (AS-17); and since step F6 (2026-12-13) no
+  intermediate file is left in `/tmp` either (AS-19). Each is a rule of `docs/RULES.md` with its
   triggers in `tests/rules/check_corrected.py`.
 
 ## The checks

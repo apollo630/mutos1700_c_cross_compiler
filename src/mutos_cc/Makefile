@@ -47,12 +47,18 @@ MUTOS_ROOT_DEFAULT ?= $(abspath $(CURDIR)/../../mutos_root)
 CFLAGS  = -std=c11 -Wall -Wextra -Wpedantic -O2 -g \
           -DMUTOS_ROOT_DEFAULT='"$(MUTOS_ROOT_DEFAULT)"'
 
-CC_SRCS = ccport/main.c ccport/cc.c ccport/cclib.c ccport/ccdata.c
+CC_PORT = ccport/main.c ccport/cc.c ccport/cclib.c ccport/ccdata.c
+# cc's rules (docs/RULES.md): ccrules.c and one file per rule, as c1's.
+CC_RULES = $(sort $(wildcard ccrules/*.c))
+CC_SRCS = $(CC_PORT) $(CC_RULES)
 CC_OBJS = $(CC_SRCS:.c=.o)
 CC_TARGET = mutos_cc
 
-C0_SRCS = c0port/c00.c c0port/c01.c c0port/c02.c c0port/c03.c \
+C0_PORT = c0port/c00.c c0port/c01.c c0port/c02.c c0port/c03.c \
           c0port/c04.c c0port/c0data.c c0port/c0lib.c
+# c0's rules (docs/RULES.md): one file per rule, as c1's.
+C0_RULES = $(sort $(wildcard c0rules/*.c))
+C0_SRCS = $(C0_PORT) $(C0_RULES)
 C0_OBJS = $(C0_SRCS:.c=.o)
 C0_TARGET = mutos_c0
 
@@ -99,10 +105,9 @@ $(C1_TARGET): $(C1_OBJS)
 $(C2_TARGET): $(C2_OBJS)
 	$(CC) $(CFLAGS) -o $@ $(C2_OBJS)
 
-$(CC_OBJS): ccport/cc.h
+$(CC_OBJS): ccport/cc.h ccrules/ccrules.h ../h/mutos_mode.h
 ccport/cclib.o: ../h/mutos_root.h ../h/mutos_mode.h
-$(C0_OBJS): c0port/c0.h
-c0port/c00.o: ../h/mutos_mode.h
+$(C0_OBJS): c0port/c0.h c0rules/c0rules.h ../h/mutos_mode.h
 $(C1_PORT:.c=.o) $(C1_RULES:.c=.o): c1port/c1.h c1rules/c1rules.h ../h/mutos_mode.h
 c1rules/l_05.o: ../mutos_as/fltconst.h
 $(C2_OBJS): c2port/c2.h c2rules/c2rules.h ../h/mutos_mode.h

@@ -22,8 +22,11 @@ With --mode corrected (since step F2 of docs/TOOLCHAIN_PLAN.md, section
 7) the port runs in the corrected mode (MUTOS_MODE=corrected, the rule
 log on; docs/RULES.md) and the original stays the original: a difference
 is then allowed in the exit status, the messages on stdout and the
-files' modes - not in the files' names or bytes, nor on stderr - and
-only when the port's rule log has an "applied" entry of ld ("corrected").
+files' modes - not on stderr, nor in the files' names or bytes but where
+a rule says so: a link that a correction ends with "Premature EOF" (exit
+status 4, LD-11) leaves no output, and an entry with bytes=1 (LD-10)
+changes its bytes - and only when the port's rule log has an "applied"
+entry of ld ("corrected").
 
 Usage:
     ldcmp.py goldens [-j N] [--port PATH] [--show N] [--keep DIR]
@@ -254,10 +257,12 @@ BAD = ('DIFFERENT', 'BAD-REFUSAL')
 
 
 def _rulelog(path):
-    """[(tool, rule, what)] of a rule log (docs/RULES.md)."""
+    """[(tool, rule, what, {key: value})] of a rule log (docs/RULES.md)."""
     try:
         with open(path, encoding='latin1') as f:
-            return [tuple(ln.split()[:3]) for ln in f if len(ln.split()) >= 3]
+            return [tuple(ln.split()[:3]) + (dict(p.split('=', 1) for p in ln.split()[3:]
+                                                  if '=' in p),)
+                    for ln in f if len(ln.split()) >= 3]
     except OSError:
         return []
 
@@ -292,12 +297,17 @@ def compare(args, srcdir, root, port=PORT, keep=None, mode=None):
 def _judge_mode(kind, detail, oerr, pst, perr, do, dp, log):
     """The corrected mode's verdict on _judge()'s: a difference in the exit
     status, the messages on stdout or the files' modes is a correction's
-    when the port's rule log has an applied entry of ld."""
-    applied = sorted({r for t, r, w in log if t == 'ld' and w == 'applied'})
+    when the port's rule log has an applied entry of ld - and one in the
+    files where the rule says so: the output missing after "Premature EOF"
+    (exit status 4, LD-11), other bytes with bytes=1 (LD-10)."""
+    entries = [(r, k) for t, r, w, k in log if t == 'ld' and w == 'applied']
+    applied = sorted({r for r, k in entries})
+    moves = any(k.get('bytes') == '1' for r, k in entries)
     if kind == 'DIFFERENT' and applied and pst is not None:
         so, sp = snapshot(do), snapshot(dp)
-        if perr == oerr and set(so) == set(sp) and \
-                all(so[n][0] == sp[n][0] for n in so):
+        gone = set(so) - set(sp)
+        if perr == oerr and set(sp) <= set(so) and (not gone or pst == 4) and \
+                all(so[n][0] == sp[n][0] or moves for n in sp):
             return 'corrected', ' '.join(applied)
     return kind, detail
 

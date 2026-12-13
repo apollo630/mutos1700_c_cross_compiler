@@ -915,10 +915,10 @@ looked up under `$MUTOS_ROOT` - an environment variable, by default the build tr
   points settled the same day (`docs/TOOLCHAIN_PLAN.md`, section 9; `STATUS.md`, "The
   decisions of 2026-12-13") - `cc -o name.c` meant, `atof.o`/`ecvt.o` from v7's sources,
   no Milestone 1 goldens, no 8087 passes, no screen mode for `em`, no V30 sources to
-  compare with.
-* **Next**: step F6 (decision 19, not started): AS-19, C1-10, LD-10, LD-11, CC-01, C0-09
-  and C1-18 corrected in the corrected mode; names of more than 14 characters refused by
-  `cc` (CC-07) and `ar` (AR-01) in both modes (`docs/TOOLCHAIN_PLAN.md`, section 9).
+  compare with; step F6 (2026-12-13, decision 19, a patch per bug): AS-19, C1-10,
+  LD-10, LD-11, CC-01, C0-09 and C1-18 corrected in the corrected mode, names of more
+  than 14 characters refused by `cc` (CC-07) and `ar` (AR-01) in both modes.
+* **Next**: nothing planned; the owner's to decide (`docs/TOOLCHAIN_PLAN.md`, section 9).
 
 ### 📌 Active Goal
 * See `STATUS.md` for the current, verified task-level status — it is updated

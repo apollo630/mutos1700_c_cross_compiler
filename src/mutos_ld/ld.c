@@ -261,8 +261,8 @@ ldmain(int16_t argc, uint16_t argv)
 static void
 endload(int16_t argc, uint16_t argv)
 {
-	int16_t c, i, dnum;
-	uint16_t ap, p;
+	int16_t c, i;
+	uint16_t ap, p, dend;
 
 	filname = 0;
 	middle();
@@ -287,7 +287,8 @@ endload(int16_t argc, uint16_t argv)
 				break;
 			}
 			if (ch == 'D') {
-				for (dnum = ld_atoi(WU(p)); (int16_t)dorigin < dnum;
+				/* EXTENSION: LD-10, docs/RULES.md - where the pad ends */
+				for (dend = rule_ld_10(ld_atoi(WU(p))); dorigin != dend;
 				    dorigin = (uint16_t)(dorigin + 2)) {
 					putw(0, DOUTB);
 					if (x_rflag)		/* EXTENSION */
@@ -1314,6 +1315,8 @@ readhdr(int32_t loc)
 	cdrel = 0;
 	cbrel = 0;
 	f_bsize = (uint16_t)((f_bsize + 01) & ~01);
+	if (rule_ld_11(loc))	/* EXTENSION: LD-11, docs/RULES.md - a part past the end */
+		error(2, PREMEOF);
 }
 
 /* cp8c (1fae) */

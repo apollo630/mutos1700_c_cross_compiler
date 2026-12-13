@@ -518,7 +518,7 @@ class Sim:
             self._alloc("fac", 8)
         if op in self.data:         # "L4", "_counter"
             return self.data[op]
-        m = re.match(r"^(\d+)\.\+(_\w+|L\d+)$", op)
+        m = re.match(r"^(-?\d+)\.\+(_\w+|L\d+)$", op)
         if m and m.group(2) in self.data:
             # an element or member of a fixed-address object: "16.+_ga"
             return (self.data[m.group(2)] + int(m.group(1))) & M16
@@ -533,8 +533,8 @@ class Sim:
         # and the second word of a long at a displacement: "*4.+2(bx)"
         # and of a long element of an array: "#_a +2(di)" (c1's "#1+2(IJ)"
         # with an external name)
-        m = re.match(r"^(?:[*#](?P<n>-?\d+)\.(?:\+(?P<n2>\d+))?|#?(?:(?P<off>\d+)\.\+)?(?P<sym>_\w+|L\d+)"
-                     r"(?: \+(?P<soff>\d+))?"
+        m = re.match(r"^(?:[*#](?P<n>-?\d+)\.(?:\+(?P<n2>\d+))?|#?(?:(?P<off>-?\d+)\.\+)?(?P<sym>_\w+|L\d+)"
+                     r"(?: ?\+(?P<soff>\d+))?"
                      r"|\+(?P<plus>\d+)\.?)?\((?P<base>\w+)\)(?:\((?P<index>\w+)\))?$", op)
         if not m or m.group("base") not in self.regs or \
                 (m.group("index") and m.group("index") not in self.regs):
@@ -570,7 +570,7 @@ class Sim:
             return int(m.group(1), 16) & M16
         if op.startswith("#") and op[1:] in self.data:
             return self.data[op[1:]]    # "#_counter": its address
-        m = re.match(r"^#(\d+)\.\+(_\w+|L\d+)$", op)
+        m = re.match(r"^#(-?\d+)\.\+(_\w+|L\d+)$", op)
         if m and m.group(2) in self.data:
             # the address of an element or member: "#4.+_ga"
             return (self.data[m.group(2)] + int(m.group(1))) & M16

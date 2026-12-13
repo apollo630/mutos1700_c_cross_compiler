@@ -27,12 +27,22 @@ right. Two parts:
     Python module unicorn): with -F the exit status must be C's value
     (modulo 256) with and without c2, in the original mode the original's
     where one is pinned.
+  * The triggers of the corrections that change how a compilation ends,
+    not what a program computes (since step F6): a command line of
+    mutos_cc in a scratch directory, in the same five ways; its exit
+    status, what cc and the passes write and the files it leaves as pinned
+    for the original mode and for the corrected one - with stand-ins for
+    the passes where it is the names they get that count; a .s with -F, where
+    the trigger says so, the twin's, its source with what the correction
+    stands in for written out (C1-10: 1.0 for each constant atof() cannot
+    convert).
   * The triggers of ld's corrections: links run by mutos_ld in the same
     five ways. In the original mode and with -H the link must end as the
     original's does, as pinned here (its exit status, whether the output
     is made executable, its messages), with -F and MUTOS_MODE=corrected as
     pinned for the corrected mode, without a switch as the default mode's
-    run (its rule log too); the output's bytes are the same in all. Every
+    run (its rule log too); the output's bytes are the same in all that
+    leave one, but where the correction moves them (LD-10). Every
     corrected run must also end as a link must: exit status 0 exactly
     when every message is a warning, the output executable exactly then,
     and then as long as its header says. With --realbin the emulated
@@ -45,8 +55,10 @@ right. Two parts:
     MUTOS_MODE=corrected as pinned for the corrected mode, without a switch
     as the default mode's run (its rule log too); once AS-17 is
     active, every corrected run must also end as an assembly must: exit
-    status 0 exactly when no error is reported, and an object left exactly
-    then. With --realbin the emulated original as assembles each trigger
+    status 0 exactly when no error is reported ("***ERROR***", or a file
+    it cannot open), and an object left exactly then; once AS-19 is, no
+    intermediate file left in the root's tmp/ (the triggers of AS-19 pin
+    their number). With --realbin the emulated original as assembles each trigger
     too, and must end as mutos_as does in the original mode
     (tests/realbin/ascmp.py's compare()). Then every assembler source of
     the tree (the tracked .s and .s.golden files), assembled with -H and
@@ -55,8 +67,9 @@ right. Two parts:
     runtime (the files of tests/mutos_as/float_coverage/ that are there for
     it), in the probes of a bug the corrected mode corrects
     (tests/mutos_as/float_open/fltsig.s: AS-03), and the object that an
-    assembly with errors leaves with -H is not left with -F (AS-17)
-    - no correction of as may change what the tree assembles to otherwise.
+    assembly with errors leaves with -H is not left with -F (AS-17); with
+    -F no intermediate file is left (AS-19) - no correction of as may
+    change what the tree assembles to otherwise.
   * A fuzz run: tests/mutos_cc/fuzz/fuzz_c.py --mode corrected on fixed
     seeds, once with arrays, once with longs and once with longs and two
     register variables (--regs, where c1 is short of registers: C1-09) -
@@ -64,8 +77,9 @@ right. Two parts:
     compute what C says unless it fails through a bug of the original the
     corrected mode does not correct yet (fuzz_c.py tallies those by bug).
 
-Every rule of docs/RULES.md that is active and corrects a bug of c1, ld or
-as must have a trigger here, one at least that the correction changes (as's
+Every rule of docs/RULES.md that is active and corrects a bug of cc, c0,
+c1, ld or as must have a trigger here, one at least that the correction
+changes (as's
 L-05, a bug of libc.a's that as re-enacts, is checked with the copy's
 conversions: tests/libc_runtime/foldcheck.py, make check-libcatof).
 
@@ -900,6 +914,59 @@ main()
 	    + (int)(l[0] == 0x12340L) * 100 + (int)(l[1] == 0x20002L) * 1000;
 }
 ''', 1100, "x86sim: operand '(dx)'", None),
+    # C1-18: & of op 89, which hardlongs() asks for - an element of an
+    # external or static array at a computed index, an element at a
+    # constant index and a long member through a pointer that is no
+    # register variable
+    ('C1-18', 'a[i] *= i, /=, %= on external and static long arrays', r'''
+long a[4];
+static long s[3];
+int i;
+main()
+{
+	long *q;
+
+	i = 2;
+	a[i] = 70000L;
+	a[i] *= i;
+	a[i + 1] = a[i] / 7;
+	a[i] /= 3;
+	a[i] %= 1000;
+	s[i - 1] = 9;
+	s[i - 1] *= s[i - 1];
+	s[i] = -100000L;
+	s[i] /= 7;
+	q = &a[1];
+	*q = 5;
+	a[i - 1] %= 3;
+	return (int)(a[2] + a[3] + s[1] + s[i] + a[1]);
+}
+''', 6464, 'cc: No code table for op: &', None),
+    ('C1-18', 'lp[1] *= 3, sp->l *= 5, t[k].l *= 1000, /=, %=', r'''
+struct s {
+	int x;
+	long l;
+} *sp, sv, t[3];
+long *lp, b[3];
+int k;
+main()
+{
+	lp = b;
+	sp = &sv;
+	k = 1;
+	b[1] = 7;
+	b[2] = 40000L;
+	sv.l = 11;
+	t[k].l = 300;
+	lp[1] *= 3;
+	lp[2] /= 7;
+	sp->l *= 5;
+	sp->l %= 7;
+	t[k].l *= 1000;
+	t[k].l /= 3;
+	return (int)(b[1] + b[2] + sv.l + t[1].l);
+}
+''', -25331, 'cc: No code table for op: &', None),
     ('C1-19', 'add(c ? dh(i) : ++i, 1.0) with two register variables: the second arm in SI',
      '''double dh(n) int n; { return n * 1.5; }
 double add(a, b) double a, b; { return a + b; }
@@ -1250,6 +1317,183 @@ def triggers(cc, realbin):
     return problems, lines
 
 
+# ---- the corrections that change how a compilation ends -------------------
+#
+# Some corrections change what cc and its passes say and leave, not what a
+# program computes (since step F6). Each trigger is a command line of mutos_cc in a
+# scratch directory with its files; its end - (exit status, what cc and the
+# passes wrote, stdout then stderr, {name: bytes} of the files it left) - is
+# pinned for the original mode and for the corrected one. With stand-ins,
+# every pass is a script that writes its name and arguments to a line of
+# the root's file trace, whose lines of as and ld count among the files as
+# "trace" (CC-01: the names they get; cc's temporary names without their
+# process number); else the passes are the MUTOS root's. A twin source, where there
+# is one, must give the corrected run's .s with -F (C1-10: every constant
+# atof() cannot convert is 1.0, as the first one is).
+
+STAND_IN = b'#!/bin/sh\nprintf "%s\\n" "${0##*/} $*" >> "${0%/*}/../trace"\nexit 0\n'
+
+
+def cc_end(cc, args, files, stand_ins, opts, mode):
+    """mutos_cc <opts> <args> in a scratch directory with files: ((exit
+    status, stdout + stderr, {name: bytes} of the files left), the rule
+    log)."""
+    with tempfile.TemporaryDirectory(prefix='corrcc') as tmp:
+        work = os.path.join(tmp, 'w')
+        os.makedirs(work)
+        for name, data in files.items():
+            path = os.path.join(work, name)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, 'wb') as f:
+                f.write(data)
+        env = {k: v for k, v in os.environ.items()
+               if k not in ('MUTOS_MODE', 'MUTOS_RULELOG', 'MUTOS_ROOT')}
+        env['MUTOS_RULELOG'] = os.path.join(tmp, 'log')
+        if mode:
+            env['MUTOS_MODE'] = mode
+        if stand_ins:
+            root = os.path.join(tmp, 'root')
+            for d in ('lib', 'bin', 'tmp'):
+                os.makedirs(os.path.join(root, d))
+            for p in ('lib/cpp', 'lib/c0', 'lib/c1', 'lib/c2', 'bin/as', 'bin/ld'):
+                with open(os.path.join(root, p), 'wb') as f:
+                    f.write(STAND_IN)
+                os.chmod(os.path.join(root, p), 0o755)
+            env['MUTOS_ROOT'] = root
+        r = subprocess.run([cc] + list(opts) + list(args), cwd=work, capture_output=True,
+                           env=env)
+        left = {}
+        for dirpath, _, names in os.walk(work):
+            for n in names:
+                rel = os.path.relpath(os.path.join(dirpath, n), work)
+                if rel not in files:
+                    left[rel] = check_accounting.read(os.path.join(dirpath, n))
+        if stand_ins and os.path.exists(os.path.join(root, 'trace')):
+            trace = check_accounting.read(os.path.join(root, 'trace'))
+            trace = re.sub(rb'/tmp/ctm(\d)\d+', rb'/tmp/ctm\1',
+                           trace.replace(root.encode() + b'/', b'<root>/'))
+            left['trace'] = b''.join(ln + b'\n' for ln in trace.split(b'\n')
+                                     if ln.startswith((b'as ', b'ld ')))
+        return ((r.returncode, r.stdout + r.stderr, left),
+                check_accounting.readlog(os.path.join(tmp, 'log')))
+
+
+def cc_same(end, want):
+    """Whether the end is the pinned one; a file pinned True may have any
+    bytes."""
+    st, msgs, left = end
+    wst, wmsgs, wleft = want
+    return st == wst and msgs == wmsgs and set(left) == set(wleft) and \
+        all(w is True or left[n] == w for n, w in wleft.items())
+
+
+def compile_triggers_cases():
+    """[(rule, name, args, files, stand-ins, the original's end, the
+    corrected mode's end, the twin source or None)]."""
+    cases = []
+    # C1-10: from the second constant atof() cannot convert on (L-07: its
+    # scale overflows), the original's c1 is killed; the corrected one says
+    # so each time and writes its .s whole
+    unconv = '1.00000000000000000e-38'
+    c10a = ('double d1 = %s;\ndouble d2 = %s;\nmain()\n{\n\treturn 0;\n}\n'
+            % (unconv, unconv))
+    c10b = ('int a[10];\n'
+            'f(n)\n{\n\tint i, s;\n\n\ts = 0;\n\tfor (i = 0; i < n; i++)\n'
+            '\t\ts += a[i] * i + a[n - i];\n\treturn s;\n}\n'
+            'g(n)\n{\n\tswitch (n) {\n\tcase 1: return a[1];\n\tcase 2: return a[2] + n;\n'
+            '\tcase 7: return a[n] * a[3];\n\t}\n\treturn f(n) + f(n + 1);\n}\n'
+            'double\nh(x)\ndouble x;\n{\n\treturn x * %s;\n}\n'
+            'double\nk(x)\ndouble x;\n{\n\treturn x + %s;\n}\n'
+            'main()\n{\n\treturn g(3);\n}\n' % (unconv, unconv))
+    fpe = lambda *lines: b''.join(b'%d: floating point over or under flow\n\n' % n
+                                  for n in lines)
+    cases += [
+        ('C1-10', 'two constants atof() cannot convert', ['-S', 'p.c'],
+         {'p.c': c10a.encode()}, False,
+         (1, fpe(0), {'p.s': b''}), (1, fpe(0, 1), {'p.s': True}),
+         c10a.replace(unconv, '1.0')),
+        ('C1-10', 'the second in a function, after 512 bytes of code', ['-S', 'p.c'],
+         {'p.c': c10b.encode()}, False,
+         (1, fpe(18), {'p.s': True}), (1, fpe(18, 24), {'p.s': True}),
+         c10b.replace(unconv, '1.0')),
+    ]
+    # CC-01: a source's name that would run past ts[] or a block; the
+    # passes stand-ins (cc names each source when there are several; as
+    # gets each object's name, ld the objects)
+    fill = ['p' * 95 + '/a.c'] * 9 + ['p' * 25 + '/a.c']
+    cc01a = fill + ['p' * 65 + '/a.c', 'q' * 60 + '/b.c']
+    cc01b = ['-c'] + ['p' * 95 + '/a%d.c' % i for i in range(40)]
+    srcs = lambda names: {n: b'' for n in names if n.endswith('.c')}
+    named = lambda names: b''.join(n.encode() + b':\n' for n in names if n.endswith('.c'))
+    asl = lambda objs: b''.join(b'as -gC -o %s <root>/tmp/ctm3\n' % o.encode() for o in objs)
+    refused = (b"cc: a read of 7070, memory the original has not allocated (beyond the "
+               b"break, the frames below main()'s) - the original depends on state the "
+               b"port does not model here; refused\n")
+    cases += [
+        ('CC-01', 'ts[] full at tsa + 1000, a name into av[]', cc01a, srcs(cc01a), True,
+         (0, named(cc01a), {'trace': asl(['a.o'] * 11 + ['b.o']) +
+                            b'ld -X <root>/lib/crt0.o a.o ! -lc\n'}),
+         (0, named(cc01a), {'trace': asl(['a.o'] * 11 + ['b.o']) +
+                            b'ld -X <root>/lib/crt0.o a.o b.o -lc\n'}), None),
+        ('CC-01', 'malloc() blocks, one overrun (the original: refused)', cc01b,
+         srcs(cc01b), True,
+         (2, named(cc01b[:11]) + refused, {'trace': asl(['a%d.o' % i for i in range(9)])}),
+         (0, named(cc01b), {'trace': asl(['a%d.o' % i for i in range(40)])}), None),
+    ]
+    # C0-09: a source given by a long path, which cpp writes into its line
+    # marks
+    q = 'int x;\nmain()\n{\n\tint y;\n\n\ty = 3;\n\treturn y;\n}\n'
+    pz = 'int x;\nmain()\n{\n\tint y;\n\n\ty = 3;\n\treturn y + z;\n}\n'
+    d73, d70 = 'd' * 73, 'd' * 70
+    cases += [
+        ('C0-09', 'a valid source by a path of 77 characters', ['-c', d73 + '/q.c'],
+         {d73 + '/q.c': q.encode()}, False,
+         (1, b'd' * 64 + b'x:1: Symbol table overflow\n', {}), (0, b'', {'q.o': True}),
+         None),
+        ('C0-09', 'a message after a path of 74 characters', ['-c', d70 + '/p.c'],
+         {d70 + '/p.c': pz.encode()}, False,
+         (1, b'd' * 64 + b'z:7: z undefined; func. main\n', {}),
+         (1, b'd' * 63 + b':7: z undefined; func. main\n', {}), None),
+    ]
+    return cases
+
+
+def compile_triggers(cc):
+    problems, lines = [], []
+    for rule, name, args, files, stand_ins, want_orig, want_corr, twin in \
+            compile_triggers_cases():
+        what = '%s %s' % (rule, name)
+        runs, logs_of = {}, {}
+        for tag, opts, mode in RUNS:
+            runs[tag], logs_of[tag] = cc_end(cc, args, files, stand_ins, opts, mode)
+        tool = rule.split('-')[0].lower()
+        if (runs['none'], logs_of['none']) != (runs[DEFAULT_RUN], logs_of[DEFAULT_RUN]):
+            problems.append('%s: without a switch not the default, the %s mode'
+                            % (what, modes.DEFAULT))
+        for tag, kind in (('original', 'met'), ('-F', 'applied')):
+            if not any(x[0] == tool and x[1] == rule and x[2] == kind for x in logs_of[tag]):
+                problems.append('%s, %s: the rule log lacks "%s %s"' % (what, tag, rule, kind))
+        if any(x[2] == 'applied' for x in logs_of['original'] + logs_of['-H']):
+            problems.append('%s: an applied rule in the original mode' % what)
+        for tags, want, whose in ((('original', '-H'), want_orig, 'the original\'s pinned'),
+                                  (('-F', 'corrected'), want_corr, 'pinned')):
+            for tag in tags:
+                if not cc_same(runs[tag], want):
+                    st, msgs, left = runs[tag]
+                    problems.append('%s, %s: (%d, %r, %r), %s (%d, %r, %r)'
+                                    % (what, tag, st, msgs, sorted(left), whose,
+                                       want[0], want[1], sorted(want[2])))
+        if twin is not None:
+            with tempfile.TemporaryDirectory(prefix='corrtwin') as d:
+                st, msgs, text = compile_s(cc, d, twin, ['-F'])
+            got = runs['-F'][2].get('p.s')
+            if st != 0 or got is None or got.decode('latin-1') != text:
+                problems.append('%s, -F: the .s is not the twin\'s (1.0 for each constant)'
+                                % what)
+        lines.append('%s: original exit %d, -F exit %d' % (what, want_orig[0], want_corr[0]))
+    return problems, lines
+
+
 # ---- ld's corrections ------------------------------------------------------
 #
 # A link ends right when its exit status is 0 exactly if every message is a
@@ -1260,7 +1504,10 @@ def triggers(cc, realbin):
 
 def ld_triggers_cases():
     """[(rule, name, argv, files, libt (the root's lib/libt.a, out of date,
-    or None), the original's end, the corrected mode's end)]."""
+    or None), the original's end, the corrected mode's end[, extra])] -
+    extra: {'logs': True} where the rule is met and applied though the end
+    is the same, {'bytes': True} where the correction changes the output's
+    bytes (LD-10)."""
     w = lambda *v: struct.pack('<%dH' % len(v), *v)
     mk = check_accounting.mkobj
     main_o = mk(text=w(0xe8, 0, 0x90c3), syms=[('_main', 0x22, 0), ('_foo', 0x20, 0)])
@@ -1288,7 +1535,7 @@ def ld_triggers_cases():
          (1, False, b'ld:' + ood + b'ld:' + nr), (1, False, b'ld:' + ood + b'ld:' + nr)),
         ('LD-06', 'a warning alone (as the original)', ['main.o', 'foo.o', '-lt'],
          files, libt, (0, True, b'ld:' + ood), (0, True, b'ld:' + ood)),
-    ] + ld_text_cases(files, nr)
+    ] + ld_text_cases(files, nr) + ld_part_cases()
 
 
 def ld_text_cases(files, nr):
@@ -1317,6 +1564,39 @@ def ld_text_cases(files, nr):
          big, None, (0, True, b''), (1, False, b'ld:' + ovf)),
         ('LD-09', 'texts of 30,000, 30,000 and 5,466 bytes with -i (as the original)',
          ['-i', 'a.o', 'b.o', 'c66.o'], big, None, (0, True, b''), (0, True, b'')),
+    ]
+
+
+def ld_part_cases():
+    """The triggers of LD-10 (-D's pad) and LD-11 (an object that ends where
+    one of its parts begins)."""
+    w = lambda *v: struct.pack('<%dH' % len(v), *v)
+    mk = check_accounting.mkobj
+    m_o = mk(text=w(0x90c3), syms=[('_main', 0x22, 0)])
+    d_o = mk(text=w(0x90c3), data=w(1, 2), syms=[('_d', 0x23, 2)])
+    h = mk(text=w(0x90c3), data=w(5, 6), syms=[('_h', 0x22, 0)])
+    files = {'m.o': m_o, 'd.o': d_o,
+             'h.o': h[:16],  # its header alone
+             'hs.o': h[:16 + 2 + 4 + 6],  # all but its symbols
+             'hc.o': h[:-4],  # cut inside its symbols
+             'x.a': check_accounting.mkar([('h.o', h[:16])])}
+    eof = lambda n: b'ld:%s: Premature EOF\n' % n
+    return [
+        ('LD-10', '-D 40, then data with a symbol', ['-D', '40', 'd.o', 'm.o'], files, None,
+         (1, False, b'_d: ld:d.o: Multiply defined\n'), (0, True, b''), {'bytes': True}),
+        ('LD-10', '-D 4000 after the files: the output short', ['m.o', 'd.o', '-D', '4000'],
+         files, None, (0, True, b''), (0, True, b''), {'logs': True, 'bytes': True}),
+        ('LD-10', '-D 40 with -i (as the original)', ['-i', '-D', '40', 'd.o', 'm.o'], files,
+         None, (0, True, b''), (0, True, b'')),
+        ('LD-11', 'an object of its header alone', ['m.o', 'h.o'], files, None,
+         (0, True, b''), (4, False, eof(b'h.o'))),
+        ('LD-11', 'an object without its symbols', ['m.o', 'hs.o'], files, None,
+         (0, True, b''), (4, False, eof(b'hs.o'))),
+        ('LD-11', 'an archive member of its header alone, asked for',
+         ['-u', '_h', 'm.o', 'x.a'], files, None,
+         (1, False, b'Undefined:\n_h\n'), (4, False, eof(b'x.a(h.o)'))),
+        ('LD-11', 'an object cut inside its symbols (as the original)', ['m.o', 'hc.o'],
+         files, None, (4, False, eof(b'hc.o')), (4, False, eof(b'hc.o'))),
     ]
 
 
@@ -1367,14 +1647,16 @@ def ld_emulated(argv, files, libt):
 
 def ld_triggers(ld, realbin):
     problems, lines = [], []
-    for rule, name, argv, files, libt, want_orig, want_corr in ld_triggers_cases():
+    for case in ld_triggers_cases():
+        rule, name, argv, files, libt, want_orig, want_corr = case[:7]
+        extra = case[7] if len(case) > 7 else {}
         runs, logs = {}, {}
         for tag, opts, mode in RUNS:
             runs[tag], logs[tag] = check_accounting.ld_run(ld, files, libt, opts + argv, mode)
         what = '%s %s (ld %s)' % (rule, name, ' '.join(argv))
         # the rule log: a trigger the correction changes meets the rule in
         # the original mode and applies it with -F; the others do neither
-        changes = want_orig != want_corr
+        changes = want_orig != want_corr or extra.get('logs', False)
         if (runs['none'], logs['none']) != (runs[DEFAULT_RUN], logs[DEFAULT_RUN]):
             problems.append('%s: without a switch not the default, the %s mode'
                             % (what, modes.DEFAULT))
@@ -1393,8 +1675,15 @@ def ld_triggers(ld, realbin):
             why = ld_ends_right(runs[tag])
             if why:
                 problems.append('%s, %s: %s' % (what, tag, why))
-        if len({r[3] for r in runs.values()}) != 1:
-            problems.append('%s: the output\'s bytes depend on the mode' % what)
+        # the output's bytes: the same in all runs that leave one, but where
+        # the correction moves them (LD-10)
+        if extra.get('bytes'):
+            groups = (('original', '-H'), ('-F', 'corrected'))
+        else:
+            groups = (tuple(t for t, _, _ in RUNS),)
+        for group in groups:
+            if len({runs[t][3] for t in group if runs[t][3] is not None}) > 1:
+                problems.append('%s: the output\'s bytes depend on the mode' % what)
         line = '%s %s: original %r, -F %r' % (rule, name, want_orig[:2], want_corr[:2])
         if realbin:
             kind = ld_emulated(argv, files, libt)
@@ -1884,6 +2173,20 @@ def as_triggers_cases():
             0000000020000000'''), b'')),
         # bc is 72 03 E9 (jc over the jmp: reaches L when the carry is
         # clear), bnc 73 03 E9 (when it is set) - bhis's and blo's bytes
+        # AS-19: the intermediate file is removed on every way out. The ends
+        # are pinned with the number of files left in the root's tmp/.
+        ('AS-19', 'cannot open output file',
+         b'.text\n\tnop\n',
+         (4, None, b'cannot open output file nodir/x.o\n', 1),
+         (4, None, b'cannot open output file nodir/x.o\n', 0),
+         {'args': ['-o', 'nodir/x.o', 'x.s']}),
+        ('AS-19', 'the standard input without -o',
+         b'.text\n\tnop\n',
+         (4, None, b'Warning input file (null) does not end in .s\ncannot open output file \n',
+          1),
+         (4, None, b'Warning input file (null) does not end in .s\ncannot open output file \n',
+          0),
+         {'args': [], 'stdin': b'.text\n\tnop\n'}),
         ('AS-20', 'bc and bnc to a label: on the carry clear and set',
          b'.text\n\tbc L\n\tbnc L\nL:\tnop\n',
          (0, hx('''
@@ -1914,10 +2217,11 @@ def as_triggers_cases():
     ]
 
 
-def as_run(as_, src, opts=(), mode=None):
-    """mutos_as <opts> -o x.o x.s in a scratch directory with its own MUTOS
-    root: ((exit status, the object or None, stdout + stderr), the rule
-    log)."""
+def as_run(as_, src, opts=(), mode=None, args=None, stdin=b''):
+    """mutos_as <opts> -o x.o x.s (or <opts> <args>, the standard input
+    stdin) in a scratch directory with its own MUTOS root: ((exit status,
+    the object or None, stdout + stderr, the number of files left in the
+    root's tmp/), the rule log)."""
     with tempfile.TemporaryDirectory(prefix='corras') as tmp:
         root = os.path.join(tmp, 'root')
         os.makedirs(os.path.join(root, 'tmp'))
@@ -1929,25 +2233,36 @@ def as_run(as_, src, opts=(), mode=None):
         env['MUTOS_RULELOG'] = os.path.join(tmp, 'log')
         if mode:
             env['MUTOS_MODE'] = mode
-        r = subprocess.run([as_] + list(opts) + AS_ARGS, cwd=tmp, capture_output=True,
-                           env=env)
+        r = subprocess.run([as_] + list(opts) + list(AS_ARGS if args is None else args),
+                           cwd=tmp, capture_output=True, env=env, input=stdin)
         obj = check_accounting.read(os.path.join(tmp, 'x.o'))
-        return ((r.returncode, obj, r.stdout + r.stderr),
+        return ((r.returncode, obj, r.stdout + r.stderr,
+                 len(os.listdir(os.path.join(root, 'tmp')))),
                 check_accounting.readlog(os.path.join(tmp, 'log')))
 
 
-def as_ends_right(end):
-    """Why the assembly does not end as an assembly must, or None."""
-    st, obj, msgs = end
-    if (st == 0) != (b'***ERROR***' not in msgs):
-        return 'exit status %d with%s an error message' % (st, '' if b'***ERROR***' in msgs
-                                                            else 'out')
+def as_same(end, want):
+    """Whether the run's end is the pinned one: a pin of three - (exit
+    status, object, messages) - leaves the files in tmp/ out."""
+    return end == want if len(want) == 4 else end[:3] == want
+
+
+def as_ends_right(end, no_tmp=False):
+    """Why the assembly does not end as an assembly must, or None; no_tmp
+    (AS-19 active): nor may it leave its intermediate file."""
+    st, obj, msgs, left = end
+    if no_tmp and left:
+        return 'its intermediate file left in tmp/'
+    # an error: "***ERROR***", or a file the assembler cannot open
+    bad = b'***ERROR***' in msgs or b'annot open' in msgs
+    if (st == 0) != (not bad):
+        return 'exit status %d with%s an error message' % (st, '' if bad else 'out')
     if (obj is not None) != (st == 0):
         return 'exit status %d, %s object left' % (st, 'an' if obj is not None else 'no')
     return None
 
 
-def as_emulated(src):
+def as_emulated(src, args=None, stdin=b''):
     """The emulated original as against mutos_as in the original mode, on the
     trigger: its kind ('same' or another, with the detail) - 'refused'
     where the port refuses because the original does not finish (it
@@ -1959,7 +2274,8 @@ def as_emulated(src):
         with open(os.path.join(tmp, 'x.s'), 'wb') as f:
             f.write(src)
         # (ascmp.py runs mutos_as in the original mode)
-        res = ascmp.compare(AS_ARGS, tmp, port=AS)
+        res = ascmp.compare(AS_ARGS if args is None else args, tmp, port=AS,
+                            stdin=stdin)
         kind, _ = ascmp.classify(res)
         if kind != 'same' and res.pst == 2 and \
                 b'the original depends on state the port does not model here; refused' \
@@ -1969,20 +2285,26 @@ def as_emulated(src):
 
 
 def show_end(end):
-    st, obj, msgs = end
-    return '(%d, %s, %r)' % (st, 'None' if obj is None else obj.hex(), msgs)
+    st, obj, msgs = end[:3]
+    return '(%d, %s, %r%s)' % (st, 'None' if obj is None else obj.hex(), msgs,
+                               ', %d in tmp/' % end[3] if len(end) == 4 else '')
 
 
 def as_triggers(as_, realbin):
     problems, lines = [], []
     ends_right = 'AS-17' in active_corrections('as')
+    no_tmp = 'AS-19' in active_corrections('as')
     for case in as_triggers_cases():
         rule, name, src, want_orig, want_corr = case[:5]
         changes = want_orig != want_corr
-        logs = case[5] if len(case) > 5 else changes
+        extra = case[5] if len(case) > 5 else {}
+        if isinstance(extra, bool):
+            extra = {'logs': extra}
+        logs = extra.get('logs', changes)
+        args, stdin = extra.get('args'), extra.get('stdin', b'')
         runs, logs_of = {}, {}
         for tag, opts, mode in RUNS:
-            runs[tag], logs_of[tag] = as_run(as_, src, opts, mode)
+            runs[tag], logs_of[tag] = as_run(as_, src, opts, mode, args, stdin)
         what = '%s %s' % (rule, name)
         if (runs['none'], logs_of['none']) != (runs[DEFAULT_RUN], logs_of[DEFAULT_RUN]):
             problems.append('%s: without a switch not the default, the %s mode'
@@ -1995,21 +2317,21 @@ def as_triggers(as_, realbin):
         if any(x[2] == 'applied' for x in logs_of['original'] + logs_of['-H']):
             problems.append('%s: an applied rule in the original mode' % what)
         for tag in ('original', '-H'):
-            if runs[tag] != want_orig:
+            if not as_same(runs[tag], want_orig):
                 problems.append('%s, %s: %s, the original\'s pinned %s'
                                 % (what, tag, show_end(runs[tag]), show_end(want_orig)))
         for tag in ('-F', 'corrected'):
-            if runs[tag] != want_corr:
+            if not as_same(runs[tag], want_corr):
                 problems.append('%s, %s: %s, pinned %s'
                                 % (what, tag, show_end(runs[tag]), show_end(want_corr)))
-            why = as_ends_right(runs[tag]) if ends_right else None
+            why = as_ends_right(runs[tag], no_tmp) if ends_right else None
             if why:
                 problems.append('%s, %s: %s' % (what, tag, why))
         line = '%s %s: original exit %d, -F exit %d%s' % (
             rule, name, want_orig[0], want_corr[0],
             '' if changes else ' (as the original)')
         if realbin:
-            kind = as_emulated(src)
+            kind = as_emulated(src, args, stdin)
             if kind not in ('same', 'refused'):
                 problems.append('%s: the emulated original against mutos_as: %s' % (what, kind))
             line += '; the emulated original %s' % (
@@ -2031,9 +2353,11 @@ def as_tree(as_):
     with and without -1: the same exit status, object and messages but where
     the corrected mode's L-05 applies (the floating constants of the
     copy's runtime) and in a probe of a corrected bug (AS_PROBES) - and
-    where an assembly reports an error, no object with -F (AS-17). Returns
-    (problems, lines, {rule: sources it applied in})."""
+    where an assembly reports an error, no object with -F (AS-17), and no
+    intermediate file left in tmp/ with -F (AS-19, which changes nothing
+    else). Returns (problems, lines, {rule: sources it applied in})."""
     problems, applied = [], {}
+    no_tmp = 'AS-19' in active_corrections('as')
     names = subprocess.run(['git', 'ls-files'], cwd=REPO, capture_output=True,
                            text=True).stdout.split()
     srcs = [n for n in names if n.endswith('.s') or n.endswith('.s.golden')]
@@ -2058,6 +2382,12 @@ def as_tree(as_):
                     ends[mode] = (r.returncode, check_accounting.read(obj), r.stdout, r.stderr)
                     rules = {x[1] for x in check_accounting.readlog(log)
                              if x[0] == 'as' and x[2] == 'applied'}
+                    left = os.listdir(os.path.join(root, 'tmp'))
+                    if left and mode == '-F' and no_tmp:
+                        problems.append('the tree\'s %s (as -F %s): its intermediate file '
+                                        'left in tmp/' % (src, ' '.join(opts)))
+                    for n in left:
+                        os.unlink(os.path.join(root, 'tmp', n))
                 runs += 1
                 for rule in rules:
                     applied.setdefault(rule, set()).add(src)
@@ -2066,6 +2396,7 @@ def as_tree(as_):
                     st, _, out, err = ends['-H']
                     ends['-H'] = (st, None, out, err)
                     rules = rules - {'AS-17'}
+                rules = rules - {'AS-19'}  # no intermediate file left: checked above
                 if ends['-H'] != ends['-F'] and \
                         not rules <= {'L-05'} | AS_PROBES.get(src, set()):
                     problems.append('the tree\'s %s (as %s): -F gives another end, '
@@ -2073,7 +2404,7 @@ def as_tree(as_):
                                                      ', '.join(sorted(rules)) or 'none'))
     line = '%d assemblies of the tree\'s %d assembler sources with -H and -F: the same but ' \
         'where L-05 converts a constant, in the probes of corrected bugs and (AS-17) no ' \
-        'object after an error; applied: %s' % (
+        'object after an error, and with -F no intermediate file left (AS-19); applied: %s' % (
             runs, len(srcs), '; '.join('%s in %s' % (r, ', '.join(sorted(s)))
                                        for r, s in sorted(applied.items())) or 'none')
     return problems, [line], applied
@@ -2081,7 +2412,7 @@ def as_tree(as_):
 
 def active_corrections(tool):
     """The rules of docs/RULES.md's register that are active corrections of
-    tool (c1, ld)."""
+    tool (cc, c0, c1, ld, as)."""
     out = []
     with open(os.path.join(REPO, 'docs', 'RULES.md'), encoding='utf-8') as f:
         for line in f:
@@ -2122,6 +2453,9 @@ def main():
     args = ap.parse_args()
 
     problems, lines = triggers(args.cc, args.realbin)
+    p, ln = compile_triggers(os.path.abspath(args.cc))
+    problems += p
+    lines += ln
     p, ln = ld_triggers(os.path.abspath(args.ld), args.realbin)
     problems += p
     lines += ln
@@ -2132,13 +2466,25 @@ def main():
     problems += p
     lines += ln
     rules = active_corrections('c1')
+    cc_cases = compile_triggers_cases()
     for rule in rules:
-        if not any(c[0] == rule for c in CASES):
+        if not any(c[0] == rule for c in CASES) and \
+                not any(c[0] == rule and c[5] != c[6] for c in cc_cases):
             problems.append('%s is active in docs/RULES.md but has no trigger here' % rule)
     for c in CASES:
         if c[0] not in rules:
             problems.append('%s has a trigger here but is no active correction of c1 in '
                             'docs/RULES.md' % c[0])
+    cc_rules = active_corrections('cc') + active_corrections('c0') + \
+        [r for r in rules if any(c[0] == r for c in cc_cases)]
+    for rule in cc_rules:
+        if not any(c[0] == rule and c[5] != c[6] for c in cc_cases):
+            problems.append('%s is active in docs/RULES.md but has no trigger here that '
+                            'changes how a compilation ends' % rule)
+    for rule in sorted({c[0] for c in cc_cases}):
+        if rule not in cc_rules:
+            problems.append('%s has a compilation\'s trigger here but is no active '
+                            'correction in docs/RULES.md' % rule)
     ld_rules = active_corrections('ld')
     ld_cases = ld_triggers_cases()
     for rule in ld_rules:
@@ -2172,17 +2518,22 @@ def main():
         return 1
     print('check_corrected: the default the %s mode; %d trigger(s) of %d correction(s) of c1 '
           '(%s): the original\'s values in the original mode, C\'s with -F%s; %d trigger(s) of '
+          '%d of cc, c0 and c1 (%s): how the original\'s compilation ends in the original '
+          'mode, the corrected one with -F; %d trigger(s) of '
           '%d of ld (%s): the original\'s end in the original mode, a link\'s with -F%s; %d '
           'trigger(s) of %d of as (%s): the original\'s object and messages in the original '
           'mode, the corrected ones with -F%s; fuzz_c.py --mode corrected: %s'
-          % (modes.DEFAULT, len(CASES), len(rules), ', '.join(rules),
+          % (modes.DEFAULT, len(CASES), len({c[0] for c in CASES}),
+             ', '.join(sorted({c[0] for c in CASES})),
              ', linked and emulated with and without c2' if args.realbin else '',
+             len(cc_cases), len(cc_rules), ', '.join(cc_rules),
              len(ld_cases), len(ld_rules), ', '.join(ld_rules),
              ', the emulated original\'s the same' if args.realbin else '',
              len(as_cases), len(as_rules), ', '.join(as_rules) or 'none',
              (', the emulated original\'s the same' if args.realbin else '') +
              '; the tree\'s assembler sources the same with -F but for L-05\'s constants, '
-             'the probe of AS-03 and the object after an error (AS-17)',
+             'the probe of AS-03, the object after an error (AS-17) and the intermediate '
+             'file (AS-19)',
              '%d + %d + %d programs (arrays, longs, longs and register variables), every '
              'failure a bug not corrected yet' % (args.fuzz, args.fuzz, args.fuzz)
              if args.fuzz else 'not run'))

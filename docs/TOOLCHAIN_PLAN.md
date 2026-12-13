@@ -56,7 +56,9 @@ corrected in the corrected mode, and names of more than 14 characters
 refused by `cc` and `ar` -; `cc -o name.c` is meant, not a bug; `atof.o`
 and `ecvt.o` are made byte for byte from v7's sources; the goldens of
 Milestone 1, the 8087 passes and `em`'s screen mode will not come; and no
-MUTOS source for the V30 exists to check `-1` against. Next: F6.
+MUTOS source for the V30 exists to check `-1` against. **F6 done the
+same day** (section 9.1), a patch per bug. Next: nothing planned; the
+owner's to decide.
 
 **The test of it all (2026-11-07)**: the project owner built the MUTOS 1700
 kernel on Linux with its original, unchanged makefile, through `mutos_make` and
@@ -825,6 +827,9 @@ recommendations throughout (`STATUS.md`, "The decisions of 2026-12-13").
     refusals; each a patch of its own, checked as every step (`make test`,
     the parts of `make check-realbin` of the tool, `make check-docs`, a
     fresh clone).
+
+    **Done** (2026-12-13; `STATUS.md`, "Step F6"): AS-19, C1-10, LD-10, LD-11,
+    CC-01, C0-09, C1-18; CC-07 and AR-01 refused - F6 is done.
 
 ### 9.2 Settled the same day
 

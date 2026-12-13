@@ -1,7 +1,7 @@
 .\" mutos_ld.1 - the MUTOS 1700 link editor
 .\" Formatted with the man(7) macros: man ./mutos_ld.1
 .ds Mr /usr/local/lib/mutos_root
-.TH MUTOS_LD 1 "2026-12-06" "MUTOS 1700 Cross Toolchain" "MUTOS 1700"
+.TH MUTOS_LD 1 "2026-12-13" "MUTOS 1700 Cross Toolchain" "MUTOS 1700"
 .SH NAME
 mutos_ld \- MUTOS 1700 link editor
 .SH SYNOPSIS
@@ -268,6 +268,24 @@ a text of 65,468 bytes or more: the padding to 64 bytes wraps the
 text's size.
 In the corrected mode it is the error
 .BR "text overflow" .
+.TP
+.B LD\-10
+.B \-D
+without
+.B \-i
+pads the data by the size of the text too little: a data symbol after it
+is
+.BR "Multiply defined" ,
+and without one the output is shorter than its header says.
+In the corrected mode the data is padded to the size given.
+.TP
+.B LD\-11
+An object that ends where one of its parts begins \(em a header alone,
+say \(em is read as if that part were empty: its text, data or symbols
+are missing from the output, without a message.
+In the corrected mode such an object is
+.BR "Premature EOF" ,
+as one cut inside a part is.
 .PP
 And it links the corrected C library:
 .BI \-l x
@@ -399,18 +417,6 @@ the header holds the entry point of the last input.
 An object with 32K bytes or more of text or data: its symbol table is
 looked for 64K too early.
 Refused.
-.TP
-.B LD\-10
-.B \-D
-without
-.B \-i
-pads the data too little: a data symbol after it is
-.BR "Multiply defined" ,
-and without one the output is short.
-.TP
-.B LD\-11
-An object that ends where one of its parts begins is read as if that
-part were empty: the output is short, without a message.
 .PP
 The output is limited to 64K bytes of address space, or to 64K bytes of
 text and 64K bytes of data with

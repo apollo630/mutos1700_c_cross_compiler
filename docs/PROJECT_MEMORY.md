@@ -80,8 +80,8 @@ Guideline 11).
 | 2026-12-13 | Closed by the owner: he will not supply Milestone 1's goldens (`myhello`, `idhello`); the 8087 passes (`c0f`, `c1f`, `asf`, `libf.a`) will not come - his A7100 has no arithmetic processor; `em`'s screen mode is not needed (`em` is the "editor for mortals" - he pointed to Wikipedia's account of George Coulouris's `em`; its history is in `src/mutos_em/README.md`, a sentence in `mutos_em(1)`, as he chose from Claude's options); there are no MUTOS sources for the V30 as far as he knows - his project is presumably the first and only one. | `docs/TOOLCHAIN_PLAN.md`, section 9.2; `STATUS.md`, "The decisions of 2026-12-13" |
 
 Still to do (`docs/TOOLCHAIN_PLAN.md`, sections 3, 6, 7, 8 and 9, and
-`STATUS.md`, "Next up"): step F6 (decision 19, 2026-12-13, C0-09 added the
-same day), not started.
+`STATUS.md`, "Next up"): nothing - step F6 (decision 19, 2026-12-13, C0-09
+added the same day) is done, a patch per bug (`STATUS.md`, "Step F6").
 Nothing is left for the owner to decide: the plan was done with the manual
 pages of 2026-12-06, and what was still open was settled on 2026-12-13
 (`as`'s `bc` and `bnc`, AS-20; `cc -o name.c`; the remaining bugs, F6;
@@ -437,3 +437,13 @@ the manual pages on 2026-12-06, the rest on 2026-12-13, the table above.)
   source given by its whole path of 77 characters runs over `c0`'s
   `filename[64]` (C0-09, "Symbol table overflow"); the check now uses a short
   name, and he added C0-09 to F6. Next: F6.
+- 2026-12-13, step F6 (`STATUS.md`, "Step F6"; `docs/TOOLCHAIN_PLAN.md`,
+  section 9.1): "Weiter mit F6" - nine patches against `e88a41f`, one per
+  bug in the plan's order: AS-19 (`as_19.c`; also the floating overflow's
+  abort, found then), C1-10, LD-10 (the first rule of `ld` that changes
+  bytes: `bytes=1`), LD-11 (in `readhdr()`, not `dseek()`), CC-01 (`cc`'s
+  first rule, `ccrules/`, its mode found before the arguments), C0-09
+  (`c0rules/`), C1-18 (wider than listed: `lp[1] *= 3`, `sp->l *= 5`), CC-07
+  refused for a name ending in `.c`/`.s`, AR-01 refused for any name. New in
+  `check_corrected.py`: triggers of how a compilation ends, stand-ins for
+  the passes.

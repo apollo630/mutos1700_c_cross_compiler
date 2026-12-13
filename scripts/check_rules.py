@@ -53,6 +53,7 @@ REPO = os.path.normpath(os.path.join(HERE, '..'))
 
 # the tool's ported sources and its rules directory
 TOOLS = {
+    'cc': ('src/mutos_cc/ccport', 'src/mutos_cc/ccrules'),
     'c0': ('src/mutos_cc/c0port', 'src/mutos_cc/c0rules'),
     'c1': ('src/mutos_cc/c1port', 'src/mutos_cc/c1rules'),
     'c2': ('src/mutos_cc/c2port', 'src/mutos_cc/c2rules'),

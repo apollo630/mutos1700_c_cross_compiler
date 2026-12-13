@@ -45,6 +45,19 @@ uint16_t rule_ld_08(uint16_t size, int16_t (*add)(int16_t, int16_t, uint16_t));
  */
 uint16_t rule_ld_09(uint16_t size, int16_t (*add)(int16_t, int16_t, uint16_t));
 /*
+ * LD-10: endload()'s -D in pass 2, its number num - returns where dorigin
+ * is to end after the zero words (the corrected mode: at the data's origin
+ * plus num, as pass 1 counted; the original's: where (int16_t)dorigin
+ * reaches num)
+ */
+uint16_t rule_ld_10(int16_t num);
+/*
+ * LD-11: readhdr() has read the header of the object at loc (in words) -
+ * 1 when a part of it lies past the file's end and the link is to end
+ * with "Premature EOF" (the corrected mode); else 0
+ */
+int	rule_ld_11(int32_t loc);
+/*
  * LIBC-F: getfile() opens -lX's "/lib/libX.a" (name: its address in the
  * image) - returns the open file of "/lib/fixed/libX.a" in the corrected
  * mode, if there is one, else -1 (the original's lookup goes on)

@@ -2263,3 +2263,87 @@ original does the same (`cccmp.py files --run`), so the port was right and
 the check wrong: it now compiles the file by its short name. But a path of
 64 characters is nothing unusual on a host - `/home/<user>/` and a project's
 directories reach it quickly -, so the owner added C0-09 to F6.
+
+## Step F6: the last corrections (2026-12-13)
+
+Decision 19 in the plan's order, a patch for each.
+
+**AS-19.** The hook sits in `as_exit()`, the port's `exit()` of `libc.a`:
+every way out passes it, so one hook covers the two the original forgets -
+`pass2()`'s "cannot open output file" and, found while writing the triggers,
+`onfpe()`'s abort after a floating overflow (`ascmp.py` counts the files left
+in each root's `tmp/` and showed one for `fltsig.s` from the original too).
+The rule asks whether the file is there - `TMPF` set and the name found on
+the host, a question that leaves the image alone - and in the corrected mode
+closes and removes it. The tree check had to learn that AS-19 changes
+nothing of an assembly's end but the file: `fltsig.s` applies AS-03 and now
+AS-19 too.
+
+**C1-10.** `c1_atof()` counts the overflows as the original's `fpecount`
+does and, from the second on, lets the signal kill `c1` - the port's model of
+v7 resetting a caught signal. The hook asks the rule there; in the corrected
+mode the answer is `fpeintr()`, as if it had called `signal()` again. In the
+original mode the log entry must be written before `c1` goes, so the rule
+writes it itself instead of noting it for `c1_rule_mark()`; its range runs
+from the last whole buffer (`ftell()` rounded down to 512) to the end, which
+is what the accounting needs where both runs fail: the first overflow's
+message has already made the compilation an error. The checks of values
+could not take it - no program computes anything here -, so the triggers
+pin how `cc` ends, and the twin with `1.0` shows the corrected `.s` complete.
+
+**LD-10.** The loop that writes `-D`'s zero words compares a signed
+`dorigin` with the number; with the data's origin added, the end can pass
+32K. So the rule computes the end - unsigned in the corrected mode, the
+original's own way, word by word, in the original mode - and the hook's loop
+runs until `dorigin` reaches it. It is the first rule of `ld` that changes
+the output's bytes; the checks had assumed none would, and now read
+`bytes=1` in the log.
+
+**LD-11.** The fix idea's second way, `dseek()` reporting a part it cannot
+reach, would have broken `ld`: `step()` finds the end of an archive by a
+`dseek()` past it that leaves the size 0, and `getfile()` a file without a
+word. So the rule sits in `readhdr()`, after the header: it works out where
+`load2()` will read each part and compares that with the file's length,
+asked of the host (`sys_fstat_size()`, a question of the port's). In words,
+as `dseek()` counts - which is how a cut inside a part's first word turned
+out to be LD-11 too.
+
+**CC-01.** `cc` had no rules until now; its mode was only passed on, after
+the options. A source's name is copied while the options are read, so the
+rule needs the mode before them: `cc_mode_init()` looks for `-F` and `-H`
+anywhere on the command line - a letter after a `-` decides, as in the
+original's switch, so the scan cannot take anything else for one - and
+else for `MUTOS_MODE`, as the passes will see it. The rule measures the
+name in the image, gives it a block when it would not fit, and leaves the
+original's own check after the copy alone: where no name runs past a block,
+`cc` allocates as the original does, and its refusals of what it cannot
+model are the original mode's alone now.
+
+**C0-09.** The first rule of `c0`, so `c0rules/` came with it: a header and
+the rule, no `c0rules.c` - `c0` has its mode already. The hook is the loop
+that copies the name, the rule's answer whether to store the character:
+from the 64th on the corrected mode drops it. One entry per name, written at
+the first character that does not fit; the original mode's `met` there too.
+
+**C1-18.** The `&` that `hardlongs()` puts around the left operand of a
+long `*=` is optimized after the operand itself, and `unoptim()` folds
+`&*p` only for a plain `*`. The operand had become op 89 by then - the very
+addition node, retyped as the element -, so the rule gives it back its
+operator and the address's type, and the code tables do the rest. Writing
+the triggers showed the bug wider than the entry: any indirection through
+an addition of a constant or a name, `lp[1]` and `sp->l` through a pointer
+in memory too.
+
+**CC-07.** No rule: a refusal of the port, in both modes, as `make`'s
+MK-12. `getsuf()` already counts the characters after the last `/`; where
+it gives up on a name longer than 14 that ends in `.c` or `.s`, the port now
+stops. That narrows the decision's "a source's name" to what can be told
+from the name - `-o x_long_program_name` and a long library stay as they
+were, since the original handles them as a short one.
+
+**AR-01.** A refusal as CC-07, in `main()` once the names are known:
+every name after the archive's and the position name, measured after their
+last `/` with trailing slashes left out, as `trim()` would. `arfuzz.py`
+drew names past 14 characters so often that half its cases ended in the
+refusal; it draws them seldom now. With that F6 is done: seven rules and two
+refusals, a patch each.

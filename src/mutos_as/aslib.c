@@ -604,6 +604,20 @@ c_unlink(uint16_t name)
 	return 0;
 }
 
+/*
+ * EXTENSION (the rule AS-19, asrules/as_19.c): whether a file of that name
+ * is there - a question of the port's, answered on the host; the image
+ * (errno) is left as it is.
+ */
+int
+as_file_exists(uint16_t name)
+{
+	char path[4096];
+
+	host_name(name, path, sizeof(path));
+	return access(path, F_OK) == 0;
+}
+
 static int16_t
 sys_access(uint16_t name, int16_t mode)
 {
@@ -1191,6 +1205,7 @@ as_exit(int16_t status)
 {
 	uint16_t iop;
 
+	rule_as_19(status);	/* AS-19: no intermediate file left (asrules/) */
 	for (iop = STDIN; iop < rw(LASTBUF); iop = (uint16_t)(iop + 8))
 		c_fclose(iop);
 	check_farptr();

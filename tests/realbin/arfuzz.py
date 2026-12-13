@@ -11,7 +11,8 @@ mode for mode.
 What a case is made of:
   * a pool of files: sizes of 0 to 1500 bytes (odd and even, the block
     edges 511 to 513 among them), names of 1 to 20 characters (past
-    DIRSIZ = 14 now and then), in the directory and in a subdirectory,
+    DIRSIZ = 14 seldom: the port refuses such a name since step F6,
+    AR-01), in the directory and in a subdirectory,
     modes with the set-id and sticky bits, uids and gids above 127,
     times from 1970 to 2038 and past it (a time that is a negative
     long);
@@ -54,6 +55,10 @@ OWNERS = [(0, 0), (0, 1), (1, 1), (100, 50), (127, 127), (128, 128), (200, 255),
           (255, 255), (65535, 65535), (1000, 1000), (256, 257)]
 LONG = ['a_name_longer_than_14', 'exactly14chars', 'fifteen_chars_15',
         'twenty_chars_in_name_', 'x' * 14, 'y' * 15]
+# names of exactly 14 characters; a longer one the port refuses (since step
+# F6: AR-01), which ends the case - drawn seldom, to keep the refusal checked
+LONG14 = [n for n in LONG if len(n) == 14]
+PAST14 = [n for n in LONG if len(n) > 14]
 KEYS = 'vucl'
 
 
@@ -77,7 +82,9 @@ def make_file(rng, n=None):
 
 def make_pool(rng):
     names = ['f%d' % i for i in range(rng.randrange(3, 9))]
-    names += rng.sample(LONG, rng.randrange(0, 3))
+    names += rng.sample(LONG14, rng.randrange(0, 3))
+    if rng.random() < .05:
+        names.append(rng.choice(PAST14))
     pool = {}
     for n in names:
         pool[n] = make_file(rng)

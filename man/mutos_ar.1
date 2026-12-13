@@ -1,7 +1,7 @@
 .\" mutos_ar.1 - the MUTOS 1700 archiver
 .\" Formatted with the man(7) macros: man ./mutos_ar.1
 .ds Mr /usr/local/lib/mutos_root
-.TH MUTOS_AR 1 "2026-12-06" "MUTOS 1700 Cross Toolchain" "MUTOS 1700"
+.TH MUTOS_AR 1 "2026-12-13" "MUTOS 1700 Cross Toolchain" "MUTOS 1700"
 .SH NAME
 mutos_ar \- MUTOS 1700 archive and library maintainer
 .SH SYNOPSIS
@@ -178,6 +178,8 @@ adds the file again each time,
 .B d
 reports it
 .BR "not found" .
+MUTOS cuts such a name to 14 characters, the host does not.
+Refused.
 .TP
 .B AR\-02
 A member shorter than its header says is reported as a
