@@ -141,4 +141,8 @@ void		rule_as_17(uint16_t out);
    mode */
 int		rule_as_18(uint16_t v, int16_t lo, int16_t hi);
 
+/* AS-20: rules 68 to 71, a long conditional branch - bc or bnc an error
+   in the corrected mode, nothing written (1: the action skipped); else 0 */
+int		rule_as_20(int16_t rule, uint16_t pvt);
+
 #endif /* MUTOS_ASRULES_H */

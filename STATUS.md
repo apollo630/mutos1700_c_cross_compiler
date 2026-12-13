@@ -11,9 +11,9 @@ the project applies to any unverified claim. The plan for the work ahead is
 held until 2026-10-20 are in [`docs/history/`](docs/history/), the narrative behind
 them in [`docs/DEVLOG.md`](docs/DEVLOG.md).
 
-Last updated: 2026-12-06.
+Last updated: 2026-12-13.
 
-## At a glance (2026-12-06)
+## At a glance (2026-12-13)
 
 Where each milestone and stage stands; the sections below hold the evidence and
 the dates of each check.
@@ -30,6 +30,7 @@ the dates of each check.
 | The corrected mode (stage F) | F0 to F3b done (2026-11-08 to 2026-11-11; F3b's check on the hardware passed 2026-11-14). **F4 done 2026-12-02** (the owner's choice of 2026-11-30: the bugs of `c1` that make wrong code without a message, then valid C that `c1` refuses): C1-14, C1-16 (found with it), C1-15 and C1-05 done (2026-11-30) - group A complete; of group B, C1-09's documented form (an unsigned converted to floating) and C1-07 done (2026-11-30), C1-09's other forms - a shortage of registers - done 2026-12-01 (the tree compiled again with a higher register where the original would print one outside `regname[]`), and three bugs found with them corrected: C1-17, C1-19, C1-20 (wrong code without a message); C1-18 found, listed. With C1-11's triggers four more bugs found, all wrong code without a message: all four corrected (a field's `+=`, `-=`, `++`, `--` carrying into the bits above it; a field assignment's value popped into the address's register; a field's `&=` clearing the word; `y = (*p += 1)` never loading `p`); C1-11 done (a field's `*=` .. `>>=`, the address pinned in SI or DI where it has a side effect); C1-12 with C1-13 (relations of two constants folded), C1-04 (an assignment pushed as a floating argument keeps its value) and C1-08 (`xzero` restored after `longrel()`) done 2026-12-02 - group B complete. **AS done 2026-12-02**: `as` ported from its binary (decided 2026-12-01), `mutos_as`'s 80186/V30 features, `-F`/`-H` and L-05 kept. **F4b chosen the same day, done 2026-12-03**: `-1` reduced to the 80186/V30 words and forms, its shift counts 0 to 31 and known in pass 1; the bugs of `as` corrected in the corrected mode but AS-01 and AS-02 - AS-03 to AS-18, each a rule with its triggers (AS-06 with AS-10), AS-17 by leaving no object after an error; measured on the way: AS-13's limit is 126 characters, AS-18 checks `*n` alone (`#n` in a byte form is the compiler's conversion to a char, in the kernel's `amx.c`, `dlock.c`, `slp.c`), and the far jump with its segment exists (`jmpi off,#seg`) - the three confirmed by the owner on 2026-12-03. **F5 done 2026-12-03**: the corrected mode is the default of `cc`, `as` and `ld` (`-H` or `MUTOS_MODE=original` the original's behaviour); every check against the goldens and the originals runs in the original mode itself, the checks of the modes test the default; `check_v30.py` in the corrected mode too; the kernel's sources through its makefile in each mode, `kcmp.py -t -l` accounting for each difference (`check_kernel_mode.py`). **The corrected kernel booted and worked on the A7100 on 2026-12-05** (`docs/KERNEL_BUILD_CORRECTED.md`): the original's but for the corrected `arith.a` (text 50,560 bytes), every difference accounted for; also built with `-1` (text 49,216) and booted. **Stage F done** | "The corrected mode and `-1`"; "Step F4"; "Step AS"; "Step F4b"; "Step F5" |
 | `make install` | **done 2026-12-05** (decision 17, the owner's choices of that day): the thirteen commands `mutos_cc` .. `mutos_em` in `$(PREFIX)/bin`, the installed MUTOS root in `$(PREFIX)/lib/mutos_root` - the passes in its `lib/`, `tmp` a link to `/tmp` -, the manual pages of `man/` in `$(PREFIX)/share/man`; the tools built again with the installed root compiled in; `make uninstall`; checked by `tests/install/check_install.py` in `make test` | "`make install`" |
 | The manual pages | **written 2026-12-06** (the owner's choices of that day, section 8.4 of the plan): a page per command in section 1 (`mutos_cc` with its passes), `mutos_a.out(5)`, `mutos_ar(5)`, `mutos_as(7)` (the assembly language), `mutos_intro(7)` (the root, the modes, the C library); the original mode, the corrected mode and `-1` in sections of their own, every switch described, every known bug of the originals by its identifier; the four old pages retired | "The manual pages" |
+| `bc` and `bnc` (AS-20) | **decided and done 2026-12-13** (the owner's choice of that day): the question the manual pages left - `bc` and `bnc` reach their label when the carry is clear and set, the other way round from their names - settled as AS-20: an error in the corrected mode, the original's bytes with `-H` | "`bc` and `bnc`: AS-20" |
 | Next | nothing planned; the owner's to decide | `docs/TOOLCHAIN_PLAN.md`, section 8 |
 
 ---
@@ -1399,7 +1400,9 @@ The order of [`docs/TOOLCHAIN_PLAN.md`](docs/TOOLCHAIN_PLAN.md), section 3 (deci
    it works, the original kernel but for the corrected `arith.a`. **`make install`
    done 2026-12-05** ("`make install`" below; `docs/TOOLCHAIN_PLAN.md`, decision 17).
    **The manual pages written 2026-12-06** ("The manual pages" below;
-   `docs/TOOLCHAIN_PLAN.md`, section 8.4). Nothing further is planned.
+   `docs/TOOLCHAIN_PLAN.md`, section 8.4); the question they left, `bc` and
+   `bnc`, decided 2026-12-13 ("`bc` and `bnc`: AS-20" below). Nothing further
+   is planned.
 
 With steps 0 to 9 done, the MUTOS kernel was built with the cross toolchain on
 2026-11-07 - its original makefile unchanged, all 61 objects the real-hardware goldens,
@@ -4117,7 +4120,8 @@ manual) and, since 2026-10-25, measured against the original binary and its tabl
 - `lods`/`stos` under their literal Anlage-A spelling: the original does not have
   them either (it has `lodb`/`lodw`/`stob`/`stow`).
 - `bc`, `bnc` (the original's carry branches) and `scab`/`scaw`: in the original's
-  table, not in `mutos_as`.
+  table, not in `mutos_as` - in it since the port (step AS); `bc` and `bnc` an
+  error in the corrected mode since 2026-12-13 (AS-20).
 - Forms the original takes and `mutos_as` refuses (rare by hand, absent from the
   compiler's output and from the corpus): `pop cs`; a byte register as the operand of
   `push`, `pop` or `lea` (the original takes `pop al` as `pop ax`); `movb` and `cmpb`
@@ -4186,8 +4190,9 @@ grammar (`tests/realbin/astables.py --grammar`) and from the bytes of each
 construct - where the binary and the original manuals differ, the pages
 describe the binary (`docs/devlog/m8_install.md`, "The manual pages"). Found
 on the way: `as`'s `-g` is on from the start (AS-01 corrected), `bc`/`bnc`
-branch on the carry clear and set (listed as suspect), and AS-19 (the
-temporary file left after "cannot open output file"; emulator).
+branch on the carry clear and set (listed as suspect; since 2026-12-13 AS-20,
+below), and AS-19 (the temporary file left after "cannot open output file";
+emulator).
 
 **Checked**: every page by `groff -man -ww` and `mandoc -Tlint` without a
 warning (but mandoc's note that it does not parse the date);
@@ -4199,6 +4204,54 @@ installed root as `Mr` - 425 checks.
 - **Verified** (2026-12-06), the patch `man_01_manual_pages` against `bebff25`
   on a fresh clone: `make` without a warning; `make test` exit 0 (with
   `check_install.py`, 425 checks); `make check-docs` clean.
+
+## `bc` and `bnc`: AS-20 (done 2026-12-13, verified 2026-12-13)
+
+The manual pages left one question (found 2026-12-06): `bc lab` is `72 03
+E9 ..` and reaches `lab` when the carry is clear, `bnc lab` (`73 03 E9 ..`)
+when it is set - `bhis` and `blo` under other names, the other way round from
+the 8086's `jc` and `jnc`. The word table holds, for each long branch, the
+opcode of the short jump on the opposite condition; for `bc` and `bnc` it holds
+those of `jc` and `jnc` themselves. Whether that is meant cannot be shown (the
+manual lists neither word); a slip is likelier. Nothing in the tree uses
+either word. The owner chose on 2026-12-13, from Claude's three options, the
+one that needs no answer to that question:
+
+- **In the corrected mode `bc` and `bnc` are an error** - "bc would branch
+  when the carry is clear (blo: when set, bhis: when clear)", "bnc would branch
+  when the carry is set (bhis: when clear, blo: when set)" -, nothing is
+  written, and no object is left (AS-17). The rule AS-20
+  (`src/mutos_as/asrules/as_20.c`, `docs/RULES.md`), hooked in `action()`
+  before AS-11's hook, for rules 68 to 71 (a label, `@m`, `@reg`, `reg`);
+  `-1` changes nothing.
+- With `-H` (`MUTOS_MODE=original`) the original's bytes, as before; the rule
+  log says `met`.
+- Not chosen: leaving it documented only, and giving the words the 8086's
+  meaning in the corrected mode - with which a source would branch one way
+  under `mutos_as` and the other way under the original `as` on the A7100.
+  `blo` and `bhis` are the branches on a set and a clear carry in either
+  mode.
+
+Recorded in `docs/MUTOS_ORIGINAL_BUGS.md` (AS-20, out of "Suspect"),
+`man/mutos_as.1` (CORRECTED MODE) and `man/mutos_as.7` (the branches),
+`src/mutos_as/README.md`, `docs/TOOLCHAIN_PLAN.md` (section 6),
+`docs/devlog/m7_rules.md` ("AS-20") and `docs/PROJECT_MEMORY.md`.
+
+- **Verified** (2026-12-13), the patch `as20_01_bc_bnc` against `540ab71`
+  on a fresh clone: `make` without a warning; `make test` exit 0 -
+  `check_corrected.py` with four triggers of AS-20 (`bc` and `bnc` to a
+  label; `bc @cx`, `bnc cx`; `bnc @(bx)`, `bc` to an external; `blo`,
+  `bhis`, `jc`, `jnc` unchanged), 78 triggers of 16 corrections of `as`, the
+  tree's 369 assembler sources the same with `-F` (none has either word),
+  `check_rules.py` 52 rules, `check_accounting.py`; `make check-docs`
+  clean; both pages without a warning from `groff -man -ww` and `mandoc
+  -Tlint`. Of `make check-realbin`, the parts of `as`:
+  `check_corrected.py --realbin` (the emulated original gives the pinned
+  objects of the original mode for all four triggers), `astables.py
+  --check-c` and `--check-v30`, `ascmp.py cases` and `goldens` (432 runs,
+  432 the same), and `asfuzz.py`'s three runs (no serious difference) - the
+  rule changes nothing in the original mode, which the rest of
+  `check-realbin` checks.
 
 ---
 

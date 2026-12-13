@@ -1,7 +1,7 @@
 .\" mutos_as.1 - the MUTOS 1700 assembler
 .\" Formatted with the man(7) macros: man ./mutos_as.1
 .ds Mr /usr/local/lib/mutos_root
-.TH MUTOS_AS 1 "2026-12-06" "MUTOS 1700 Cross Toolchain" "MUTOS 1700"
+.TH MUTOS_AS 1 "2026-12-13" "MUTOS 1700 Cross Toolchain" "MUTOS 1700"
 .SH NAME
 mutos_as \- MUTOS 1700 assembler
 .SH SYNOPSIS
@@ -243,6 +243,27 @@ extended to a word, from \-128 to 255 for a byte operand, and from 0 to
 otherwise it is the error
 .B "Value out of range for a byte constant"
 with the range.
+.TP
+.B AS\-20
+.B bc
+branches when the carry flag is clear and
+.B bnc
+when it is set, as
+.B bhis
+and
+.B blo
+do \(em the opposite of their names and of the 8086's
+.B jc
+and
+.BR jnc .
+In the corrected mode each is an error,
+.B "bc would branch when the carry is clear (blo: when set, bhis: when clear)"
+and
+.BR "bnc would branch when the carry is set (bhis: when clear, blo: when set)" ;
+.B blo
+is the branch on a set carry,
+.B bhis
+the one on a clear carry, in either mode.
 .SS "Crashes and garbage in place of a message"
 .TP 8
 .B AS\-03

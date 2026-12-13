@@ -1465,6 +1465,8 @@ def as_triggers_cases():
     REFUSED14 = (b"as: a system call through crt0's far pointer, written over - the original "
                  b"depends on state the port does not model here; refused\n")
     DIVOVF = b'Division overflow in an expression (-32768 by -1)'
+    BC = b'bc would branch when the carry is clear (blo: when set, bhis: when clear)'
+    BNC = b'bnc would branch when the carry is set (bhis: when clear, blo: when set)'
 
     def FPE(text, line):
         e = b'***ERROR*** floating point over/under flow- assembly aborted\n%s, line %d\n' % (
@@ -1880,6 +1882,35 @@ def as_triggers_cases():
          (0, hx('''
             07010600000000000c000000000000009a00000000900880000000005f660000
             0000000020000000'''), b'')),
+        # bc is 72 03 E9 (jc over the jmp: reaches L when the carry is
+        # clear), bnc 73 03 E9 (when it is set) - bhis's and blo's bytes
+        ('AS-20', 'bc and bnc to a label: on the carry clear and set',
+         b'.text\n\tbc L\n\tbnc L\nL:\tnop\n',
+         (0, hx('''
+            07010c00000000000c000000000000007203e905007303e90000900000000000
+            00000000000000004c0000000000000002000a00'''), b''),
+         (2, None,
+          errs((BC, 2), (BNC, 3)))),
+        ('AS-20', 'bc @cx and bnc cx (rules 70 and 71; AS-11 not reached)',
+         b'.text\n\tbc @cx\n\tbnc cx\n',
+         (0, hx('070108000000000000000000000000007202eae17302eae10000000000000000'), b''),
+         (2, None,
+          errs((BC, 2), (BNC, 3)))),
+        ('AS-20', 'bnc @(bx) and bc to an external (rules 69 and 68)',
+         b'.text\n\tbnc @(bx)\n\tbc _f\n',
+         (0, hx('''
+            07010a00000000000c000000000000007302ea277203e9f7ff00000000000000
+            098000005f6600000000000020000000'''), b''),
+         (2, None,
+          errs((BNC, 2), (BC, 3)))),
+        ('AS-20', 'blo, bhis, jc and jnc (as the original)',
+         b'.text\n\tblo L\n\tbhis L\nL:\tjc L\n\tjnc L\n',
+         (0, hx('''
+            07010e00000000000c000000000000007303e905007203e9000072fe73fc0000
+            0000000000000000000000004c0000000000000002000a00'''), b''),
+         (0, hx('''
+            07010e00000000000c000000000000007303e905007203e9000072fe73fc0000
+            0000000000000000000000004c0000000000000002000a00'''), b'')),
     ]
 
 

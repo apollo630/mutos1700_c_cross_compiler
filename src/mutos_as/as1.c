@@ -230,6 +230,8 @@ action(int16_t rule, uint16_t pvt)
 	uint16_t p, f;
 	uint16_t args[1];
 
+	if (rule_as_20(rule, pvt))	/* AS-20: bc, bnc (asrules/) */
+		return 0;
 	if (rule_as_11(rule, pvt))	/* AS-11: a branch to @m, @reg (asrules/) */
 		return 0;
 	switch (rule) {

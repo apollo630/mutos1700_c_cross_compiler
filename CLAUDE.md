@@ -902,8 +902,10 @@ looked up under `$MUTOS_ROOT` - an environment variable, by default the build tr
   the originals runs in the original mode itself, and the kernel in the corrected mode
   has its guide (`docs/KERNEL_BUILD_CORRECTED.md`) - its boot on the A7100 is the owner's.
 * **Done after it**: the corrected kernel booted on the A7100 (2026-12-05, F5's last
-  part); `make install` (2026-12-05, `docs/TOOLCHAIN_PLAN.md`, decision 17).
-* **Next**: the manual pages (`docs/TOOLCHAIN_PLAN.md`, section 8).
+  part); `make install` (2026-12-05, `docs/TOOLCHAIN_PLAN.md`, decision 17); the
+  manual pages (2026-12-06, decision 18); AS-20 (2026-12-13): `as`'s `bc` and `bnc`,
+  which branch on the opposite carry, an error in the corrected mode.
+* **Next**: nothing planned; the owner's to decide (`docs/TOOLCHAIN_PLAN.md`, section 8).
 
 ### 📌 Active Goal
 * See `STATUS.md` for the current, verified task-level status — it is updated

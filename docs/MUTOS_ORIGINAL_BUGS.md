@@ -42,7 +42,7 @@ output depends on state that is not modelled; "linked unchanged" (a
 routine of `libc.a` that no tool of the project re-enacts) that every
 program linked with `libc.a` gets the original routine, bug and all.
 
-Last updated: 2026-12-06.
+Last updated: 2026-12-13.
 
 ## Overview
 
@@ -105,6 +105,7 @@ Last updated: 2026-12-06.
 | AS-17 | `as` | after an "Illegal relocatable expression" in pass 2 the bytes written for the statement carry the type of an earlier expression (`6752`, a stale return address, before the first) into the object the original still writes | code reading | reproduced |
 | AS-18 | `as` | a byte constant `*n` out of range is written without a message: its low byte - sign-extended into a word operand (`add bx,*200.` is `add bx,-56`), cut for a byte operand (`mov al,*300.` is `mov al,44`) and for `int` | emulator | reproduced; `-1`'s `push` and `imul` check it (an extension) |
 | AS-19 | `as` | after "cannot open output file" the temporary file `/tmp/ASXXXXXX` is left behind (also for a source read from the standard input without `-o`) | emulator | reproduced |
+| AS-20 | `as` | `bc` and `bnc` branch on the opposite carry: `bc lab` reaches `lab` when the carry is clear (as `bhis`), `bnc lab` when it is set (as `blo`) | emulator, code reading | reproduced; an error in the corrected mode (`-F`) |
 | C0-01 | `c0` | folding `-32768 / -1`, `-32768 / 1` (or `%`) faults (8086 divide error) | emulator | refused |
 | C0-02 | `c0` | reads past the end of the file for ever: a name, a comment or a `#` line that runs into it | emulator, fuzzing | refused |
 | C0-03 | `c0` | an initialized array of zero-length elements divides by 0 | emulator, fuzzing | refused |
@@ -2244,6 +2245,50 @@ integers of every length). L-08 to L-14 were found with it.
   no output; `man/mutos_as.1` lists it.
 - **Fix idea.** Close and remove the intermediate file before `exit(4)`.
 
+### AS-20 `bc` and `bnc` branch on the opposite carry
+
+- **Symptom.** `bc lab` is `72 03 E9 ..`: `jc` over the `jmp lab`, so it
+  reaches `lab` when the carry is clear; `bnc lab` is `73 03 E9 ..` and
+  reaches `lab` when the carry is set. They are `bhis` and `blo` under
+  other names - where the 8086's own names (`jc`, `jnc`: `jc` = `jb`, `jnc`
+  = `jae`) make `bc` the branch on a set carry, `blo`'s, and `bnc` the one
+  on a clear carry, `bhis`'s. No message: `add ax,bx` / `bc over` reaches
+  `over` exactly when the addition did not carry.
+- **Why.** A long conditional branch is a short jump on the opposite
+  condition over a `jmp` (the manual, 8.2: `beq lab` is `jne *3; jmp lab`),
+  and the word table (`optab`, data 455c) holds that short jump's opcode:
+  `beq` `75` (`jne`), `blo` `73` (`jae`), `bhis` `72` (`jb`), and so for all
+  twelve branch words but two. For `bc` it holds `72` and for `bnc` `73` -
+  the opcodes of `jc` and `jnc` themselves, not of their opposites.
+- **Evidence.** Code reading of the table (`tests/realbin/astables.py
+  --optab`, found 2026-12-06 writing the manual pages), the bytes under the
+  emulator (`tests/realbin/ascmp.py`'s case "bc and bnc"; the triggers of
+  `tests/rules/check_corrected.py`). Whether it is meant is not known, and
+  the manual cannot tell: its table of branches
+  (`docs/MUTOS1700_Assembler_as.pdf`, Anlage B) has neither word, and gives
+  `bhis`, `blo` and "bloss" the code 0x00 - an earlier state of the table.
+  A slip is likelier than intent: the opcodes are those that fit the names
+  if the inversion is forgotten, and the names follow the 8086's `jc` and
+  `jnc`. Intent would make `bc` the PDP-11's `bcc` ("carry clear"), whose
+  name it is not, and `bnc` its negation, which the PDP-11 does not have.
+  Nothing of the tree has either word - the compiler writes neither, and
+  no assembler source of the tree (the kernel's `mch.s` among them) uses
+  one.
+- **This project.** Reproduced: `mutos_as` is the port and has the table.
+  **Corrected** in the corrected mode since 2026-12-13 (the owner's choice
+  of that day; the rule AS-20, `docs/RULES.md`): `bc` and `bnc` are an
+  error - "bc would branch when the carry is clear (blo: when set, bhis:
+  when clear)", "bnc would branch when the carry is set (bhis: when clear,
+  blo: when set)" -, nothing is written, and no object is left (AS-17).
+  Not the other opcode: a source would then branch one way under
+  `mutos_as` and the other way under the original `as` on the machine,
+  whichever reading is right. As an error, every source the corrected mode
+  takes branches as it does under the original. `blo` and `bhis` are the
+  same bytes in either mode, `jc` and `jnc` the short jumps.
+- **Fix idea.** `73` for `bc` and `72` for `bnc` in the table - if the words
+  are ever wanted with the 8086's meaning (not wanted, the owner,
+  2026-12-13: an error, `blo` and `bhis` are there).
+
 ## `c0`
 
 
@@ -4180,18 +4225,6 @@ these.
   `getree()`. Code reading; `mutos_c1` refuses.
 - **`c1`, a STRASG's degree** is never set by `getree()`: the `a`/`b`
   traces print a leftover word. Only in the traces.
-- **`as`, `bc` and `bnc`** (found 2026-12-06, writing the manual pages): a
-  long conditional branch is a short jump on the opposite condition over a
-  `jmp`, and the word table holds that short jump's opcode (`beq`: `75`,
-  `jne`). For `bc` it holds `72` (`jc`) and for `bnc` `73` (`jnc`), so `bc
-  lab` is `72 03 e9 ..` and reaches `lab` when the carry is clear, `bnc lab`
-  when it is set - as `bhis` (`72`) and `blo` (`73`) do. Read from the
-  binary's table (`tests/realbin/astables.py --optab`, `optab` at data 455c);
-  `mutos_as` has the table and does the same. Whether it is meant is not
-  known: the manual's table of branches (`docs/MUTOS1700_Assembler_as.pdf`,
-  Anlage B) has neither word, and the PDP-11's `bcc` ("carry clear") may be
-  the model of `bc`; the compiler writes neither, and no source of the tree
-  has one. `man/mutos_as.7` says what they do.
 - **`cc`, `-o` with a `.c` or `.o` name**: v7's `cc` refuses it ("Would
   overwrite"); the MUTOS `cc` takes the name as an input file as well
   and writes the output under the name without suffix and directory -

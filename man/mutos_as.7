@@ -1,6 +1,6 @@
 .\" mutos_as.7 - the assembly language of the MUTOS 1700 assembler
 .\" Formatted with the man(7) macros: man 7 ./mutos_as.7
-.TH MUTOS_AS 7 "2026-12-06" "MUTOS 1700 Cross Toolchain" "MUTOS 1700"
+.TH MUTOS_AS 7 "2026-12-13" "MUTOS 1700 Cross Toolchain" "MUTOS 1700"
 .SH NAME
 mutos_as \- MUTOS 1700 assembly language
 .SH DESCRIPTION
@@ -600,7 +600,13 @@ does, and
 .B bnc
 when it is set, as
 .B blo
-does.
+does \(em the opposite of their names.
+In the corrected mode both are an error (see
+.BR mutos_as (1));
+.B blo
+is the branch on a set carry,
+.B bhis
+the one on a clear carry.
 .SS Control
 .TP 16
 .B clc stc cmc cld std cli sti

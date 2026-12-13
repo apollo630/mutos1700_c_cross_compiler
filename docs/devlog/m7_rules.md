@@ -2127,3 +2127,60 @@ tree with `-1` in both modes and checks `amx.o`'s line - `C1-03 2` and
 nothing else - and that the `-1` build against the 8086 build, which
 differs by the V30 rules alone, is not accounted for. Reproducing the
 owner's line from the repository's `amx.c` gave the same three counts.
+
+## AS-20: `bc` and `bnc` (2026-12-13)
+
+Writing the manual pages (2026-12-06, `docs/devlog/m8_install.md`) found
+that `bc` and `bnc` reach their label when the carry is clear and set, the
+other way round from their names; it went into the bug list as "suspect",
+since nothing of the tree uses them and the manual cannot say what was
+meant. Asked to explain it, Claude weighed the two readings and three ways
+to go; the owner chose the third on 2026-12-13.
+
+**What the table says.** A long branch is a short jump on the opposite
+condition over a `jmp`, and `optab` holds that short jump's opcode - for
+ten of the twelve branch words: `beq` `75` (`jne`), `blo` `73`, `bhis`
+`72`, `blos` `77`. `bc` has `72` and `bnc` `73`, the opcodes of `jc` and
+`jnc` themselves. On the 8086 a set carry is "below" (`jc` = `jb` = `72`),
+so `bc` with the 8086's meaning is `blo`, and the table makes it `bhis`.
+
+**The two readings.** A slip: the two opcodes are what one writes when the
+inversion is forgotten, the author having got it right for the ten others,
+and the names follow the 8086's `jc` and `jnc`. Intent: the other long
+branches have the PDP-11's names (`blo`, `blos`, `bhi`, `bhis`), and the
+PDP-11's `bcc` is the branch on a clear carry - but its name is `bcc`, not
+`bc`, and `bnc` would then be the branch on "not clear", which the PDP-11
+does not have. The manual's Anlage B lists neither word and has `bhis`,
+`blo` and "bloss" with the code 0x00, an earlier state of the table than the
+binary's. The slip is likelier; neither can be shown.
+
+**The three ways.** Leave it documented (what was there); give `bc` and
+`bnc` the 8086's meaning in the corrected mode; or make them an error
+there. The second would be the first correction of `as` that changes what
+working output means: AS-04, AS-05, AS-10, AS-11 and AS-12 replaced bytes
+that could not run as written, while `bc`'s bytes are a working branch. And
+a source with `bc` would then branch one way under `mutos_as` and the other
+way under the original `as` on the A7100, where the owner assembles too.
+The error needs no answer to the question of intent: every source the
+corrected mode takes means what it means under the original, and nothing
+is lost - `blo` and `bhis` are the same bytes, `jc` and `jnc` the short
+jumps. It is also how earlier questions of the kind were settled (`push
+*n` and `imul ...,*n` out of range under `-1`, a short jump that does not
+reach: an error rather than something written without a word).
+
+**The rule.** `as_20.c`, hooked in `action()` before its switch and before
+AS-11's hook - so that `bc @cx` is AS-20's error and not AS-11's `FF`. The
+word is found from its table entry, the value of the BRANCH token (`V(2)`
+for rules 68 and 71, `V(4)` for 69 and 70, as the actions read the opcode),
+by its name. In the corrected mode: "bc would branch when the carry is
+clear (blo: when set, bhis: when clear)" and the same for `bnc`, nothing
+written, and with the error no object (AS-17); `-1` changes nothing. The
+rule log has `met` in the original mode, `applied` in the corrected, with
+the word and the rule.
+
+**Checked** (2026-12-13). Four triggers in `check_corrected.py`: `bc` and
+`bnc` to a label, `bc @cx` and `bnc cx` (rules 70 and 71), `bnc @(bx)` and
+`bc` to an external (69 and 68), and `blo`, `bhis`, `jc`, `jnc` unchanged -
+with `--realbin` the emulated original gives the pinned objects of the
+original mode for all four. The 369 assembler sources of the tree are
+unchanged with `-F`: none has either word.

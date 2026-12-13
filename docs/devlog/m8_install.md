@@ -134,6 +134,8 @@ data is 1 -, which is why step 5 measured "no effect"; `-ng` turns it off
 is clear and set, the other way round from their names, the same as `bhis`
 and `blo` (`docs/MUTOS_ORIGINAL_BUGS.md`, "Suspect"): nothing of the tree uses
 them, so whether this is meant is left open; `mutos_as(7)` says what they do.
+(Decided 2026-12-13: AS-20, an error in the corrected mode -
+`docs/devlog/m7_rules.md`, "AS-20".)
 Also read for `ld(1)`: `-v name` is the remnant of a V7 overlay scheme - the
 second `-v` with the same name ends the link there - and `-S` drops each
 input's absolute symbols, external ones too, from the link.

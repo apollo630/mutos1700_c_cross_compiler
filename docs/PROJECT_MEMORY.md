@@ -73,15 +73,15 @@ Guideline 11).
 | 2026-12-05 | `make install` (Claude's recommendations, chosen by the owner): the thirteen commands `mutos_cc` .. `mutos_em` in `$(PREFIX)/bin` (`PREFIX` by default `/usr/local`); the passes `cpp`, `c0`, `c1`, `c2` only in the installed root's `lib/`, as on MUTOS, described in `mutos_cc(1)` (not as `mutos_cpp` .. `mutos_c2` in `bin/` with pages of their own); the installed root `$(PREFIX)/lib/mutos_root`, compiled into the installed tools; its `tmp` a link to `/tmp` (not a directory with mode 1777); the original German manual pages not installed (not into the root's `usr/man/`). The manual pages to come are taken into account: named as the commands, section by suffix, the installed root through the string `Mr`. | `docs/TOOLCHAIN_PLAN.md`, decision 17 and section 8; `STATUS.md`, "`make install`" |
 | 2026-12-06 | The manual pages, from Claude's questions (asked before writing, as he wished): besides the thirteen pages of the commands, `mutos_intro(7)` (the root, the modes, the C library), `mutos_a.out(5)` and `mutos_ar(5)`, the passes with all their options in `mutos_cc(1)`, the assembly language in a page of its own (`mutos_as(7)`); the original mode, the corrected mode and `-1` in sections of their own in the pages of `cc`, `as`, `ld` (the others: a section `MODES`, the original mode only); every bug of the originals by itself, its effect and its identifier, the corrected ones under `CORRECTED MODE`, the others under `BUGS`, `mutos_intro(7)` naming `docs/MUTOS_ORIGINAL_BUGS.md` for the details; the sections of the MUTOS 1700 pages, ENVIRONMENT and the modes' added, the original pages' content where it still holds. His requirements: English, cross-references, one wording, in the manner of the MUTOS 1700 pages, every switch in detail, the modes clearly apart. | `docs/TOOLCHAIN_PLAN.md`, decision 18; `CLAUDE.md`, Workflow Guideline 10; `STATUS.md`, "The manual pages" |
 | 2026-12-03 | Confirmed, the three points where step F4b's measurement changed the plan's wording: AS-13's limit is 126 characters (the buffer's; a statement of 127 is already a syntax error after which the original drops the rest of the file, a comment of 127 counts as two lines - in the corrected mode both are the error); AS-18 checks the byte constant `*n` only, not `#n` (`c1` writes C's conversion to a char that way: the kernel's `amx.c`, `dlock.c`, `slp.c`); AS-12 needs no new syntax - the original has `jmpi off,#seg` (rule 58), and the error of the form without a segment names it. Then: step F5. | `docs/TOOLCHAIN_PLAN.md`, step F4b; `STATUS.md`, "Step F4b" |
+| 2026-12-13 | `as`'s `bc` and `bnc`, which reach their label when the carry is clear and set - the other way round from their names, as `bhis` and `blo` do (found 2026-12-06, listed as suspect) -: after Claude's explanation (a slip in the table likelier than intent, neither provable) he chose Claude's recommendation, option C of three: in the corrected mode both are an error, nothing written, the original mode unchanged - not left as documented (A), not given the 8086's meaning (B), which would make a source branch one way under `mutos_as` and the other way under the original `as` on the A7100. `blo` and `bhis` are the branches on a set and a clear carry. The bug is AS-20, its rule `as_20.c`. | `docs/MUTOS_ORIGINAL_BUGS.md`, AS-20; `docs/RULES.md`; `STATUS.md`, "`bc` and `bnc`: AS-20" |
 
 Still the owner's to do or decide (`docs/TOOLCHAIN_PLAN.md`, sections 3, 6,
 7 and 8, and `STATUS.md`, "Next up"): nothing planned - the plan is done with
-the manual pages of 2026-12-06. Open: whether `as`'s `bc` and `bnc`, which
-branch on the carry clear and set the other way round from what their names
-suggest, are a bug (`docs/MUTOS_ORIGINAL_BUGS.md`, "Suspect"). (The port of
-`as` and the `.comm` difference were decided on 2026-12-01, the corrections
-of `as` and the shape of `-1` on 2026-12-02, `make install` on 2026-12-05, the
-manual pages on 2026-12-06, the table above.)
+the manual pages of 2026-12-06, and the one question they left - `as`'s
+`bc` and `bnc` - is decided (2026-12-13, AS-20). (The port of `as` and the
+`.comm` difference were decided on 2026-12-01, the corrections of `as` and
+the shape of `-1` on 2026-12-02, `make install` on 2026-12-05, the manual
+pages on 2026-12-06, `bc` and `bnc` on 2026-12-13, the table above.)
 
 ## The owner's setup
 
@@ -409,3 +409,8 @@ manual pages on 2026-12-06, the table above.)
   is initialized to 1; `-ng` makes an undefined name an error), and its
   `bc`/`bnc` branch on the carry clear and set respectively (listed as
   suspect).
+- 2026-12-13, AS-20 (`STATUS.md`, "`bc` and `bnc`: AS-20"): asked to explain
+  the `bc`/`bnc` finding and to help him decide; chose the error in the
+  corrected mode (option C). `as_20.c`, four triggers in
+  `check_corrected.py` (the emulated original's objects in the original
+  mode), the two pages of `as`, the bug list (out of "Suspect").

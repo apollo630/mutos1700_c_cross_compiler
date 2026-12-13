@@ -47,7 +47,8 @@ corrected mode has its guide (`docs/KERNEL_BUILD_CORRECTED.md`); on
 on the A7100" there), and so stage F is done too. `make install` was
 decided and done on 2026-12-05 (section 8, decision 17), and the manual
 pages were written on 2026-12-06 (section 8.4, decision 18): the plan is
-done.
+done. The question the pages left, `as`'s `bc` and `bnc`, was decided on
+2026-12-13 (section 6: AS-20).
 
 **The test of it all (2026-11-07)**: the project owner built the MUTOS 1700
 kernel on Linux with its original, unchanged makefile, through `mutos_make` and
@@ -341,6 +342,10 @@ Details and evidence: `docs/devlog/originals_and_ports.md`.
   with step 3.)
 - Whether `cc -o name.o` writing `name` is meant (listed as suspect in
   `docs/MUTOS_ORIGINAL_BUGS.md`).
+- ~~Whether `as`'s `bc` and `bnc` are meant~~ (found 2026-12-06: they reach
+  their label when the carry is clear and set, the other way round from
+  their names): **decided 2026-12-13** - AS-20, an error in the corrected
+  mode; the original mode keeps the original's bytes (`docs/RULES.md`).
 - `c0f`, `c1f`, `asf` and `libf.a`: the compiler passes, the assembler
   and the library for 8087 (K 1810 WM 87) code, as `cc.1.d` and
   `as.1.d` in `mutos/mutos_man/` say (2026-10-25; until then only
