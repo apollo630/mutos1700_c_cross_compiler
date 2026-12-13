@@ -31,7 +31,8 @@ the dates of each check.
 | `make install` | **done 2026-12-05** (decision 17, the owner's choices of that day): the thirteen commands `mutos_cc` .. `mutos_em` in `$(PREFIX)/bin`, the installed MUTOS root in `$(PREFIX)/lib/mutos_root` - the passes in its `lib/`, `tmp` a link to `/tmp` -, the manual pages of `man/` in `$(PREFIX)/share/man`; the tools built again with the installed root compiled in; `make uninstall`; checked by `tests/install/check_install.py` in `make test` | "`make install`" |
 | The manual pages | **written 2026-12-06** (the owner's choices of that day, section 8.4 of the plan): a page per command in section 1 (`mutos_cc` with its passes), `mutos_a.out(5)`, `mutos_ar(5)`, `mutos_as(7)` (the assembly language), `mutos_intro(7)` (the root, the modes, the C library); the original mode, the corrected mode and `-1` in sections of their own, every switch described, every known bug of the originals by its identifier; the four old pages retired | "The manual pages" |
 | `bc` and `bnc` (AS-20) | **decided and done 2026-12-13** (the owner's choice of that day): the question the manual pages left - `bc` and `bnc` reach their label when the carry is clear and set, the other way round from their names - settled as AS-20: an error in the corrected mode, the original's bytes with `-H` | "`bc` and `bnc`: AS-20" |
-| Next | nothing planned; the owner's to decide | `docs/TOOLCHAIN_PLAN.md`, section 8 |
+| The last open points | **settled 2026-12-13** (the owner's choices of that day, Claude's recommendations): step F6 decided (decision 19); `cc -o name.c` meant, not a bug; `atof.o` and `ecvt.o` made byte for byte from v7's sources (`tests/mutos_cc/libc_recon/`, in `make test`); not coming: the goldens of Milestone 1, the 8087 passes (no arithmetic processor in the owner's A7100), `em`'s screen mode; as far as the owner knows, no MUTOS source for the V30 exists; C0-09 found by the patch's `make test` (a valid source given by a path of 64 characters or more fails) and added to F6 | "The decisions of 2026-12-13" |
+| Next | step F6 (decision 19, not started): AS-19, C1-10, LD-10, LD-11, CC-01, C0-09, C1-18 corrected in the corrected mode; names of more than 14 characters refused by `cc` (CC-07) and `ar` (AR-01) in both modes | `docs/TOOLCHAIN_PLAN.md`, section 9 |
 
 ---
 
@@ -64,7 +65,8 @@ checks - `check_floatdat.sh` and `float_coverage/fltmodel.py` - and the assembly
 every real compiler `.s` in `tests/mutos_cc`, `mutos_cpp`'s, the compiler's,
 `tests/mutos_root/check_root.py` on the root and its lookup, and since 2026-10-24
 `tests/mutos_cc/check_driver.py`: the driver `mutos_cc` with the ported passes, since
-2026-10-25 also `cc -O` with `mutos_c2`, and since 2026-10-26 `tests/mutos_ar/check_libc.py`:
+2026-10-25 also `cc -O` with `mutos_c2`, since 2026-12-13 also `cc -O -c` making `libc.a`'s
+`atof.o` and `ecvt.o` from their sources, and since 2026-10-26 `tests/mutos_ar/check_libc.py`:
 `libc.a` rebuilt from its objects by `mutos_ar` and `mutos_ranlib`, and since 2026-11-02
 `tests/mutos_make/check_corpus.py`: the thirteen `Makefile.mutos` of `tests/mutos_cc/`
 run through `mutos_make` and the ported tools, `tests/mutos_binutils/check_tools.py`, and
@@ -595,7 +597,7 @@ switch of the plan, section 4.
   - not `mutos_as`'s `x.s:N: error: ...`.
 - *Words.* The original knows 273 words, `mutos_as` 173 (156 of them the original's):
   the 113 words of the 8087 (`fadd`, `fld`, ...: `asf` and `cc -f`, which the project
-  does not need), `bc`, `bnc`, `scab` and `scaw`;
+  does not need - the owner's A7100 has no arithmetic processor, 2026-12-13), `bc`, `bnc`, `scab` and `scaw`;
   `mutos_as` has 17 the original does not (`bloss`, `bound`, `enter`, `leave`,
   `pusha`, `popa`, `insb`, `insw`, `outsb`, `outsw` - those on `-1` -, `inb`, `outb`,
   `movsw`, `scas`, `scasb`, `repe`, `repne`), which the original reads as
@@ -1880,7 +1882,9 @@ and the prompt ">" (`-`, `-s` silent; `<`, `>` switch), `-e` (only the named fil
 `<file>.elog` and its replay `-r` (only with a terminal), 8-bit text, "sure? " for `q`/`e` with
 changes, `s///n` (the count), `z` (`s` asking at each match), `"`, `&`, `%` (screenfuls), `|cmd`, `!`
 with `%` and `!!`, `h` (help files of `/usr/lib/emhelp/`), `b+`/`b-`. **The screen mode `o` is
-refused.**
+refused** - not needed, the owner decided on 2026-12-13. Most of these commands are those of
+George Coulouris's `em`, the "editor for mortals" (Queen Mary College, London, 1975-76), from which
+MUTOS's evidently descends (`src/mutos_em/README.md`, "Where `em` comes from"; 2026-12-13).
 
 - **Sources**: `src/mutos_ed/ed.c`, `src/mutos_em/em.c` (the offsets of the binaries in the
   comments; a `Makefile` and a `README.md` each). The top-level `make all` builds them (`all: ld as cpp
@@ -1939,8 +1943,9 @@ refused.**
   pseudo-terminal, by hand), not against the originals; where the kernel
   refuses the break for a big line table is not known (the port refuses above 0xF000); nothing was run
   on the hardware.
-- **Not done**: em's screen mode (`o`, an ANSI terminal with the A7100's function keys - refused); the
-  manual pages of the two tools (at the end, Workflow Guideline 10).
+- **Not done**: em's screen mode (`o`, an ANSI terminal with the A7100's function keys - refused;
+  not needed, the owner's decision of 2026-12-13); the manual pages of the two tools (at the end,
+  Workflow Guideline 10; written 2026-12-06).
 
 ---
 
@@ -4048,12 +4053,13 @@ Every 80186 addition covered in this project's working spec (register/flag behav
 aside, which is a CPU runtime distinction, not an assembler-encoding one) is now
 implemented in at least best-effort form. **Only INSW/OUTSW carry real hardware
 confirmation** in the sense of a golden — the other twelve entries are unconfirmed by
-a real sample and should be the first candidates for verification if real V30-targeted
-source/object pairs ever become available; they now additionally carry
-independent-tooling cross-checks (see above), and the five rows marked ³ - every form
-`-1`'s rules write among them - ran on the V30, which is the best available
-substitute in the absence of a real MUTOS 1700 toolchain that supports them, but is
-explicitly NOT a replacement for that real evidence.
+a real sample, and would have been the first candidates for verification had real
+V30-targeted source/object pairs become available - as far as the owner knows there are
+none (2026-12-13: his A7100 with the V30 is presumably the first and only MUTOS 1700
+system for it; open item 2). They carry independent-tooling cross-checks (see
+above), and the five rows marked ³ - every form `-1`'s rules write among them - ran on
+the V30: the evidence there is, in the absence of a real MUTOS 1700 toolchain that
+supports them.
 
 **Behind the switch `-1` since 2026-10-25 (`docs/TOOLCHAIN_PLAN.md` section 4, step 5).**
 Until then `mutos_as` always accepted these instructions; the original `as` has
@@ -4253,19 +4259,140 @@ Recorded in `docs/MUTOS_ORIGINAL_BUGS.md` (AS-20, out of "Suspect"),
   rule changes nothing in the original mode, which the rest of
   `check-realbin` checks.
 
+## The decisions of 2026-12-13 (verified 2026-12-13)
+
+The owner asked for eight things on 2026-12-13: the three stale places in
+the documents brought up to date, help with the one open decision, a
+critical look at the bugs of the originals that remain with a
+recommendation, a recommendation on `atof.o` and `ecvt.o`, and four points
+closed by himself. He chose Claude's recommendations throughout;
+`docs/TOOLCHAIN_PLAN.md`, section 9, has the decisions.
+
+1. **The documents.** `docs/MUTOS_ORIGINAL_BUGS.md`'s overview said
+   "reproduced" or "refused" for AS-03 to AS-18 alone, without the
+   correction of step F4b that their entries describe - each row has
+   "corrected in the corrected mode (`-F`)" now (AS-06 with AS-10). Open
+   item 8 below said the manual pages still had to drop numeric labels; they
+   have none. The plan's section 6 said that `mutos_as` has neither `-l` (the
+   listing) nor `-e` (external symbols only); it has both since the port of
+   `as` (checked: `as -l` writes `t.L`, `as -e` keeps `_f` and drops `loc`).
+2. **`cc -o` with a `.c` or `.o` name** (listed as "Suspect"; measured
+   again: `cc -o foo.c` compiles `foo.c` into the program `foo`, `cc -c -o
+   obj/foo.o foo.c` writes `foo.o` into the current directory, `obj/` stays
+   empty, exit status 0): meant - the MUTOS `cc` replaced v7's "Would
+   overwrite" by code of its own, consistent and overwriting nothing. Not a
+   bug; out of "Suspect" into the introduction of `cc`'s section of the bug
+   list, and `mutos_cc(1)`'s `-o` names the case that surprises. CC-05's
+   fix idea no longer proposes v7's refusal. Not chosen: v7's refusal in the
+   corrected mode (it would break `cc -o foo.c` and `cc -c -o foo.o
+   foo.c`), an error only where the file written is not the one named.
+3. **The bugs that remain.** Looked at by what a user of the cross
+   toolchain can meet: wrong code from valid C without a message is left
+   only in `cpp` (CPP-01, CPP-13, rare spellings); valid C refused, C1-18;
+   a link that ends wrongly without a message, LD-10 and LD-11; small things
+   with a one-line fix, C1-10, AS-19, CC-01; the rest needs invalid input,
+   limits or absurd options, input `c1` never writes, or is a statistic -
+   and the tools with the original mode only keep it. New, found while
+   looking (and so in the bug list, Workflow Guideline 9): **CC-07** - a
+   source whose last component has more than 14 characters is no source to
+   `cc` (`cc -c a_rather_long_name.c` does nothing, exit status 0;
+   `cc a_rather_long_name.c` gives it to `ld`: "Bad format"), v7's
+   `getsuf()`; on MUTOS the kernel cuts such a name, on a host it is common.
+   With AR-01 (`ar` never matches a longer name) and MK-12 (`make` refuses
+   one) the three tools treated such names three ways. Measured under the
+   emulator: `cccmp.py files -c a_rather_long_name.c` and `cccmp.py files
+   a_rather_long_name.c` give `same`. **Chosen: step F6** (decision 19) -
+   AS-19, C1-10, LD-10, LD-11, CC-01 and C1-18 corrected in the corrected
+   mode, and names of more than 14 characters refused by `cc` (CC-07) and
+   `ar` (AR-01) in both modes, as `make` refuses them. Not chosen: CPP-01
+   and CPP-13 (a mode for `cpp` first); closing stage F as it was.
+   Recorded in the plan, the bug list's entries and `docs/PROJECT_MEMORY.md`;
+   **not started** - the next step. **C0-09 added to F6 the same day** - found by
+   this patch's own `make test` (item 9).
+4. **The goldens of Milestone 1** (`myhello`, `idhello`): the owner will not
+   supply them. Open item 1 is closed; `CLAUDE.md` and
+   `tests/mutos_ld/README.md` no longer wait for them.
+5. **`atof.o` and `ecvt.o`** (open items 6 and 7): they are compiled C, and
+   their sources are v7's. `ecvt.o` is v7's `ecvt.c`, unchanged; `atof.o` is
+   v7's `atof.c` with `exp += eexp;` and `if ((exp >>= 1) == 0) break;`
+   written so, and two functions added - `_fltu3()`, empty, whose name
+   `stacks.o` asks for so that a program computing in floating point links
+   this object (and not `fkatof.o`'s stubs), and `fltrd()`, `scanf`'s
+   floating conversion. Found by compiling v7's sources with `cc -O -c` in the
+   original mode and comparing the disassembly with the members'. **Chosen
+   and done**: `v7/libc/gen/` holds v7's two files (the V7 distribution's
+   `usr/src/libc/gen/`), `tests/mutos_cc/libc_recon/` the MUTOS sources with
+   a README; `tests/mutos_cc/check_driver.py` runs `cc -O -c` on each and
+   compares the object with `libc.a`'s member, byte for byte - the whole
+   chain `cpp`, `c0`, `c1`, `c2`, `as -gC`, the floating constants in a whole
+   object included. (The corrected mode gives the same two objects;
+   measured, not checked.) `NOTICE.md` names the two places.
+6. **The 8087 passes** (`c0f`, `c1f`, `asf`, `libf.a`): they will not come -
+   the owner's A7100 has no arithmetic processor (K 1810 WM 87). `cc -f`
+   keeps failing ("Can't find /lib/c0f"); `mutos_cc(1)` says that the cross
+   toolchain has no code for it; the plan's section 6 closes the point.
+7. **`em`'s screen mode** (`o`): not needed; it stays refused, and is not
+   planned. `em` is the "editor for mortals", which George Coulouris made
+   from `ed` at Queen Mary College, London, in 1975-76 (the owner pointed to
+   Wikipedia's account); MUTOS's `em` evidently descends from it - the prompt
+   `>`, `<` and `>`, the open mode `o` with `o+`, `o-`, `o;`, the commands
+   `"`, `&`, `%`, `b`, `h` with `/usr/lib/emhelp/`, `s///n`, `%` and `!!` in
+   `!` are QMC `em`'s; QMC's interactive `x` is MUTOS's `z`. Recorded in
+   `src/mutos_em/README.md` ("Where `em` comes from", with the sources), in a
+   sentence of `mutos_em(1)`, in the bug list's introduction of `em` and in
+   `NOTICE.md`.
+8. **MUTOS sources for the V30**: as far as the owner knows there are none;
+   his machine is presumably the first and only MUTOS 1700 system with a NEC
+   V30, and `-1` its first code generation. Open item 2 is closed; the forms
+   `-1` writes were checked on his V30 (steps V4, V4b).
+
+9. **Found by `make test`: C0-09 breaks a valid compile by a long path.**
+   `tests/install/check_install.py` (since 2026-12-05) compiled the corpus's
+   `08_float/01_floatbas.c` by its whole path; in this session's checkout,
+   `/home/claude/mutos1700_c_cross_compiler/...`, that path has 77 characters,
+   and `c0` said `.../08_float/main:9: Symbol table overflow` (status 1, no
+   object) - in a checkout under `/home/<user>/`, as the owner's, the same
+   (the earlier checks ran in fresh clones under shorter paths). The cause
+   is C0-09: the line mark carries the source's name as `cc` was given it,
+   and a name of more than 63 characters runs over `c0`'s `filename[64]` into
+   `symbuf`, `hshused` and `hshtab`. The emulated original does the same
+   (`cccmp.py files --run -c <79 characters>`: `same`). C0-09's entry and
+   `mutos_cc(1)` say so now; `check_install.py` compiles the file by its short
+   name in its work directory. The owner added C0-09 to step F6 the same day
+   (the plan's section 9.1).
+
+- **Verified** (2026-12-13), the patch `decisions_01_2026-12-13` against
+  `5566ef2` on a fresh clone at `/home/claude/fresh/mutos1700_c_cross_compiler`
+  (a path as long as a checkout under `/home/<user>/`): `make` without a
+  warning; `make test` exit 0 - `check_driver.py` with `cc -O -c` 2/2 as
+  `libc.a`'s members, `check_install.py` 425 checks -; `make check-docs`
+  clean - but run before the new files were added to the index, so it did
+  not read `tests/mutos_cc/libc_recon/README.md`, and the owner's pre-commit
+  hook found a reference there to a file that does not exist; corrected by
+  the follow-up patch `decisions_02_check_docs`, after which `make
+  check-docs` with every file added is clean -; `mutos_cc(1)` and
+  `mutos_em(1)` without a warning from `groff -man
+  -ww` and `mandoc -Tlint`. No tool changed, so `make check-realbin` was not
+  run; the emulator was asked through `cccmp.py files` (CC-07, C0-09).
+
 ---
 
 ## Open items / suggested next steps
 
-1. Milestone 1's golden binaries (`myhello`/`idhello`) are missing from the tree.
+1. ~~Milestone 1's golden binaries (`myhello`/`idhello`) are missing from the tree~~ -
+   **dropped 2026-12-13**: the owner will not supply them, and the item is closed.
    Since the port of `ld` (2026-10-22) the emulated original `ld` is its oracle -
    1,572 links of the compiled goldens and the fuzzing without a difference. Real-hardware
    evidence came on 2026-11-07 from another side: the MUTOS kernel, linked by
    `mutos_ld -i` (0411) from 61 objects and `arith.a`, has the MD5 sum of the kernel
    linked on the hardware ("The MUTOS kernel, built with the cross toolchain"). The kernel
-   is the project owner's, not in the tree; the small goldens would still be welcome as
-   evidence in it.
-2. If real V30-targeted MUTOS source ever surfaces, prioritize re-checking INSB/OUTSB,
+   is the project owner's, not in the tree; that link and the emulated original are
+   the evidence.
+2. ~~If real V30-targeted MUTOS source ever surfaces~~ - **given up 2026-12-13**: as
+   far as the owner knows there is none; his A7100 with the NEC V30 is presumably the
+   first and only MUTOS 1700 system for it, and `-1` its first code generation, so the
+   spellings `-1` writes are this project's own. What the item said: prioritize
+   re-checking INSB/OUTSB,
    PUSHA/POPA, PUSH imm, ENTER/LEAVE/BOUND, the IMUL immediate forms, and the
    count≠1/CL shift/rotate form — currently the only unconfirmed-by-corpus opcodes in
    active use by this project's stated final-version goal. Test files and an
@@ -4277,7 +4404,8 @@ Recorded in `docs/MUTOS_ORIGINAL_BUGS.md` (AS-20, out of "Suspect"),
    footnote ²) is closed since 2026-11-14: a `*n` outside -128 to 127 is refused.
    What the V30 does with PUSH imm, the IMUL immediate forms and a shift by a
    constant other than 1 - each form `-1` writes - is confirmed on the hardware since
-   2026-11-21 (step V4's kit); their spelling in a real MUTOS source is not.
+   2026-11-21 (step V4's kit); their spelling in a real MUTOS source is not - and
+   cannot be, there being none.
 3. ~~`esc`/`escb`, `ret`/`reti` with an immediate, the dedicated `int 3` encoding~~ -
    **closed 2026-10-25** by the measurement against the original (step 5): `ret N` and
    `int *3.` are done, `esc`/`escb` do not exist in the original. What differs
@@ -4323,6 +4451,10 @@ Recorded in `docs/MUTOS_ORIGINAL_BUGS.md` (AS-20, out of "Suspect"),
    `cc -c`, and the `L` symbols of the goldens come from assembling `kernel_opt/`'s `.s`
    with a plain `as`. What is not done: a whole `atof.o`/`ecvt.o` as a `libc_recon/` golden (the `L` labels
    were their last blocker, item 7) - it needs the disassembly turned into a source.
+   **Done another way on 2026-12-13**: both are compiled C with known sources - `ecvt.o` is
+   v7's `ecvt.c`, `atof.o` v7's `atof.c` with two lines written otherwise and two functions
+   added - and `mutos_cc -O -c` makes each byte for byte (`tests/mutos_cc/libc_recon/`,
+   checked by `check_driver.py` in `make test`; "The decisions of 2026-12-13").
 7. **Floating constants: settled (2026-09-29), overflow included.** The real
    conversion is re-enacted (Milestone 2's "The real conversion, re-enacted",
    "Rounding pinned, zeros on both paths", "The real product, zeros at
@@ -4343,11 +4475,13 @@ Recorded in `docs/MUTOS_ORIGINAL_BUGS.md` (AS-20, out of "Suspect"),
    loop's `ff ff ff` for an all-zero text comes from. With `atof.o`'s and
    `ecvt.o`'s floating constants all reproduced (`floatdat.s`, `ecvt.o`'s
    `.03` included), only the `L` labels (open item 6; `-C`, which `mutos_as`
-   has since 2026-10-25) kept them from being `libc_recon/` goldens - what is missing
-   now is a source for each, written from the disassembly.
+   has since 2026-10-25) kept them from being `libc_recon/` goldens - what was missing
+   then is a source for each; since 2026-12-13 both objects are made from v7's C
+   sources (item 6).
 8. ~~`mutos_as` and numeric labels~~ (found 2026-11-09, step F3b): it accepted `1:` with
    references `1f`/`1b`, as its manual page says, but resolved a forward reference
    wrongly (`jns 1f` assembled to a jump onto itself) and wrote the label into the
    symbol table as `1:`. The original assembler rejects such a source ("syntax
-   error") - **and so does the port, since 2026-12-02**. Left: drop numeric labels
-   from the manual page when the manual pages are written.
+   error") - **and so does the port, since 2026-12-02**. The manual pages of 2026-12-06
+   have no numeric labels: `mutos_as(7)` describes the local labels the binary has,
+   `n$:` and `n$`.

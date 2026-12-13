@@ -2184,3 +2184,82 @@ the word and the rule.
 with `--realbin` the emulated original gives the pinned objects of the
 original mode for all four. The 369 assembler sources of the tree are
 unchanged with `-F`: none has either word.
+
+## The last open points (2026-12-13)
+
+With AS-20 committed the owner asked what was still open, and then for all of
+it at once (`STATUS.md`, "The decisions of 2026-12-13"; the plan's section 9).
+Three things in it needed more than a document.
+
+**The bugs that remain, by who meets them.** The question for each was not
+"is it a bug" - they all are - but whether a user of the cross toolchain can
+meet it without being told. Sorted that way the long list is short: wrong
+code from valid C without a message is left only in `cpp` (CPP-01's octal
+character constant in `#if`, CPP-13's `#define X+1`), both spellings seldom
+written; `c2`'s bugs that change code (C2-04 to C2-07) need input `c1` never
+writes - a `test` without a comma, a label alone on a line, `lea` into memory;
+valid C refused is C1-18 alone; a link that ends wrongly without a message is
+LD-10 and LD-11, F2's kind; and C1-10, AS-19, CC-01 are small, each with its
+fix in a line. Everything else needs invalid input (most of `c0`'s, which the
+port already refuses with a message where the original crashes), limits or
+absurd options (`cc`'s `-K` of nine characters, 101 `-P`), or is a statistic
+(C2-02) or a message's line (CPP-14). F6 is what the first look left,
+without `cpp`: a mode for `cpp` would be infrastructure for two rare cases.
+
+**A host's long names (CC-07).** Looking at CC-01 - a source's path runs
+past `ts[]` - raised the other question long host names put: `cc -c
+a_rather_long_name.c` did nothing and ended with exit status 0. v7's
+`getsuf()` gives a suffix only to a last component of 3 to 14 characters,
+`DIRSIZ`; on MUTOS no name is longer (the kernel cuts it), on the host
+nearly any can be. `cccmp.py files` with both command lines showed the
+emulated original doing the same. `ar` meets such names as AR-01 (never
+matched: `ar r` adds the file again), `make` refuses them (MK-12) - three
+tools, three ways. F6 makes `cc` and `ar` refuse them as `make` does, in both
+modes: it is not a correction of the original but the edge of what the port
+can mean, as `make`'s refusal is.
+
+**`atof.o` and `ecvt.o` from their sources.** They had waited since
+2026-09-28 for an assembler source written from their disassembly (the
+`libc_recon/` way of `ldexp.s`). They are compiled C, and `libc.a` is v7's
+library for the most part - so v7's `atof.c` and `ecvt.c` (the V7
+distribution's `usr/src/libc/gen/`) were compiled with `mutos_cc -O -c` in the
+original mode and compared with the members. `ecvt.o` came out byte for byte.
+`atof.o`'s text was 58 bytes longer than the compiled one; the disassemblies,
+their addresses masked, differed in four places: an empty function in front
+(`__fltu3`, eight bytes: `push bp` .. `jmp cret`), one `add` into memory
+where v7's `exp = exp + eexp` makes three instructions (`exp += eexp`), a `cmp`
+missing after `sar` (`if ((exp >>= 1) == 0)`, the branch on the shift's flags),
+and a second function after `atof()`, `_fltrd`, which calls `_atof` and stores
+its value through `**ptr` as a double or a float by its third argument. The
+symbols said what the two are for: `stacks.o` - in every program that
+computes in floating point - refers to `__fltu3`, `doscan.o` to `_fltrd`, and
+`fkatof.o`, later in the archive, defines stubs of `_atof` and `_fltrd`; so a
+program without floating point gets the stubs for `scanf`'s `%f`, one with it
+the real conversion - linked by the port of `ld` with `libc.a`, a program
+with `scanf("%d")` alone has `fkatof.o`'s `_atof` and `_fltrd`, one that also
+computes with a double has `atof.o`'s, `__fltu3` first. Written so, the source compiles to the member byte for
+byte, in both modes. `check_driver.py` holds it now; the two objects check the
+whole chain, `as -gC` included, where `libc_recon/` checked `as` alone.
+
+**`em`'s origin.** The owner pointed to `em`'s name, the "editor for
+mortals". QMC `em`'s manual page lists the additions it made to `ed`, and
+MUTOS's `em` has them nearly all: the prompt `>`, `<` and `>`, `o` with `o+`,
+`o-`, `o;`, `"`, `&`, `%`, `b`, `h` with `/usr/lib/emhelp/`, the count `n`, `%`
+and `!!` in `!`; QMC's interactive `x` is `z` on MUTOS, whose `x` is `ed`'s
+encryption. So MUTOS's `em` evidently descends from Coulouris's; whether from
+a version of the published source is not known, and the port stays a port of
+the binary (`src/mutos_em/README.md`).
+
+**C0-09, met by `make test`.** The patch's own `make test` failed once, in
+`tests/install/check_install.py`: `floatbas: installed and tree the same,
+status 0` - both had said `.../08_float/main:9: Symbol table overflow`. The
+check compiled `01_floatbas.c` by its whole path, 77 characters in this
+session's checkout; in the fresh clones of earlier sessions the path was
+shorter. `cpp` writes the name as it was given into its line marks, and `c0`
+copies it into `filename[64]` without a bound (C0-09): past 63 characters it
+runs into `symbuf`, `hshused` and the first entries of `hshtab`, and the
+count of used entries, written over, says the table is full. The emulated
+original does the same (`cccmp.py files --run`), so the port was right and
+the check wrong: it now compiles the file by its short name. But a path of
+64 characters is nothing unusual on a host - `/home/<user>/` and a project's
+directories reach it quickly -, so the owner added C0-09 to F6.

@@ -100,7 +100,8 @@ sandboxes without SSH keys configured, e.g. `git clone https://github.com/apollo
   and the Mutos Extended Text Editor - ports of the original MUTOS 1700 `ed` (v7's `ed.c` with two
   MUTOS changes, which the project's own `cc -O -s` compiles to the original binary byte for byte)
   and of the original `em`'s line mode (the original `ed` with em's own `main()`, `commands()`, input
-  reader, session log and commands; em has no source; its screen mode is refused), with the 8086's
+  reader, session log and commands; no source of it is known - it descends from George
+  Coulouris's `em`, the "editor for mortals" -; its screen mode is refused, not needed), with the 8086's
   16-bit addresses, line table and bss arrays kept. The MUTOS kernel's makefile runs both. Their
   READMEs have the behaviour, the changes against v7 and ed, and what the ports refuse.
 * `/src/mutos_nm/`, `/src/mutos_size/`, `/src/mutos_strip/`, `/src/mutos_tsort/` and
@@ -198,7 +199,9 @@ sandboxes without SSH keys configured, e.g. `git clone https://github.com/apollo
   fuzzing, no goldens: `make fuzz`). The corpus's "N/62" figure counts only the 62.
   `check_driver.py` (in `make test`) runs the driver `mutos_cc` with the ported passes
   against the goldens (`cc -S`, `cc -P`, and `cc -O -S` on `11_kernel` against
-  `tests/mutos_as/kernel_opt/`) and links the construct corpus (`cc -o`, `cc -O -o`).
+  `tests/mutos_as/kernel_opt/`), links the construct corpus (`cc -o`, `cc -O -o`), and
+  since 2026-12-13 compiles `libc_recon/` (v7's `ecvt.c`, and `atof.c` with MUTOS's
+  changes) with `cc -O -c` into `libc.a`'s `ecvt.o` and `atof.o`, byte for byte.
   `invalid_goldens.txt` lists the goldens whose `.s` stops being valid assembly (the
   real compiler's own broken output, never edited), `c1_errors.txt` those for which the
   real `c1` printed messages. Three interchangeable ways generate the goldens on real
@@ -321,7 +324,8 @@ sandboxes without SSH keys configured, e.g. `git clone https://github.com/apollo
   extension `-r`/`-d`, which the original refuses: programs linked through a
   relocatable object must run as the same programs linked at once. The golden
   reference binaries (`myhello`/`idhello`) the earlier `mutos_ld`'s verification
-  rested on are missing; the port of `ld` is checked against the emulated original
+  rested on are missing and will not come (the owner, 2026-12-13); the port of `ld`
+  is checked against the emulated original
   instead (`/tests/realbin/`), and its `-i` output against a real-hardware link by the
   MUTOS kernel (2026-11-07, `docs/KERNEL_BUILD.md`). See its `README.md` and
   `STATUS.md`'s Open Items.
@@ -349,6 +353,8 @@ sandboxes without SSH keys configured, e.g. `git clone https://github.com/apollo
 * `/v7/ld/`: Reference source code from Research Unix Version 7 Linker, but in part with
   MUTOS 1700 headers (`a.out.h` is MUTOS's x.out header `sys/h/a.out.h`, `types.h`
   MUTOS's; v7's own `a.out.h` is `v7_a.out.h`).
+* `/v7/libc/gen/` (since 2026-12-13): v7's `atof.c` and `ecvt.c`, the sources of
+  `libc.a`'s `atof.o` (with MUTOS's changes) and `ecvt.o` (`tests/mutos_cc/libc_recon/`).
 * `/v7/make/`, `/v7/ar/`, `/v7/ranlib/`, `/v7/nm/`, `/v7/size/`, `/v7/strip/`,
   `/v7/tsort/`, `/v7/ed/` (since 2026-10-25): Reference source code of the Version 7
   tools whose MUTOS binaries are in `/mutos/mutos_bin/` - the scaffolds for their ports
@@ -593,7 +599,7 @@ You act as an expert systems programmer, compiler architect, and operating syste
      `STATUS.md` as soon as work on it starts, each claim dated ("verified 2026-10-20") or marked as
      carried from an earlier session without being re-run.
    * If a session cannot re-verify a previously-documented claim (e.g. missing golden
-     files, as the case for `mutos_ld`'s `myhello`/`idhello` — see `STATUS.md`), that must
+     files, as was the case for `mutos_ld`'s `myhello`/`idhello` — see `STATUS.md`), that must
      be stated explicitly in `STATUS.md` rather than silently repeating the old claim.
    * This applies regardless of who or what makes the change — human contributor or AI
      assistant.
@@ -760,7 +766,8 @@ looked up under `$MUTOS_ROOT` - an environment variable, by default the build tr
   emulated original `as`. The compiler's own output is assembled byte-identically; the
   remaining differences (an assembler for hand-written code only) are listed in
   `STATUS.md`. **Open: the decision whether to port `as`** - the user's, with the
-  measurements and a recommendation in `STATUS.md`. No 8087 support needed.
+  measurements and a recommendation in `STATUS.md`. No 8087 support needed (the owner's
+  A7100 has no arithmetic processor; the 8087 passes will not come - 2026-12-13).
 * Since then (Milestone 7): `-F`/`-H` and the report of `-1` (2026-11-08), the rule L-05
   in the corrected mode (2026-11-11); refused by the owner's decisions: a `push`/`imul`
   byte constant outside -128 to 127 under `-1` (2026-11-14) and, as the original
@@ -904,8 +911,14 @@ looked up under `$MUTOS_ROOT` - an environment variable, by default the build tr
 * **Done after it**: the corrected kernel booted on the A7100 (2026-12-05, F5's last
   part); `make install` (2026-12-05, `docs/TOOLCHAIN_PLAN.md`, decision 17); the
   manual pages (2026-12-06, decision 18); AS-20 (2026-12-13): `as`'s `bc` and `bnc`,
-  which branch on the opposite carry, an error in the corrected mode.
-* **Next**: nothing planned; the owner's to decide (`docs/TOOLCHAIN_PLAN.md`, section 8).
+  which branch on the opposite carry, an error in the corrected mode; the last open
+  points settled the same day (`docs/TOOLCHAIN_PLAN.md`, section 9; `STATUS.md`, "The
+  decisions of 2026-12-13") - `cc -o name.c` meant, `atof.o`/`ecvt.o` from v7's sources,
+  no Milestone 1 goldens, no 8087 passes, no screen mode for `em`, no V30 sources to
+  compare with.
+* **Next**: step F6 (decision 19, not started): AS-19, C1-10, LD-10, LD-11, CC-01, C0-09
+  and C1-18 corrected in the corrected mode; names of more than 14 characters refused by
+  `cc` (CC-07) and `ar` (AR-01) in both modes (`docs/TOOLCHAIN_PLAN.md`, section 9).
 
 ### 📌 Active Goal
 * See `STATUS.md` for the current, verified task-level status — it is updated

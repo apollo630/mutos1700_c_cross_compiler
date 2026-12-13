@@ -62,6 +62,8 @@ Programmer's Journal, issue 6), which its comment names.
 ## 2. UNIX Version 7 - the Caldera license
 
 - `v7/`: sources of UNIX Version 7.
+- `tests/mutos_cc/libc_recon/`: V7's `ecvt.c` and `atof.c`, the second with
+  MUTOS's changes (section 3).
 - The ports in `src/` that are built on V7's sources: `src/mutos_cc/c0port/`,
   `c1port/`, `c2port/`, `ccport/`, and `src/mutos_cpp/`, `src/mutos_ld/` (but its
   `ldrules/`), `src/mutos_make/`, `src/mutos_ar/`, `src/mutos_ranlib/`,
@@ -104,10 +106,12 @@ tested. That is:
 - `src/libc_fixed/orig/` and `src/libc_fixed/fixed/` - sources of `libc.a`'s
   members, reconstructed from the archive, and their corrected copies;
   likewise `tests/mutos_as/libc_recon/ldexp.s`, reconstructed from `libc.a`'s
-  `ldexp.o`;
+  `ldexp.o`, and what `tests/mutos_cc/libc_recon/atof.c` has beyond V7's
+  `atof.c`, reconstructed from `libc.a`'s `atof.o`;
 - `docs/MUTOS1700_Assembler_as.pdf`, a Robotron manual;
 - in the ports of section 2 and in `src/mutos_em/` (a port of MUTOS's `em`, for
-  which there is no V7 source) and `src/mutos_as/` (a port of MUTOS's `as`, for
+  which there is no V7 source; it goes back to George Coulouris's `em` of Queen
+  Mary College, London) and `src/mutos_as/` (a port of MUTOS's `as`, for
   which there is none either: its `as1.c`, `as2.c`, `as3.c`, `aslib.c`, `as.h`,
   and `asdata.c`, the binary's data; but section 1's parts): what they reproduce
   of the MUTOS programs beyond V7 - read from their binaries -, in which the

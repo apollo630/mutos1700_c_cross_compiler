@@ -32,8 +32,12 @@ top-level `make test`.
 
 The obvious candidates for `.float` — the compiled-C objects `atof.o` and `ecvt.o`,
 which hold their constants in `.data` and address them with `lea ax,<label>` —
-cannot be reconstructed whole yet — since 2026-09-28 only because of the
-second point below.
+are not here as assembler sources. Since 2026-12-13 both are made whole, byte
+for byte, from their C sources - v7's `ecvt.c`, and v7's `atof.c` with MUTOS's
+changes - by `mutos_cc -O -c`, the assembler included
+(`tests/mutos_cc/libc_recon/`): no source written from the disassembly is
+needed any more. What follows is how far the assembler-source way had come
+before that; the second point was its last blocker.
 
 - **Floating constants: solved.** Both hold `0.0` as `bc a2 31 00`:
   exponent byte 0 (zero), but the mantissa bits of 5\*\*17 (= 10\*\*17 /
@@ -66,8 +70,9 @@ second point below.
   `libc.a` was presumably made by `cc -c`, the kernel goldens by `cc -S` and a
   plain `as` (`STATUS.md`'s open item 6). `mutos_as -C` does the same, so a
   compiled-C `libc.a` object can be reproduced - with `-C` - once its source is
-  written from the disassembly; for both `atof.o` and `ecvt.o` that is the only
-  blocker left (not done in step 5).
+  written from the disassembly; for both `atof.o` and `ecvt.o` that was the only
+  blocker left (not done in step 5) - until their C sources were found
+  (2026-12-13, `tests/mutos_cc/libc_recon/`).
 
 `ldexp.o` has neither problem: it is hand-written (no `L` labels) and its one
 floating constant, `huge`, is emitted as `.word`s here — its original spelling

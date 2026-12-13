@@ -4,7 +4,8 @@
 (`mutos/mutos_bin/em.golden.base64.txt`), its line mode. Added on 2026-11-02
 (`docs/TOOLCHAIN_PLAN.md`, step 9).
 
-`em` has no source. Its binary (0411: 27136 bytes of text, 2106 of data,
+No source of MUTOS's `em` is known ("Where `em` comes from", below). Its
+binary (0411: 27136 bytes of text, 2106 of data,
 10966 of bss) is the original `ed` (`src/mutos_ed/`: v7's `ed.c` with the
 two MUTOS changes) with a new `main()` and `commands()`, an input reader of
 its own, a session log, a few commands more and a screen mode: 33 of ed's
@@ -70,6 +71,34 @@ the binary):
 - `b+`, `b-` (and a file whose name ends in `.n`) set a "line break" flag that
   nothing in the original reads.
 
+## Where `em` comes from
+
+`em` is the "editor for mortals": George Coulouris made it from Ken
+Thompson's `ed` at Queen Mary College (QMC), London, in 1975-76 - his own
+account says the autumn of 1975, Wikipedia February 1976; its manual page
+(`em.n`) is dated 4/2/76. It was an `ed` for display terminals: its open
+mode edited one line at a time on the screen, the terminal in raw input
+mode. Coulouris took it to Berkeley in the summer of 1976, where Bill Joy
+built on it towards `ex` and `vi`.
+
+MUTOS's `em` evidently descends from it. Of what QMC's `em` added to `ed`
+it has the prompt `>` and the commands `>` and `<` that switch it off and on;
+`o`, the open mode, with `o+`, `o-` and `o;` (on MUTOS the screen mode, with
+the console's function keys); `"`, `&` and `%`, which print the lines after,
+before and around the current one; `b`, the line breaks of the open mode's
+input; `h` with its files in `/usr/lib/emhelp/`; `n` after `s`, the count of
+the substitutions; `%` for the file's name in a `!` command, and `!!`. QMC's
+interactive substitution `x` is `z` on MUTOS, whose `x` is `ed`'s encryption.
+The session log with `-r` and `-e`, and the 8-bit text, are not in QMC's
+manual page. QMC's source (`em1.c`, `em2.c`) is published; whether a version
+of it was MUTOS's starting point is not known, and the port is read from the
+binary alone.
+
+Sources: George Coulouris, "em: the editor for mortals"
+(<https://www.coulouris.net/cs_history/em_story/>, with the source and the
+manual page); Wikipedia, "vi (text editor)", the section on `em`. Added on
+2026-12-13, at the owner's request.
+
 ## The 8086's representation, kept
 
 As in `mutos_ed`: 16-bit ints and addresses, the line table at 0x3312 in the
@@ -84,7 +113,9 @@ the log's name (0x08e4), `file` (0x0924), `linebuf`, `rhsbuf`, `expbuf` -
 
 `mu_trap()`: exit status 125, the last message ending in "refused":
 
-- `o`, the screen mode (an ANSI terminal and its function keys);
+- `o`, the screen mode (an ANSI terminal and its function keys) - not needed
+  (the owner, 2026-12-13), and not planned: on the host `em` runs in scripts
+  such as the kernel's makefile;
 - a write past `circfl` or `genbuf` through the arrays without a bound - a
   long file name, `!!` again and again, a long `h` name
   (`docs/MUTOS_ORIGINAL_BUGS.md`, EM-02, EM-04) -, a `|` command of more than

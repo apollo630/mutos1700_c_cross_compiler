@@ -320,8 +320,15 @@ def check_tools(usr, work):
         tag = 'hello' + ''.join(flags)
         both(tag, [os.path.join(ibin, 'mutos_cc')] + flags + ['-o', 'a', 'h.c'],
              [tcc] + flags + ['-o', 'a', 'h.c'], 'a', put('h.c', HELLO_C))
-    both('floatbas', [os.path.join(ibin, 'mutos_cc'), '-O', '-o', 'a', FLOATBAS],
-         [tcc, '-O', '-o', 'a', FLOATBAS], 'a')
+    # by its short name in the work directory: given whole, the path of the
+    # repository would be part of the source's name, and a name of 64
+    # characters or more runs over c0's filename[64] (C0-09) - a valid
+    # program then fails with "Symbol table overflow"
+    def floatbas(d):
+        shutil.copy(FLOATBAS, d)
+    both('floatbas', [os.path.join(ibin, 'mutos_cc'), '-O', '-o', 'a',
+                      '01_floatbas.c'],
+         [tcc, '-O', '-o', 'a', '01_floatbas.c'], 'a', floatbas)
 
     # a library: made with the installed ar and ranlib, into usr/lib/
     lib = os.path.join(work, 'lib')

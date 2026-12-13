@@ -1,7 +1,7 @@
 .\" mutos_cc.1 - the MUTOS 1700 C compiler and its passes
 .\" Formatted with the man(7) macros: man ./mutos_cc.1
 .ds Mr /usr/local/lib/mutos_root
-.TH MUTOS_CC 1 "2026-12-06" "MUTOS 1700 Cross Toolchain" "MUTOS 1700"
+.TH MUTOS_CC 1 "2026-12-13" "MUTOS 1700 Cross Toolchain" "MUTOS 1700"
 .SH NAME
 mutos_cc \- MUTOS 1700 C compiler
 .SH SYNOPSIS
@@ -178,6 +178,19 @@ compiles
 .I hello.c
 and writes the program
 .IR hello .
+The program is made in the current directory, and with
+.BR \-c ,
+.BR \-S ,
+.B \-P
+or
+.B \-E
+nothing is linked, so that such a name names no file:
+.B "mutos_cc \-c \-o obj/x.o x.c"
+writes
+.I x.o
+into the current directory, not
+.IR obj/x.o ,
+and ends with exit status 0.
 .TP
 .BI \-D name = def
 .TQ
@@ -251,8 +264,8 @@ is linked before
 .BR \-lc .
 Without this option every floating-point operation is done by routines
 of the C library.
-The MUTOS root of the cross toolchain supplies none of these files: the
-compiler says
+The cross toolchain has no code for the K 1810 WM 87: its MUTOS root
+supplies none of these files, and the compiler says
 .BR "Can't find /lib/c0f" .
 .TP
 .BI \-B string
@@ -1091,6 +1104,15 @@ With
 .BR \-P ,
 the names of three temporary files are not set; nothing visible comes
 of it.
+.TP
+.B CC\-07
+A source whose name has more than 14 characters after its last
+.B /
+is not compiled: the name goes to the link editor as an object's
+.RB ( "Bad format" ),
+and with
+.B \-c
+nothing is done, exit status 0.
 .SS cpp
 .TP 8
 .B CPP\-01
@@ -1234,7 +1256,9 @@ Refused beyond 94 characters.
 .TP
 .B C0\-09
 A file name of more than 63 characters in a line mark runs into the
-next buffer.
+next buffers: the messages name the file wrongly, and a valid source
+given by a path of 64 characters or more can fail with
+.BR "Symbol table overflow" .
 .TP
 .B C0\-10
 After a syntax error in a constant expression, the value is a word of

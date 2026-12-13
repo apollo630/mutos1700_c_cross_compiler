@@ -57,7 +57,7 @@ Last updated: 2026-12-13.
 | C1-07 | `c1` | folding a long constant `>>` (any count) or `<<` (count 0) jumps into an instruction | emulator | refused; corrected in the corrected mode (`-F`) |
 | C1-08 | `c1` | `longrel()` stores a label in the saved `xzero`; `xlongrel()` then reads past `lrtab[]` | code reading, fuzzing | refused; corrected in the corrected mode (`-F`) |
 | C1-09 | `c1` | register "after" AX: `regname[-1]` prints 118 bytes of `_ctype_` as a register name | golden, emulator | refused; corrected in the corrected mode (`-F`) |
-| C1-10 | `c1` | the SIGFPE handler is not re-armed: a second floating overflow kills `c1` | emulator | reproduced |
+| C1-10 | `c1` | the SIGFPE handler is not re-armed: a second floating overflow kills `c1` | emulator | reproduced; to be corrected in the corrected mode (step F6) |
 | C1-11 | `c1` | bit-field `*=`, `/=`, `%=`, `<<=`, `>>=` rejected | emulator | reproduced; corrected in the corrected mode (`-F`) |
 | C1-12 | `c1` | a relation of two constants, one a long constant cast to int (or a product or AND with 0): "C error: const", the relation replaced by its left constant | emulator, fuzzing | reproduced; corrected in the corrected mode (`-F`) |
 | C1-13 | `c1` | a relation of two long constants: `cmp` of two immediates, which `as` rejects | emulator, fuzzing | reproduced; corrected in the corrected mode (`-F`) |
@@ -65,7 +65,7 @@ Last updated: 2026-12-13.
 | C1-15 | `c1` | a signed comparison with 0 of a shift by a count other than 1 branches on the overflow flag, which the 8086 leaves undefined | code reading, fuzzing | reproduced; corrected in the corrected mode (`-F`) |
 | C1-16 | `c1` | a relation folded to 0 or 1 by `< 0` or `>= 0` is `c1`'s one node of that constant: a later fold in the statement writes into it, and every 0 or 1 of the node is wrong for the rest of the file - a relation's value, a shift by 2 | emulator | reproduced; corrected in the corrected mode (`-F`) |
 | C1-17 | `c1` | `*p <<= e` and `*p >>= e` (`e` computed), and a long `*lp <<= 1` or `>>= 1` as a value: the rows read the count, or the long back, through a register they never set | emulator, fuzzing | reproduced; corrected in the corrected mode (`-F`) |
-| C1-18 | `c1` | a long `*=`, `/=`, `%=` on an element of an external array with a computed index (`a[i] *= x`): "No code table for op: &", a call without its first argument | emulator, fuzzing | reproduced |
+| C1-18 | `c1` | a long `*=`, `/=`, `%=` on an element of an external array with a computed index (`a[i] *= x`): "No code table for op: &", a call without its first argument | emulator, fuzzing | reproduced; to be corrected in the corrected mode (step F6) |
 | C1-19 | `c1` | a call's floating value pushed: `rcexpr()` returns the arguments' byte count as its register - `c ? f(x) : e` as an argument compiles `e` with SI, a register variable's, or with register 8 | emulator, fuzzing | reproduced (register 8: refused); corrected in the corrected mode (`-F`) |
 | C1-20 | `c1` | `0 <= (a > b)`, `0 > r`, `0 < r`, `0 >= r`: a relation compared with 0 from the left is folded by the operator before the operands were swapped | emulator, fuzzing | reproduced; corrected in the corrected mode (`-F`) |
 | C1-21 | `c1` | a bit-field's `+=`, `-=`, `++`, `--` work on the whole word: where the field wraps, the carry or borrow goes on into the bits above it (`s.b = 31; s.b += 1` adds 1 to the next field) | emulator | reproduced; corrected in the corrected mode (`-F`) |
@@ -88,23 +88,23 @@ Last updated: 2026-12-13.
 | L-14 | `libc.a` `dmath.o` | `dadd`/`dsub` drop an operand 57 binary orders below the other: a power of two minus such a value stays the power of two (`2 - 1.5e-17` is 2) | emulator | linked unchanged; corrected in the copy (`-F`) |
 | AS-01 | `as` | `-L`, `-W`, `-D`, `-T` documented, not implemented ("Unknown option L ignored"); `-e`, `-g`, `-C`, `-l` undocumented | real hardware, emulator | reproduced (the port of `as`, since step AS) |
 | AS-02 | `as` | an unknown mnemonic (`insw`, `pusha`, `enter`, ...) assembled silently as a word with an undefined external | emulator | reproduced; with `-1` the 80186 words and eight 8086 spellings are instructions (`mutos_as`'s extension) |
-| AS-03 | `as` | the floating-overflow abort message prints garbage where a file name belongs: `atof()`'s frame from the overflowing operand on | real hardware, emulator | reproduced; refused where the text runs past `atof()`'s argument |
-| AS-04 | `as` | `aam` assembles to `D6 0A`; the 8086's AAM is `D4 0A` | emulator | reproduced |
-| AS-05 | `as` | `hlt` is in the keyword table but not found: it assembles as an undefined symbol (like AS-02) | emulator | reproduced |
-| AS-06 | `as` | an operand `(bp)` with no displacement before any value of the file, then the first `.float` or `.double`: the assembler jumps to its own start (crt0's far pointer zeroed) | emulator, fuzzing | refused |
-| AS-07 | `as` | an odd-sized `.data` followed by `.bss`: the object is shorter than its header says (the data's pad byte and part of the relocation table are not written), `ld` would read the symbol table too early | emulator, fuzzing | reproduced |
-| AS-08 | `as` | `name = sym` before `sym` is defined: `name` becomes an undefined external symbol with the value `0x7870` (`name = sym+0` is right) | emulator, fuzzing | reproduced |
-| AS-09 | `as` | a division or remainder by zero in an expression (`.word 7/0`, `5^0`), and `-32768/-1`, is a CPU divide error: the assembler dies, no message | emulator | refused |
-| AS-10 | `as` | an operand `(bp)` with no displacement writes its 0 into the last value made: after a statement with a value, an immediate in the same statement takes that slot, and the displacement byte is the immediate's low byte (`mov ax,10(bx)` / `sub (bp),#16.` is `[bp+16]`) | emulator, fuzzing | reproduced |
-| AS-11 | `as` | a conditional branch to an indirect address (`ble @cx`, `beq @(bx)`) writes `EA` where the `jmp` part needs `FF` (`7F 02 EA E1`, not `7F 02 FF E1`) | emulator, fuzzing | reproduced |
-| AS-12 | `as` | `jmpi X` and `calli X` with a plain expression (`jmpi 5`, `calli _f`) are seven bytes - the opcode, the word, four zero bytes - where the 8086's direct far jump has five (`EA off seg`) | emulator, fuzzing | reproduced |
-| AS-13 | `as` | a source line of 128 characters or more is cut after the 127th and the rest is read as a line of its own - also when the line is a comment, so that the tail of a long comment is assembled as a statement (a symbol, an instruction, a syntax error) | emulator, fuzzing | reproduced |
-| AS-14 | `as` | a byte of `0200` or more in code (outside a comment or a string) is read in a way that depends on its value: most are taken without a message and some make the assembler lose the code of the file, `0247`, `0356`, `0366` are a syntax error, `0351` jumps into unmapped memory (AS-15 writes over crt0's far pointer) | emulator | reproduced; refused for `0351` |
-| AS-15 | `as` | a name whose hash sum is negative (a long name: the sum of signed characters times their places wraps) indexes a word below the hash table: a word of the data taken for a symbol chain, the new symbol's address written over it | emulator, fuzzing | reproduced |
-| AS-16 | `as` | an empty character constant (`''`) has the value of a byte of the stack that an earlier call left | code reading | refused |
-| AS-17 | `as` | after an "Illegal relocatable expression" in pass 2 the bytes written for the statement carry the type of an earlier expression (`6752`, a stale return address, before the first) into the object the original still writes | code reading | reproduced |
-| AS-18 | `as` | a byte constant `*n` out of range is written without a message: its low byte - sign-extended into a word operand (`add bx,*200.` is `add bx,-56`), cut for a byte operand (`mov al,*300.` is `mov al,44`) and for `int` | emulator | reproduced; `-1`'s `push` and `imul` check it (an extension) |
-| AS-19 | `as` | after "cannot open output file" the temporary file `/tmp/ASXXXXXX` is left behind (also for a source read from the standard input without `-o`) | emulator | reproduced |
+| AS-03 | `as` | the floating-overflow abort message prints garbage where a file name belongs: `atof()`'s frame from the overflowing operand on | real hardware, emulator | reproduced; refused where the text runs past `atof()`'s argument; corrected in the corrected mode (`-F`) |
+| AS-04 | `as` | `aam` assembles to `D6 0A`; the 8086's AAM is `D4 0A` | emulator | reproduced; corrected in the corrected mode (`-F`) |
+| AS-05 | `as` | `hlt` is in the keyword table but not found: it assembles as an undefined symbol (like AS-02) | emulator | reproduced; corrected in the corrected mode (`-F`) |
+| AS-06 | `as` | an operand `(bp)` with no displacement before any value of the file, then the first `.float` or `.double`: the assembler jumps to its own start (crt0's far pointer zeroed) | emulator, fuzzing | refused; corrected in the corrected mode (`-F`, with AS-10) |
+| AS-07 | `as` | an odd-sized `.data` followed by `.bss`: the object is shorter than its header says (the data's pad byte and part of the relocation table are not written), `ld` would read the symbol table too early | emulator, fuzzing | reproduced; corrected in the corrected mode (`-F`) |
+| AS-08 | `as` | `name = sym` before `sym` is defined: `name` becomes an undefined external symbol with the value `0x7870` (`name = sym+0` is right) | emulator, fuzzing | reproduced; corrected in the corrected mode (`-F`) |
+| AS-09 | `as` | a division or remainder by zero in an expression (`.word 7/0`, `5^0`), and `-32768/-1`, is a CPU divide error: the assembler dies, no message | emulator | refused; corrected in the corrected mode (`-F`) |
+| AS-10 | `as` | an operand `(bp)` with no displacement writes its 0 into the last value made: after a statement with a value, an immediate in the same statement takes that slot, and the displacement byte is the immediate's low byte (`mov ax,10(bx)` / `sub (bp),#16.` is `[bp+16]`) | emulator, fuzzing | reproduced; corrected in the corrected mode (`-F`) |
+| AS-11 | `as` | a conditional branch to an indirect address (`ble @cx`, `beq @(bx)`) writes `EA` where the `jmp` part needs `FF` (`7F 02 EA E1`, not `7F 02 FF E1`) | emulator, fuzzing | reproduced; corrected in the corrected mode (`-F`) |
+| AS-12 | `as` | `jmpi X` and `calli X` with a plain expression (`jmpi 5`, `calli _f`) are seven bytes - the opcode, the word, four zero bytes - where the 8086's direct far jump has five (`EA off seg`) | emulator, fuzzing | reproduced; corrected in the corrected mode (`-F`) |
+| AS-13 | `as` | a source line of 128 characters or more is cut after the 127th and the rest is read as a line of its own - also when the line is a comment, so that the tail of a long comment is assembled as a statement (a symbol, an instruction, a syntax error) | emulator, fuzzing | reproduced; corrected in the corrected mode (`-F`) |
+| AS-14 | `as` | a byte of `0200` or more in code (outside a comment or a string) is read in a way that depends on its value: most are taken without a message and some make the assembler lose the code of the file, `0247`, `0356`, `0366` are a syntax error, `0351` jumps into unmapped memory (AS-15 writes over crt0's far pointer) | emulator | reproduced; refused for `0351`; corrected in the corrected mode (`-F`) |
+| AS-15 | `as` | a name whose hash sum is negative (a long name: the sum of signed characters times their places wraps) indexes a word below the hash table: a word of the data taken for a symbol chain, the new symbol's address written over it | emulator, fuzzing | reproduced; corrected in the corrected mode (`-F`) |
+| AS-16 | `as` | an empty character constant (`''`) has the value of a byte of the stack that an earlier call left | code reading | refused; corrected in the corrected mode (`-F`) |
+| AS-17 | `as` | after an "Illegal relocatable expression" in pass 2 the bytes written for the statement carry the type of an earlier expression (`6752`, a stale return address, before the first) into the object the original still writes | code reading | reproduced; corrected in the corrected mode (`-F`) |
+| AS-18 | `as` | a byte constant `*n` out of range is written without a message: its low byte - sign-extended into a word operand (`add bx,*200.` is `add bx,-56`), cut for a byte operand (`mov al,*300.` is `mov al,44`) and for `int` | emulator | reproduced; `-1`'s `push` and `imul` check it (an extension); corrected in the corrected mode (`-F`) |
+| AS-19 | `as` | after "cannot open output file" the temporary file `/tmp/ASXXXXXX` is left behind (also for a source read from the standard input without `-o`) | emulator | reproduced; to be corrected in the corrected mode (step F6) |
 | AS-20 | `as` | `bc` and `bnc` branch on the opposite carry: `bc lab` reaches `lab` when the carry is clear (as `bhis`), `bnc lab` when it is set (as `blo`) | emulator, code reading | reproduced; an error in the corrected mode (`-F`) |
 | C0-01 | `c0` | folding `-32768 / -1`, `-32768 / 1` (or `%`) faults (8086 divide error) | emulator | refused |
 | C0-02 | `c0` | reads past the end of the file for ever: a name, a comment or a `#` line that runs into it | emulator, fuzzing | refused |
@@ -114,7 +114,7 @@ Last updated: 2026-12-13.
 | C0-06 | `c0` | `goto <expression>` stores the tree through the `cp` of before `tree()` | emulator, fuzzing | reproduced; refused where it hits live data |
 | C0-07 | `c0` | an input byte 0200..0377 outside strings indexes `ctab[]` past its end | emulator | reproduced; refused for 0210..0247 |
 | C0-08 | `c0` | a number longer than 64 characters runs over `numbuf` | emulator | reproduced up to 94 characters, refused beyond |
-| C0-09 | `c0` | a `# line` file name longer than 63 characters runs over `filename` into `symbuf` | emulator | reproduced |
+| C0-09 | `c0` | a `# line` file name longer than 63 characters runs over `filename` into `symbuf`, `hshused` and `hshtab`: the messages name the file wrongly, and a source given to `cc` by a path of 64 characters or more can fail with "Symbol table overflow" | emulator | reproduced; to be corrected in the corrected mode (step F6) |
 | C0-10 | `c0` | `conexp()` after a syntax error returns the word at data 8 (the code segment) | emulator | reproduced (the emulator's segment) |
 | C0-11 | `c0` | "undefined; func." before the first function prints bytes from data 000d | emulator | reproduced |
 | C0-12 | `c0` | an enum's size is a stale register: whether a redefined enum tag is reported depends on the storage class | emulator | reproduced |
@@ -141,14 +141,15 @@ Last updated: 2026-12-13.
 | LD-07 | `ld` | an object of 32K or more of text or data: its symbol table is looked for 64K too early | emulator, code reading | refused |
 | LD-08 | `ld` | a text of 65,530 bytes or more: the six bytes of "jmp $" wrap the text size | emulator | reproduced; corrected in the corrected mode (`-F`) |
 | LD-09 | `ld` | `-i` or `-n` and a text of 65,468 bytes or more: the rounding to 64 bytes wraps the text size | emulator | reproduced; corrected in the corrected mode (`-F`) |
-| LD-10 | `ld` | `-D` without `-i` pads the data by the text's size too little: a data symbol after it is "Multiply defined", without one the output is short | emulator | reproduced |
-| LD-11 | `ld` | an object that ends where one of its parts begins is read as if that part were empty: no message, the output short | emulator | reproduced |
-| CC-01 | `cc` | a source's name of 50 characters or more runs past `ts[]` into `av[]`, or past its `malloc()` block into the next block's header | emulator | reproduced; refused where a pointer leads past the break |
+| LD-10 | `ld` | `-D` without `-i` pads the data by the text's size too little: a data symbol after it is "Multiply defined", without one the output is short | emulator | reproduced; to be corrected in the corrected mode (step F6) |
+| LD-11 | `ld` | an object that ends where one of its parts begins is read as if that part were empty: no message, the output short | emulator | reproduced; to be corrected in the corrected mode (step F6) |
+| CC-01 | `cc` | a source's name of 50 characters or more runs past `ts[]` into `av[]`, or past its `malloc()` block into the next block's header | emulator | reproduced; refused where a pointer leads past the break; to be corrected in the corrected mode (step F6) |
 | CC-02 | `cc` | `-P` and `-E` fill `ptemp[]` without a check: the 101st overwrites `main()`'s `pv`, `cpp` gets words of the frame as arguments | emulator | reproduced; refused from about 150 `-P` (libc.a's buffers) |
 | CC-03 | `cc` | a `-K` of 9 characters or more runs over the passes' paths (`Can't find `) | emulator | reproduced |
 | CC-04 | `cc` | a `-B` prefix of more than 17 characters runs into the next pass's path | emulator | reproduced |
 | CC-05 | `cc` | `-o` before an option, and no object after it: `ld` gets the string at address ffff as the output name | emulator | reproduced |
 | CC-06 | `cc` | with `-P`, `tmp1` .. `tmp3` are copies of a null pointer (crt0's code) | code reading, emulator | reproduced |
+| CC-07 | `cc` | a source's name whose last component has more than 14 characters is not a source: it goes to `ld` as an object (`Bad format`), and with `-c` nothing is done, exit status 0 | emulator, code reading | reproduced; to be refused in both modes (step F6) |
 | C2-01 | `c2` | `dest()` clears the register of a matching constant, not the constant, and an empty entry stays empty: a destination equal to a constant or empty loops for ever | emulator, fuzzing | refused |
 | C2-02 | `c2` | "mov/push converted to push" is never counted (the conversions count as redundant moves) | emulator | reproduced |
 | C2-03 | `c2` | operands and the first token copied without a check into `regs[12]`/`regs[13]` (32 bytes), `tmpop[32]`, `rt1[50]`/`rt2[50]`: from 32 characters the destination is lost, further on the opcode hash table and the nodes are overwritten | emulator, fuzzing | reproduced; refused where the opcode lookup follows text past the break |
@@ -156,7 +157,7 @@ Last updated: 2026-12-13.
 | C2-05 | `c2` | `lea` into memory clears `regs[-1]`: the low byte of the "redundant jumps" counter | emulator | reproduced |
 | C2-06 | `c2` | a branch to a label followed by a jump to an undefined label: `iterate()` increments the "node" at address 0 - `optab[0]`'s opcode: `br` becomes `beq` for the rest of the run | emulator | reproduced |
 | C2-07 | `c2` | an empty line (after a label alone on its line) equals the list's head: `xjump()` jumps to a label put before the head, never written, or leaves the list in a circle | emulator | reproduced; refused where the deletion after a branch never ends |
-| AR-01 | `ar` | a name longer than 14 characters never matches a member: `ar r` adds the file again each time, `ar d` says "not found" | emulator | reproduced |
+| AR-01 | `ar` | a name longer than 14 characters never matches a member: `ar r` adds the file again each time, `ar d` says "not found" | emulator | reproduced; to be refused in both modes (step F6) |
 | AR-02 | `ar` | a member cut short: "phase error on x" but the file is written whole, its tail the old bytes of the copy buffer, and the exit status is 0 | emulator | reproduced |
 | AR-03 | `ar` | owner and group are signed chars: `ar tv` shows an owner of 200 as `-56` | emulator | reproduced |
 | AR-04 | `ar` | a key given 256 times counts as not given (`flg[]` is a signed char) | emulator | reproduced |
@@ -691,8 +692,9 @@ Last updated: 2026-12-13.
   its default, and `fpeintr()` does not call `signal()` again.
 - **Evidence.** Emulator (`mutosemu.py` delivers signals as v7's kernel
   does).
-- **This project.** Reproduced (`mutos_c1` truncates its `.s` the same
-  way and exits with 128 + SIGFPE).
+- **This project.** Reproduced (`mutos_c1` truncates its `.s` the same way
+  and exits with 128 + SIGFPE). Step F6 (decided 2026-12-13,
+  `docs/TOOLCHAIN_PLAN.md`, section 9) corrects it in the corrected mode.
 - **Fix idea.** `signal(SIGFPE, fpeintr)` in `fpeintr()`.
 
 ### C1-11 Bit-field `*=`, `/=`, `%=`, `<<=`, `>>=`
@@ -1044,7 +1046,10 @@ Last updated: 2026-12-13.
 - **Evidence.** Emulator (the original `c1` gives the message and the
   `.s` of `mutos_c1`). Found 2026-12-01 in `c1fuzz.py`'s programs (with
   `regname[-1]` before it in the same program, C1-09).
-- **This project.** Reproduced. Not corrected.
+- **This project.** Reproduced. Not corrected yet: valid C that `c1`
+  refuses - step F4's group B, found after it was chosen -, which step F6
+  (decided 2026-12-13, `docs/TOOLCHAIN_PLAN.md`, section 9) corrects in the
+  corrected mode.
 - **Fix idea.** `&` of op 89 is the addition with a pointer type: fold it
   where `&*p` is folded, or compute the address with `lea`.
 
@@ -2241,8 +2246,9 @@ integers of every length). L-08 to L-14 were found with it.
 - **Evidence.** Emulator (2026-12-06, writing the manual pages: a run left
   `tmp/AS010995` in the emulator's root); the port does the same.
 - **This project.** Reproduced: `mutos_as` leaves the file in the MUTOS
-  root's `tmp` (in an installed root, `/tmp`). Not corrected - it changes
-  no output; `man/mutos_as.1` lists it.
+  root's `tmp` (in an installed root, `/tmp`). Not corrected yet - it
+  changes no output; `man/mutos_as.1` lists it. Step F6 (decided 2026-12-13,
+  `docs/TOOLCHAIN_PLAN.md`, section 9) corrects it in the corrected mode.
 - **Fix idea.** Close and remove the intermediate file before `exit(4)`.
 
 ### AS-20 `bc` and `bnc` branch on the opposite carry
@@ -2455,12 +2461,24 @@ integers of every length). L-08 to L-14 were found with it.
 
 - **Symptom.** `# 1 "<70 a's>"` makes every later message start with
   the 64 a's and the name `symbuf` holds at the time
-  (`aaa...az:2: z undefined; func. y`).
+  (`aaa...az:2: z undefined; func. y`). The line marks come from `cpp`,
+  with the source's name as `cc` was given it - so a path of 64 characters
+  or more, common on a host, is enough: `cc -c
+  /tmp/ggg...g/01_floatbas.c` (60 `g`s, 79 characters; the corpus's
+  `08_float/01_floatbas.c`, valid C) says `/tmp/ggg...gmain:9: Symbol table
+  overflow` and exits with status 1, no object (2026-12-13).
 - **Mechanism.** `symbol()`'s `#` case (text 0440) copies the name into
   `filename[64]` (data 0b40) without a bound; after it lie `symbuf`,
   `hshused` and the first entries of `hshtab`. v7 too.
-- **Evidence.** Emulator (the trigger).
-- **This project.** Reproduced.
+- **Evidence.** Emulator (the trigger; and `cccmp.py files --run -c
+  <the 79 characters>`, the emulated original passes run: `same`,
+  2026-12-13). Found that day as a failure of `make test`:
+  `tests/install/check_install.py` compiled `01_floatbas.c` by its whole
+  path, which in a checkout under `/home/<user>/` has more than 63
+  characters (since 2026-12-13 it compiles it by its short name).
+- **This project.** Reproduced. Step F6 (decided 2026-12-13,
+  `docs/TOOLCHAIN_PLAN.md`, section 9) corrects it in the corrected mode -
+  the first rule of `c0`.
 - **Fix idea.** Stop at `filename + 63`.
 
 ### C0-10 `conexp()` after a syntax error reads the null tree
@@ -2923,7 +2941,10 @@ like `-i`.
   when step F2's test of how a link must end (an executable as long as its
   header says, `tests/rules/check_corrected.py`) was tried on `ldfuzz.py`'s
   links (`ld z.a -D 4000`).
-- **This project.** Reproduced.
+- **This project.** Reproduced. Step F6 (decided 2026-12-13,
+  `docs/TOOLCHAIN_PLAN.md`, section 9) corrects it in the corrected mode, as
+  step F2 did LD-06, LD-08 and LD-09 - a link that ends wrongly without a
+  message.
 - **Fix idea.** Pad while `dorigin` is below the data's origin plus the
   number (`iflag ? 0 : tsize`, as `middle()` set it).
 
@@ -2945,7 +2966,9 @@ like `-i`.
 - **Evidence.** Emulator (`ldcmp.py cases`: `an object of its header
   only`); found 2026-11-09 by the same test as LD-10, on a damaged
   object of `ldfuzz.py --mutate 0.5` (seed 3).
-- **This project.** Reproduced.
+- **This project.** Reproduced. Step F6 (decided 2026-12-13,
+  `docs/TOOLCHAIN_PLAN.md`, section 9) corrects it in the corrected mode,
+  with LD-10.
 - **Fix idea.** Compare the sizes in the header with the file's length
   (`fstat()`) in `readhdr()`, or let `dseek()` report a part it cannot
   reach.
@@ -2957,8 +2980,22 @@ Read in full on 2026-10-24 for its port (`src/mutos_cc/ccport/`,
 `fork` and `exece` faked - each is a case of `tests/realbin/cccmp.py
 cases` -, and the port does the same. CC-01, CC-02, CC-04 and CC-06 are
 v7's own (`v7/cc/cc.c` has the same code); CC-03 and CC-05 come with the
-MUTOS deltas (`-K`, the new `-o`). One more behaviour is listed under
-"Suspect".
+MUTOS deltas (`-K`, the new `-o`). CC-07 is v7's too, met only on a host.
+
+Not a bug (decided 2026-12-13, out of "Suspect"): `-o` with a `.c` or `.o`
+name, or with a name that starts with `-`. That is the MUTOS delta that
+replaced v7's refusal ("Would overwrite", exit status 8): the name is read
+again as an argument, and the program is named after the first object that
+follows, without its suffix and directory - `cc -o hello.c` compiles
+`hello.c` into the program `hello`, `cc -o hello.c x.o` links `-o hello
+hello.o x.o`. It is Robotron's own code (`main()`, text 0145..01a3, and
+0479..04af) and consistent; nothing is overwritten. `mutos_cc(1)` says
+where it surprises: with `-c` (or `-S`, `-P`, `-E`) nothing is linked, so
+such a name names no file - `cc -c -o obj/x.o x.c` writes `x.o` into the
+current directory and ends with exit status 0 -, and `cc -o dir/p.o x.o`
+links the program `p` in the current directory. Traced under the emulator
+on 2026-10-20, read in the binary for the port on 2026-10-24; `mutos_cc`
+does the same in both modes.
 
 ### CC-01 A source's name runs past `ts[]` or its `malloc()` block
 
@@ -2981,7 +3018,9 @@ MUTOS deltas (`-K`, the new `-o`). One more behaviour is listed under
   blocks, one overrun (refused)`).
 - **This project.** Reproduced in `ts[]`, `av[]` and the blocks; refused
   where a pointer leads past the break (memory the original has not
-  allocated: what MUTOS has there is not known).
+  allocated: what MUTOS has there is not known). Step F6 (decided
+  2026-12-13, `docs/TOOLCHAIN_PLAN.md`, section 9) corrects it in the
+  corrected mode: on a host, long paths are common.
 - **Fix idea.** Check before the copy (`if (tsp + strlen(as) + 1 > tsa +
   CHSPACE + 50)`), or `malloc()` each name.
 
@@ -3044,16 +3083,16 @@ MUTOS deltas (`-K`, the new `-o`). One more behaviour is listed under
 - **Mechanism.** `-o` (text 0145..01a3) reads its name again as an
   argument when it is a `.c` or `.o` name or starts with `-`, and sets
   `outfile` to -1 until an object comes (`x.o`, or `x.c`'s `x.o`); its
-  name without the suffix becomes the output's (see "Suspect"). Without
-  one `outfile` stays -1, and `ld` gets the string at address ffff -
-  under the emulator a 0 above the argument strings; on the hardware
-  whatever the top byte of the segment is.
+  name without the suffix becomes the output's (see this section's
+  introduction). Without one `outfile` stays -1, and `ld` gets the
+  string at address ffff - under the emulator a 0 above the argument
+  strings; on the hardware whatever the top byte of the segment is.
 - **Evidence.** Emulator (`cccmp.py cases`: `-o -lm`, `-o never
   resolved, a library`).
 - **This project.** Reproduced as under the emulator (the image has the
   emulator's layout of the arguments).
-- **Fix idea.** v7's "Would overwrite" for a `.c` or `.o` name, a usage
-  message for a missing one.
+- **Fix idea.** A usage message when no object follows (a `.c` or `.o`
+  name itself is meant: this section's introduction).
 
 ### CC-06 With `-P`, copies of a null pointer
 
@@ -3068,6 +3107,28 @@ MUTOS deltas (`-K`, the new `-o`). One more behaviour is listed under
   same names in `ts[]`).
 - **This project.** Reproduced (the text is in the image, read only).
 - **Fix idea.** Make the copies only when `tmp0` is set.
+
+### CC-07 A source's name of more than 14 characters is not a source
+
+- **Symptom.** `cc -c a_rather_long_name.c` does nothing and ends with exit
+  status 0; `cc a_rather_long_name.c` passes the file to `ld` as an object:
+  `ld:a_rather_long_name.c: Bad format`, exit status 4. So for a `.s` name
+  (a `.o` name goes to `ld` either way). A directory part of any length does
+  not count.
+- **Mechanism.** `getsuf()` (text 0d54) gives a suffix only for a last
+  component of 3 to 14 characters - `DIRSIZ`, the longest MUTOS file name;
+  every other argument is passed on to `ld`. v7's own code (`v7/cc/cc.c`,
+  `getsuf()`). On MUTOS the kernel cuts a longer name to 14 characters when
+  it is opened, so the case arises on a host, whose file system keeps the
+  whole name.
+- **Evidence.** Emulator (`cccmp.py files -c a_rather_long_name.c`: no
+  pass run, exit status 0; `cccmp.py files a_rather_long_name.c`: the name
+  given to `ld`, the port the same - 2026-12-13); code reading.
+- **This project.** Reproduced. Step F6 (decided 2026-12-13,
+  `docs/TOOLCHAIN_PLAN.md`, section 9) refuses such a name in both modes, as
+  `mutos_make` refuses a path component of more than 14 characters (MK-12).
+- **Fix idea.** Say that the name is too long, or cut its last component
+  at 14 characters before `getsuf()`, as the kernel does.
 
 ## `c2`
 
@@ -3264,7 +3325,11 @@ time of the extraction.
   stored under is the last component cut at 14 characters (`DIRSIZ`).
 - **Evidence.** Emulator (`arcmp.py cases`: `long names added twice`, `d a
   long name`, `ra with a long position name`).
-- **This project.** Reproduced.
+- **This project.** Reproduced. Step F6 (decided 2026-12-13,
+  `docs/TOOLCHAIN_PLAN.md`, section 9) refuses a name of more than 14
+  characters in both modes, as `mutos_make` refuses a path component that
+  long (MK-12): on MUTOS the kernel cuts such a name to 14 characters, the
+  host's file system does not.
 - **Fix idea.** Compare at most 14 characters (`strncmp(a, b, 14)`) in
   `match()` and `bamatch()`.
 
@@ -4062,11 +4127,14 @@ changes add none.
 
 ## `em`
 
-The binary (`mutos/mutos_bin/em.golden.base64.txt`), which has no source,
-read on 2026-11-02 for `src/mutos_em/`: the original ed with a new `main()`
-and `commands()` and functions of its own (`tests/realbin/emmap.txt`). It
-has ed's bugs (ED-01, ED-03 .. ED-08; for ED-01 the arrays are em's) and
-these.
+The binary (`mutos/mutos_bin/em.golden.base64.txt`), for which no source
+is known, read on 2026-11-02 for `src/mutos_em/`: the original ed with a new
+`main()` and `commands()` and functions of its own
+(`tests/realbin/emmap.txt`). Its commands are those of George Coulouris's
+`em`, the "editor for mortals" of Queen Mary College, London (1975-76),
+from which MUTOS's evidently descends (`src/mutos_em/README.md`, "Where
+`em` comes from"). It has ed's bugs (ED-01, ED-03 .. ED-08; for ED-01 the
+arrays are em's) and these.
 
 ### EM-01 `!` with nothing behind it takes the next line
 
@@ -4225,19 +4293,6 @@ these.
   `getree()`. Code reading; `mutos_c1` refuses.
 - **`c1`, a STRASG's degree** is never set by `getree()`: the `a`/`b`
   traces print a leftover word. Only in the traces.
-- **`cc`, `-o` with a `.c` or `.o` name**: v7's `cc` refuses it ("Would
-  overwrite"); the MUTOS `cc` takes the name as an input file as well
-  and writes the output under the name without suffix and directory -
-  `cc -o hello.c x.o` compiles `hello.c` and links `-o hello hello.o
-  x.o`, `cc -o dir/p.o x.o` links `-o p dir/p.o x.o` (the output in the
-  current directory, not in `dir/`). Possibly meant (no source file is
-  overwritten); traced under the emulator, 2026-10-20. Read in the binary
-  for the port of `cc` (2026-10-24): `main()` (text 0145..01a3) reads the
-  name again as an argument (`i--`) and sets `outfile` to -1; the first
-  object put into the list after that (text 0479..04af) becomes the
-  output's name, `setsuf(t, 0)` with the `.` cut off. A name starting
-  with `-` is treated the same way - see CC-05 for the case without an
-  object. `mutos_cc` reproduces it.
 - **`tsort`, `findloop()`'s "error 1" and "error 2"** cannot happen when the
   lists are what `index()` makes of them; v7's call for "error 2" passes one
   argument where `error()` takes two (code reading, 2026-11-02;

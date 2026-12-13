@@ -201,3 +201,12 @@ These apply to *every* milestone, not just the one where they were first learned
   host's type, and the check of it creates the host's range on purpose
   (`tests/mutos_make/check_pid.py` sets the next process number in a pid
   namespace of its own) instead of trusting the machine it runs on.
+- **A check that reads the tracked files sees nothing of a new one.**
+  `scripts/check_docs.py` takes its Markdown files from `git ls-files`.
+  Run on a tree with the patch applied but not added (2026-12-13), it was
+  clean - and passed over the new `tests/mutos_cc/libc_recon/README.md`,
+  which named a member's file by a pattern written like a file name; the
+  owner's pre-commit hook then took it for a stale file name and refused
+  the commit. Before a patch
+  is delivered, its new files are added to the index (`git add -A`, or
+  `git add -N`) and `make check-docs` is run again, as the hook will run it.

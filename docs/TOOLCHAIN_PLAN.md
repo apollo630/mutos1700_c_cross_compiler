@@ -50,6 +50,14 @@ pages were written on 2026-12-06 (section 8.4, decision 18): the plan is
 done. The question the pages left, `as`'s `bc` and `bnc`, was decided on
 2026-12-13 (section 6: AS-20).
 
+**Status (2026-12-13)**: the owner settled what was still open the same
+day (section 9): stage F gets a last step, F6 (decision 19) - seven bugs
+corrected in the corrected mode, and names of more than 14 characters
+refused by `cc` and `ar` -; `cc -o name.c` is meant, not a bug; `atof.o`
+and `ecvt.o` are made byte for byte from v7's sources; the goldens of
+Milestone 1, the 8087 passes and `em`'s screen mode will not come; and no
+MUTOS source for the V30 exists to check `-1` against. Next: F6.
+
 **The test of it all (2026-11-07)**: the project owner built the MUTOS 1700
 kernel on Linux with its original, unchanged makefile, through `mutos_make` and
 the ported tools - all 61 objects are the real-hardware goldens of
@@ -336,20 +344,26 @@ Details and evidence: `docs/devlog/originals_and_ports.md`.
 
 - ~~What `as`'s `-g`, `-C` and `-l` do~~: measured 2026-10-25 (step 5). `-g`
   no effect (on from the start - `-ng` turns it off, found 2026-12-06: AS-01); `-C` leaves the defined, non-global symbols starting with `L` out
-  of the symbol table; `-l` writes a listing `x.L` beside the object (not
-  implemented in `mutos_as`); `-e` keeps only the external symbols (not
-  implemented either). (`cc`'s "Executing ..." messages: its option `-a`, read
-  with step 3.)
-- Whether `cc -o name.o` writing `name` is meant (listed as suspect in
-  `docs/MUTOS_ORIGINAL_BUGS.md`).
+  of the symbol table; `-l` writes a listing `x.L` beside the object; `-e`
+  keeps only the external symbols (both in `mutos_as` since the port of
+  `as`, step AS, 2026-12-02; not implemented in the re-implementation
+  before it). (`cc`'s "Executing ..." messages: its option `-a`, read with
+  step 3.)
+- ~~Whether `cc -o name.o` writing `name` is meant~~ (listed as suspect
+  in `docs/MUTOS_ORIGINAL_BUGS.md`): **decided 2026-12-13** - it is meant,
+  Robotron's own code in place of v7's refusal; not a bug, documented in
+  `mutos_cc(1)` with the case that surprises, `cc -c -o obj/x.o x.c`
+  (section 9).
 - ~~Whether `as`'s `bc` and `bnc` are meant~~ (found 2026-12-06: they reach
   their label when the carry is clear and set, the other way round from
   their names): **decided 2026-12-13** - AS-20, an error in the corrected
   mode; the original mode keeps the original's bytes (`docs/RULES.md`).
-- `c0f`, `c1f`, `asf` and `libf.a`: the compiler passes, the assembler
+- ~~`c0f`, `c1f`, `asf` and `libf.a`~~: the compiler passes, the assembler
   and the library for 8087 (K 1810 WM 87) code, as `cc.1.d` and
   `as.1.d` in `mutos/mutos_man/` say (2026-10-25; until then only
-  presumed). Not on hand; `-f` fails until they are.
+  presumed). Not on hand - **closed 2026-12-13**: they will not come, the
+  owner's A7100 has no arithmetic processor; `-f` keeps failing ("Can't
+  find /lib/c0f"), and the cross toolchain makes no 8087 code (section 9).
 - How `mutos_make` runs its recipes: the original hands each line to
   `/bin/sh -c`; on the host that can only be the host's shell, with
   `$MUTOS_ROOT/bin` first in `PATH` so that `cc`, `as`, `ld`, `ar` in a
@@ -543,8 +557,9 @@ Not planned: the bugs of `cpp` and `c2` that need exotic input (CPP-12,
 CPP-13, C2-04, ...); those of `ar`, `ranlib`, `make`, `nm`, `size`,
 `strip`, `tsort`, `lorder`, `ed` and `em` (refused or harmless - and a
 correction to `ed` or `em` would change what the kernel makefile's scripts
-do); AS-01 and AS-02 (step F4b); the members of `libc.a` outside the runtime of F3, and the
-kernel's `arith.a` (decision 14).
+do); AS-01 and AS-02 (step F4b); the members of `libc.a` outside the
+runtime of F3, and the kernel's `arith.a` (decision 14). Since 2026-12-13
+step F6 takes some of what was left (section 9, decision 19).
 
 Each correction changes its entry in `docs/MUTOS_ORIGINAL_BUGS.md` ("This
 project": corrected in the corrected mode) in the same change.
@@ -613,7 +628,7 @@ message. The manual pages will say so.
 ### 7.5 Order
 
 F0 (with V0), F1, F2, F3, F3b, then V1 to V4, then F4 as the owner chooses,
-then AS (the port of `as`, decided 2026-12-01), then F4b (the corrections of `as` the owner chose on 2026-12-02), then F5. Each step is a patch of its own (F5 a series), checked as every step before it
+then AS (the port of `as`, decided 2026-12-01), then F4b (the corrections of `as` the owner chose on 2026-12-02), then F5, and - decided 2026-12-13 - F6 (section 9). Each step is a patch of its own (F5 a series), checked as every step before it
 (`make test`, `make check-realbin`, `make check-docs`, a fresh clone).
 
 Where it stands (2026-12-05): F0 to F3b and V1 to V4 done (V4b with them;
@@ -757,3 +772,91 @@ corrected mode and the original's behaviour (`-F`, `-H`, `MUTOS_MODE`),
     `scripts/install.sh`; `tests/install/check_install.py` checks that every
     command has its page in section 1 and that every page another page
     refers to is there (`STATUS.md`, "The manual pages").
+
+## 9. The last open points, settled (2026-12-13)
+
+On 2026-12-13 the owner asked Claude to bring the documents up to date, to
+help him decide the one open question, to look at the bugs of the
+originals that remain and recommend, and to recommend on `atof.o` and
+`ecvt.o`; with that he closed four points himself. He chose Claude's
+recommendations throughout (`STATUS.md`, "The decisions of 2026-12-13").
+
+### 9.1 Decision 19: step F6
+
+19. **A last step of stage F, F6**: what still goes wrong without a
+    message, or refuses valid input, where a user of the cross toolchain
+    can meet it, each a correction of its own as in F4 (a rule with its
+    triggers, its row in `docs/RULES.md`, its entry in
+    `docs/MUTOS_ORIGINAL_BUGS.md`, the pages):
+    - **in the corrected mode**: C1-18 (`a[i] *= x` on an external long
+      array: "No code table" - valid C refused, F4's group B, found after
+      the owner's choice of 2026-11-30); LD-10 (`ld -D` without `-i` pads
+      the data short) and LD-11 (an object that ends where one of its parts
+      begins is read as empty) - a link that ends wrongly without a
+      message, F2's kind, left out of F4 on 2026-11-30; C1-10 (a second
+      floating overflow kills `c1` without a message); AS-19 (`as` leaves
+      its temporary file after "cannot open output file"); CC-01 (a
+      source's name runs past `ts[]` - long paths are common on a host);
+      C0-09 (a line mark's file name of more than 63 characters runs over
+      `c0`'s `filename[64]`: a valid source given by a path that long fails
+      with "Symbol table overflow" - found the same day as a failure of
+      `make test`, added by the owner then; the first rule of `c0`, which
+      gets a rules directory as `c1` has);
+    - **in both modes, refused as `make` refuses a path component of
+      more than 14 characters (MK-12)**: names longer than MUTOS's
+      `DIRSIZ`, which the MUTOS kernel cuts and the host does not - in `cc`
+      a source's name whose last component has more than 14 characters
+      (CC-07: not taken for a source, with `-c` nothing done, exit status
+      0), in `ar` a name of more than 14 characters (AR-01: never matches a
+      member, so `ar r` adds the file again each time).
+
+    Not chosen: CPP-01 and CPP-13 (wrong preprocessing without a message,
+    for spellings seldom written - they would need a mode in `cpp` first);
+    nothing else. What stays, and why: the bugs of `c0` need invalid
+    input, and the port refuses where the original crashes; those of `cpp`
+    and `cc` but CC-01 need limits or absurd options; those of `c2` input
+    that `c1` never writes, or a statistic; L-02, L-06, L-07, L-09 and L-13
+    were decided on 2026-11-09; the tools with the original mode only
+    (`ar`, `ranlib`, `make`, `nm`, `size`, `strip`, `tsort`, `lorder`,
+    `ed`, `em`) keep it - a corrected mode for them would be a decision of
+    its own (section 7.3, "Not planned").
+
+    Order: AS-19, C1-10, LD-10, LD-11, CC-01, C0-09, C1-18, then the two
+    refusals; each a patch of its own, checked as every step (`make test`,
+    the parts of `make check-realbin` of the tool, `make check-docs`, a
+    fresh clone).
+
+### 9.2 Settled the same day
+
+- **`cc -o` with a `.c` or `.o` name** (section 6): meant. The MUTOS `cc`
+  replaced v7's refusal ("Would overwrite") by code of its own - the name
+  read again as an argument, the program named after the first object
+  that follows -, consistent and overwriting nothing: not a bug.
+  `mutos_cc(1)` says where it surprises: with `-c` such a name names no
+  file (`cc -c -o obj/x.o x.c` writes `x.o` into the current directory,
+  exit status 0). Out of "Suspect" in `docs/MUTOS_ORIGINAL_BUGS.md`, into
+  the introduction of `cc`'s section.
+- **`atof.o` and `ecvt.o`**: measured that day - `ecvt.o` is v7's `ecvt.c`
+  compiled by `cc -O -c`, `atof.o` v7's `atof.c` with two lines written
+  otherwise and two functions added (`_fltu3()`, `fltrd()`). The owner
+  chose whole objects as goldens: `v7/libc/gen/` (v7's two files),
+  `tests/mutos_cc/libc_recon/` (the MUTOS sources), checked by
+  `tests/mutos_cc/check_driver.py` against `libc.a`'s members, byte for
+  byte. Done in the same patch; `STATUS.md`'s open items 6 and 7 closed.
+- **The goldens of Milestone 1** (`myhello`, `idhello`, linked on the
+  hardware): the owner will not supply them. The original `ld` is the
+  port's oracle under the emulator, and the kernel linked on the hardware
+  its real-hardware evidence (2026-11-07).
+- **The 8087 passes** (`c0f`, `c1f`, `asf`, `libf.a`; section 6): they will
+  not come - the owner's A7100 has no arithmetic processor (K 1810 WM 87).
+  `cc -f` keeps failing; the cross toolchain makes no 8087 code.
+- **`em`'s screen mode** (`o`): not needed; it stays refused. `em` is the
+  "editor for mortals" of George Coulouris (Queen Mary College, London,
+  1975-76), from which MUTOS's evidently descends: its origin and the
+  evidence are in `src/mutos_em/README.md`, a sentence in `mutos_em(1)`.
+- **MUTOS sources for the V30**: as far as the owner knows there are none -
+  his A7100 with the NEC V30 is presumably the first and only MUTOS 1700
+  system for it, and this project's `-1` its first code generation. The
+  hope of checking `-1`'s spellings against such a source (`STATUS.md`,
+  open item 2) is given up; the forms `-1` writes are checked on his V30
+  (steps V4, V4b).

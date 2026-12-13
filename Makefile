@@ -284,7 +284,9 @@ clean:
 # "out of date". tests/mutos_cc/check_driver.py runs the driver mutos_cc
 # with the ported passes through mutos_root/ - "cc -S", "cc -P" against
 # the goldens, "cc -O -S" (mutos_c2) against the kernel_opt sources,
-# "cc -o" and "cc -O -o" on the construct corpus. tests/mutos_ar/
+# "cc -o" and "cc -O -o" on the construct corpus, and (since 2026-12-13)
+# "cc -O -c" on libc_recon/'s sources against libc.a's atof.o and ecvt.o.
+# tests/mutos_ar/
 # check_libc.py rebuilds libc.a from its 167 objects with mutos_ar and
 # mutos_ranlib (the same bytes but for __.SYMDEF's time, group and mode),
 # lists, extracts and prints it, and runs ranlib twice. tests/mutos_make/

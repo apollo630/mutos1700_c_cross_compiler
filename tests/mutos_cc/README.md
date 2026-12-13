@@ -123,6 +123,14 @@ with a `.1.golden` but no `.i.golden` (a set brought back without its `.i`
 files, as round 2's first was) it checks from `mutos_c0` on and lists
 apart (category 7).
 
+`libc_recon/` (since 2026-12-13) is not part of the corpus either: the C
+sources of two members of the real `libc.a`, v7's `ecvt.c` and v7's
+`atof.c` with MUTOS's changes, whose goldens are the members themselves
+(`../mutos1700_libc/`); `check_driver.py` compiles each with `cc -O -c`
+and compares the object byte for byte (`libc_recon/README.md`).
+`run_goldens.sh` skips them (no goldens of its own); `gen_mutos.sh` and the
+Makefiles would compile them like a category.
+
 `invalid_goldens.txt` lists the goldens whose `.s` is not valid assembly
 from some line on - the real compiler's own broken output, kept as it
 came back. At present one: `fltprobe/p19_open3`, whose `d = (d * e) + u`

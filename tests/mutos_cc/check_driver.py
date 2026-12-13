@@ -25,7 +25,12 @@ hardware:
   * "cc -o x x.c" and "cc -O -o x x.c" for every program of the
     construct corpus (00_smoke .. 10_integ): exit status 0, x a 0407 or
     0411 a.out, x.o removed as the original cc removes a single source's
-    object, nothing else left in the directory.
+    object, nothing else left in the directory;
+  * "cc -O -c x.c" for the sources of libc_recon/ (atof.c, ecvt.c - v7's,
+    the first with MUTOS's changes): the .o is libc.a's member of that
+    name (tests/mutos1700_libc/x.o.base64.txt), byte for byte - the whole
+    chain cpp, c0, c1, c2, as -gC; exit status 0, nothing written to
+    stdout or stderr.
 
 Afterwards the root's tmp/ must hold no temporary file of cc's
 (/tmp/ctm...).
@@ -39,6 +44,7 @@ Usage:
 
 Python 3, standard library only. Exit status 1 on any difference.
 """
+import base64
 import concurrent.futures
 import glob
 import os
@@ -52,6 +58,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, '..', '..'))
 CC = os.path.join(REPO, 'src', 'mutos_cc', 'mutos_cc')
 KERNEL_OPT = os.path.join(REPO, 'tests', 'mutos_as', 'kernel_opt')
+LIBC_OBJS = os.path.join(REPO, 'tests', 'mutos1700_libc')
 
 
 def listed(name):
@@ -85,7 +92,7 @@ def read(path):
 
 
 def one(job):
-    cc, d, base, invalid, messages, link, kopt = job
+    cc, d, base, invalid, messages, link, kopt, libc = job
     label = '%s/%s' % (os.path.basename(d), base)
     bad = []
     counts = {}
@@ -146,6 +153,22 @@ def one(job):
                 bad.append('cc -O -S %s: %s' % (label, why))
             if got is not None:
                 os.unlink(os.path.join(tmp, base + '.s'))
+        if libc:
+            st, msgs = run(cc, ['-O', '-c', src], tmp)
+            got = read(os.path.join(tmp, base + '.o'))
+            with open(libc, 'rb') as f:
+                want = base64.b64decode(f.read())
+            why = ''
+            if got != want:
+                why = 'no .o' if got is None else \
+                    ".o differs from libc.a's %s.o" % base
+            elif st != 0 or msgs:
+                why = 'exit status %d, messages %r' % (st, msgs[:2])
+            counts['cc -O -c'] = counts.get('cc -O -c', 0) + 1
+            if why:
+                bad.append('cc -O -c %s: %s' % (label, why))
+            if got is not None:
+                os.unlink(os.path.join(tmp, base + '.o'))
         for opts in (['-o'], ['-O', '-o']) if link else ():
             kind = 'cc ' + ' '.join(opts)
             before = set(os.listdir(tmp))
@@ -190,11 +213,14 @@ def main(argv):
                 continue
             base = f[:-2]
             key = '%s/%s' % (cat, base)
-            kopt = None
+            kopt = libc = None
             if cat == '11_kernel':
                 kopt = os.path.join(KERNEL_OPT, base.split('_', 1)[1] + '.s')
+            if cat == 'libc_recon':
+                libc = os.path.join(LIBC_OBJS, base + '.o.base64.txt')
             jobs.append((cc, d, base, invalid.get(key), errors.get(key, []),
-                         cat[:2].isdigit() and cat != '11_kernel', kopt))
+                         cat[:2].isdigit() and cat != '11_kernel', kopt,
+                         libc))
     counts, bad = {}, []
     with concurrent.futures.ThreadPoolExecutor(os.cpu_count() or 1) as ex:
         for c, b in ex.map(one, jobs):
@@ -207,7 +233,8 @@ def main(argv):
     if left:
         bad.append('%s/tmp: temporary files left: %s' % (root, left[:5]))
     nbad = {k: sum(1 for b in bad if b.startswith(k + ' ')) for k in
-            ('cc -S', 'cc -P', 'cc -O -S', 'cc -o', 'cc -O -o')}
+            ('cc -S', 'cc -P', 'cc -O -S', 'cc -o', 'cc -O -o',
+             'cc -O -c')}
     print('mutos_cc -S x.c: %d/%d as the .s goldens (c1\'s messages and exit '
           'status included), %d refused as invalid_goldens.txt says'
           % (counts.get('cc -S', 0) - nbad['cc -S'], counts.get('cc -S', 0),
@@ -217,6 +244,9 @@ def main(argv):
     print('mutos_cc -O -S x.c: %d/%d as the optimized kernel sources of '
           'kernel_opt/' % (counts.get('cc -O -S', 0) - nbad['cc -O -S'],
                            counts.get('cc -O -S', 0)))
+    print("mutos_cc -O -c x.c: %d/%d as libc.a's members (libc_recon/)"
+          % (counts.get('cc -O -c', 0) - nbad['cc -O -c'],
+             counts.get('cc -O -c', 0)))
     for k in ('cc -o', 'cc -O -o'):
         print('mutos_%s x x.c: %d/%d linked (the object removed, nothing else '
               'left)' % (k, counts.get(k, 0) - nbad[k], counts.get(k, 0)))

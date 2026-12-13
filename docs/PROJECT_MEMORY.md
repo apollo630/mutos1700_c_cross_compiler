@@ -74,14 +74,21 @@ Guideline 11).
 | 2026-12-06 | The manual pages, from Claude's questions (asked before writing, as he wished): besides the thirteen pages of the commands, `mutos_intro(7)` (the root, the modes, the C library), `mutos_a.out(5)` and `mutos_ar(5)`, the passes with all their options in `mutos_cc(1)`, the assembly language in a page of its own (`mutos_as(7)`); the original mode, the corrected mode and `-1` in sections of their own in the pages of `cc`, `as`, `ld` (the others: a section `MODES`, the original mode only); every bug of the originals by itself, its effect and its identifier, the corrected ones under `CORRECTED MODE`, the others under `BUGS`, `mutos_intro(7)` naming `docs/MUTOS_ORIGINAL_BUGS.md` for the details; the sections of the MUTOS 1700 pages, ENVIRONMENT and the modes' added, the original pages' content where it still holds. His requirements: English, cross-references, one wording, in the manner of the MUTOS 1700 pages, every switch in detail, the modes clearly apart. | `docs/TOOLCHAIN_PLAN.md`, decision 18; `CLAUDE.md`, Workflow Guideline 10; `STATUS.md`, "The manual pages" |
 | 2026-12-03 | Confirmed, the three points where step F4b's measurement changed the plan's wording: AS-13's limit is 126 characters (the buffer's; a statement of 127 is already a syntax error after which the original drops the rest of the file, a comment of 127 counts as two lines - in the corrected mode both are the error); AS-18 checks the byte constant `*n` only, not `#n` (`c1` writes C's conversion to a char that way: the kernel's `amx.c`, `dlock.c`, `slp.c`); AS-12 needs no new syntax - the original has `jmpi off,#seg` (rule 58), and the error of the form without a segment names it. Then: step F5. | `docs/TOOLCHAIN_PLAN.md`, step F4b; `STATUS.md`, "Step F4b" |
 | 2026-12-13 | `as`'s `bc` and `bnc`, which reach their label when the carry is clear and set - the other way round from their names, as `bhis` and `blo` do (found 2026-12-06, listed as suspect) -: after Claude's explanation (a slip in the table likelier than intent, neither provable) he chose Claude's recommendation, option C of three: in the corrected mode both are an error, nothing written, the original mode unchanged - not left as documented (A), not given the 8086's meaning (B), which would make a source branch one way under `mutos_as` and the other way under the original `as` on the A7100. `blo` and `bhis` are the branches on a set and a clear carry. The bug is AS-20, its rule `as_20.c`. | `docs/MUTOS_ORIGINAL_BUGS.md`, AS-20; `docs/RULES.md`; `STATUS.md`, "`bc` and `bnc`: AS-20" |
+| 2026-12-13 | `cc -o` with a `.c` or `.o` name (`cc -o foo.c` makes the program `foo`; `cc -c -o obj/foo.o foo.c` writes `foo.o` into the current directory, exit status 0), listed as suspect: after Claude's explanation he chose Claude's recommendation, option A of three - meant (Robotron's own code in place of v7's "Would overwrite"), not a bug, documented with the case that surprises; not v7's refusal in the corrected mode (B), not an error only where the file written is not the one named (C). | `docs/TOOLCHAIN_PLAN.md`, sections 6 and 9.2; `docs/MUTOS_ORIGINAL_BUGS.md`, `cc`'s introduction; `man/mutos_cc.1` |
+| 2026-12-13 | Decision 19, step F6 (after Claude's critical look at the remaining bugs, his recommendation): AS-19, C1-10, LD-10, LD-11, CC-01 and C1-18 corrected in the corrected mode, each a rule and a patch - and C0-09, added the same day on Claude's recommendation when the session's `make test` showed that a source given by a path of 64 characters or more fails with "Symbol table overflow" (`check_install.py` now compiles by a short name); names of more than 14 characters refused in both modes by `cc` (CC-07, new: a source name that long is no source, `cc -c` does nothing) and `ar` (AR-01), as `make` refuses them (MK-12). Not CPP-01 and CPP-13 (`cpp` would need a mode first); not closing stage F as it was. | `docs/TOOLCHAIN_PLAN.md`, section 9.1 |
+| 2026-12-13 | `atof.o` and `ecvt.o` (open items 6 and 7): measured that day to be v7's `ecvt.c` and v7's `atof.c` with MUTOS's changes, made byte for byte by `cc -O -c`; he chose Claude's recommendation - whole objects as goldens (`v7/libc/gen/`, `tests/mutos_cc/libc_recon/`, checked by `check_driver.py`), not `.s` goldens for `as`, not dropping the point. | `docs/TOOLCHAIN_PLAN.md`, section 9.2; `tests/mutos_cc/libc_recon/README.md` |
+| 2026-12-13 | Closed by the owner: he will not supply Milestone 1's goldens (`myhello`, `idhello`); the 8087 passes (`c0f`, `c1f`, `asf`, `libf.a`) will not come - his A7100 has no arithmetic processor; `em`'s screen mode is not needed (`em` is the "editor for mortals" - he pointed to Wikipedia's account of George Coulouris's `em`; its history is in `src/mutos_em/README.md`, a sentence in `mutos_em(1)`, as he chose from Claude's options); there are no MUTOS sources for the V30 as far as he knows - his project is presumably the first and only one. | `docs/TOOLCHAIN_PLAN.md`, section 9.2; `STATUS.md`, "The decisions of 2026-12-13" |
 
-Still the owner's to do or decide (`docs/TOOLCHAIN_PLAN.md`, sections 3, 6,
-7 and 8, and `STATUS.md`, "Next up"): nothing planned - the plan is done with
-the manual pages of 2026-12-06, and the one question they left - `as`'s
-`bc` and `bnc` - is decided (2026-12-13, AS-20). (The port of `as` and the
-`.comm` difference were decided on 2026-12-01, the corrections of `as` and
-the shape of `-1` on 2026-12-02, `make install` on 2026-12-05, the manual
-pages on 2026-12-06, `bc` and `bnc` on 2026-12-13, the table above.)
+Still to do (`docs/TOOLCHAIN_PLAN.md`, sections 3, 6, 7, 8 and 9, and
+`STATUS.md`, "Next up"): step F6 (decision 19, 2026-12-13, C0-09 added the
+same day), not started.
+Nothing is left for the owner to decide: the plan was done with the manual
+pages of 2026-12-06, and what was still open was settled on 2026-12-13
+(`as`'s `bc` and `bnc`, AS-20; `cc -o name.c`; the remaining bugs, F6;
+`atof.o` and `ecvt.o`; four points the owner closed himself). (The port of
+`as` and the `.comm` difference were decided on 2026-12-01, the corrections
+of `as` and the shape of `-1` on 2026-12-02, `make install` on 2026-12-05,
+the manual pages on 2026-12-06, the rest on 2026-12-13, the table above.)
 
 ## The owner's setup
 
@@ -100,6 +107,9 @@ pages on 2026-12-06, `bc` and `bnc` on 2026-12-13, the table above.)
   come from it, in rounds (the round-14 `fltprobe` goldens since 2026-10-12). Its
   8086 has been replaced by a NEC V30 (the 8086 is no longer available on
   it, said 2026-11-14), and an IDE interface added (said 2026-11-08): the machine for the hardware checks of the 80186/V30 code.
+  It has no arithmetic processor (K 1810 WM 87; said 2026-12-13), and as far as the
+  owner knows it is the first and only MUTOS 1700 system with a V30, and there are
+  no MUTOS sources for the V30 (said 2026-12-13).
   The V30 runs at 15 MHz (a clock of 67 ns), not the A7100's original 4.9152 MHz;
   a read of the memory has 3 or 4 wait states, 7 clocks at best (said
   2026-11-21) - a prediction of run times has to count the bus
@@ -414,3 +424,16 @@ pages on 2026-12-06, `bc` and `bnc` on 2026-12-13, the table above.)
   corrected mode (option C). `as_20.c`, four triggers in
   `check_corrected.py` (the emulated original's objects in the original
   mode), the two pages of `as`, the bug list (out of "Suspect").
+- 2026-12-13, the last open points (`STATUS.md`, "The decisions of
+  2026-12-13"; `docs/TOOLCHAIN_PLAN.md`, section 9): asked for eight things -
+  the stale documents updated (the bug list's overview for AS-03 to AS-18, open
+  item 8, `-l`/`-e` of `mutos_as`), help with `cc -o name.c` (meant, option A),
+  a critical look at the remaining bugs with a recommendation (step F6,
+  decision 19; found with it: CC-07), a recommendation on `atof.o`/`ecvt.o`
+  (both from v7's sources, byte for byte - done, `tests/mutos_cc/libc_recon/`),
+  and four points closed: no Milestone 1 goldens, no 8087 passes (no
+  arithmetic processor), no screen mode for `em` (its origin documented), no
+  V30 sources. The patch's own `make test` failed in `check_install.py`: a
+  source given by its whole path of 77 characters runs over `c0`'s
+  `filename[64]` (C0-09, "Symbol table overflow"); the check now uses a short
+  name, and he added C0-09 to F6. Next: F6.
