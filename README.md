@@ -27,7 +27,9 @@ make uninstall PREFIX=$HOME/.local  # remove it again, with the same variables
 `mutos_cc hello.c` then makes a MUTOS 1700 `a.out`: the original headers,
 `crt0.o` and `libc.a` come from the MUTOS root (in the corrected mode, the
 default, `libc.a`'s corrected copy; `MUTOS_ROOT` names another root). See [`docs/TOOLCHAIN_PLAN.md`](docs/TOOLCHAIN_PLAN.md),
-decision 17.
+decision 17. The MUTOS name `cc` reaches this compiler only in the commands
+of a makefile that `mutos_make` runs; on Linux, `cc` is the host's compiler -
+see [Which name: `mutos_cc` or `cc`](#which-name-mutos_cc-or-cc) below.
 
 The manual pages (`man/`, installed with the tools) describe every command and
 switch: `man mutos_intro` for the overview - the MUTOS root, the original and
@@ -40,6 +42,25 @@ assembly language). In the tree: `man ./man/mutos_cc.1`.
 The examples use the installed commands. In the tree, without `make install`,
 the same commands are `src/mutos_cc/mutos_cc`, `src/mutos_as/mutos_as`,
 `src/mutos_make/mutos_make` and so on, with the tree's MUTOS root.
+
+#### Which name: `mutos_cc` or `cc`
+
+Every tool has two names: its `mutos_` name on Linux, and its MUTOS name in a
+makefile that `mutos_make` runs.
+
+| Where the command runs | The names | Why |
+|---|---|---|
+| A Linux shell, a shell script, a makefile run by GNU `make` | `mutos_cc`, `mutos_as`, `mutos_ld`, `mutos_make`, ... | The commands are installed under these names in `$(PREFIX)/bin`; `cc`, `as`, `ld` and `make` there are the host's own. |
+| The commands of a makefile run by `mutos_make` | `cc`, `as`, `ld`, `ar`, `ranlib`, `make`, ... - the MUTOS names | `mutos_make` puts the MUTOS root's `bin/` first in their `PATH`, and that holds the commands under their MUTOS names (symbolic links to the `mutos_` commands). So a MUTOS makefile - the kernel's - runs unchanged, and the same makefile runs on the A7100. |
+
+- Never run a MUTOS makefile with the host's `make`: its `cc` is then the
+  host's C compiler, and the result a Linux program.
+- `mutos_cc` in a makefile works too, but the makefile then no longer runs
+  on MUTOS 1700.
+- An absolute path in a command (`/lib/c0`) is the host's; `man mutos_make`
+  says how a macro on the command line gives the MUTOS root's.
+
+The MUTOS root and its `bin/`: `man mutos_intro`, "THE MUTOS ROOT".
 
 #### Hello, world
 
@@ -143,10 +164,11 @@ assembly language: `man 7 mutos_as`.
 
 #### A makefile
 
-`mutos_make` is MUTOS 1700's `make`. It runs a makefile's commands with the
-MUTOS root's `bin` first in the `PATH`, so that `cc`, `as`, `ld` and `ar` in a
-command are the MUTOS tools, and it has the original's built-in rules for
-`.c` and `.s` files. For the two files above:
+`mutos_make` is MUTOS 1700's `make`, with the original's built-in rules for
+`.c` and `.s` files. The `cc` and `as` in the makefile, and in the lines
+`mutos_make` prints, are `mutos_cc` and `mutos_as` (see
+[Which name: `mutos_cc` or `cc`](#which-name-mutos_cc-or-cc)). For the two
+files above:
 
 ```make
 CFLAGS = -O
