@@ -9,7 +9,7 @@ MUTOS 1700 was a lesser-known operating system for the East German (DDR) office 
 * **Historical Baseline**: Built on the historic V7 sources (Dennis Ritchie’s compiler `cc`, the linker `ld`, John F. Reiser’s preprocessor `cpp`) and on the original MUTOS 1700 binaries themselves: the preprocessor `cpp`, the compiler passes `c0` and `c1`, the optimizer `c2`, the driver `cc`, the assembler `as` (since 2026-12-02), the linker `ld`, the archiver `ar`, the archive indexer `ranlib`, `make`, `nm`, `size`, `strip`, `tsort` and the editors `ed` and `em` are ports of those binaries, read with the V7 sources as the scaffold where there is one and checked against the originals running under an 8086 emulator, and `lorder` is the original shell script.
 * **Cross-Compilation**: Seamlessly compile legacy 16-bit x86 UNIX binaries directly from modern 64-bit Linux environments.
 * **Proven on the MUTOS kernel** (2026-11-07): the MUTOS 1700 kernel, built on Linux with its original, unchanged makefile, is the kernel built on the hardware byte for byte - see [`docs/KERNEL_BUILD.md`](docs/KERNEL_BUILD.md).
-* **Beyond the originals** (since 2026-11-08): a corrected mode in which bugs of the original tools and of `libc.a`'s runtime are corrected - the default since 2026-12-03 (`-F`, or no switch); the original's behaviour, bugs included, with `-H` or `MUTOS_MODE=original` - and 80186/NEC V30 code (`-1`), run on an A7100 with a V30. Every such change is listed in [`docs/RULES.md`](docs/RULES.md).
+* **Beyond the originals** (since 2026-11-08): a corrected mode in which bugs of the original tools and of `libc.a`'s runtime are corrected - the default since 2026-12-03 (`-F`, or no switch); the original's behaviour, bugs included, with `-H` or `MUTOS_MODE=original` - and 80186/NEC V30 code (`-1`), run on an A7100 with a V30. Every such change is listed in [`docs/RULES.md`](docs/RULES.md); the sections [The corrected mode](#the-corrected-mode) and [80186/V30 code](#80186v30-code--1) below give an overview.
 
 ### Building and installing
 
@@ -34,6 +34,263 @@ switch: `man mutos_intro` for the overview - the MUTOS root, the original and
 the corrected mode, `-1`, the C library -, `man mutos_cc` .. `man mutos_em` for
 the commands, `man 5 mutos_a.out`, `man 5 mutos_ar` and `man 7 mutos_as` (the
 assembly language). In the tree: `man ./man/mutos_cc.1`.
+
+### Using the tools
+
+The examples use the installed commands. In the tree, without `make install`,
+the same commands are `src/mutos_cc/mutos_cc`, `src/mutos_as/mutos_as`,
+`src/mutos_make/mutos_make` and so on, with the tree's MUTOS root.
+
+#### Hello, world
+
+The compiler is MUTOS 1700's, a descendant of V7's: the C of the first
+edition of Kernighan and Ritchie - no prototypes, no `void`.
+
+```c
+main()
+{
+	printf("hello, world\n");
+}
+```
+
+```sh
+mutos_cc -O hello.c             # cpp, c0, c1, c2 (-O), as, ld: a.out
+mutos_cc -O -o hello hello.c    # the same, named hello
+mutos_size a.out                # 3528+200+1186 = 4914b = 011462b
+```
+
+The `a.out` runs on MUTOS 1700 as it is: copy it onto the machine's file
+system. On Linux, the 8086 emulator of the tests runs it, with the system calls
+such a program needs; it is in the tree (here cloned at
+`~/mutos1700_c_cross_compiler`) and needs Python's `unicorn` (`pip install
+unicorn`):
+
+```sh
+python3 ~/mutos1700_c_cross_compiler/tests/realbin/mutosemu.py a.out    # hello, world
+```
+
+#### C and assembly language
+
+`-S` stops after the compiler and leaves its assembly language, `-c` after
+the assembler and leaves the object:
+
+```c
+sum(a, b)
+{
+	return a + b;
+}
+```
+
+```sh
+mutos_cc -S -O sum.c            # sum.s
+mutos_cc -c -O sum.c            # sum.o
+```
+
+`sum.s` shows the calling convention: the arguments on the stack, the
+first at `4(bp)`; the result in AX; BP, SI and DI preserved by the function
+(`|` begins a comment; `cret` is the C library's common return):
+
+```
+.globl	_sum
+.text
+.even
+_sum:
+push	bp
+mov	bp,sp
+push	di
+push	si
+|NREG	3
+|	_a=4.
+|	_b=6.
+mov	ax,*4.(bp)
+add	ax,*6.(bp)
+|RTYP	0
+br	cret
+.data
+```
+
+A function written by hand follows the same convention. `add.s`:
+
+```
+| add.s - add(a, b): returns a + b
+.globl	_add
+.text
+_add:
+	push	bp
+	mov	bp,sp
+	mov	ax,*4.(bp)
+	add	ax,*6.(bp)
+	pop	bp
+	ret
+```
+
+and a C program that calls it, `main.c`:
+
+```c
+main()
+{
+	printf("%d\n", add(40, 2));
+}
+```
+
+```sh
+mutos_as -o add.o add.s         # assemble
+mutos_cc -O main.c add.o        # compile main.c, link both: a.out prints 42
+```
+
+The convention in full: [`docs/MUTOS_C_ABI.md`](docs/MUTOS_C_ABI.md); the
+assembly language: `man 7 mutos_as`.
+
+#### A makefile
+
+`mutos_make` is MUTOS 1700's `make`. It runs a makefile's commands with the
+MUTOS root's `bin` first in the `PATH`, so that `cc`, `as`, `ld` and `ar` in a
+command are the MUTOS tools, and it has the original's built-in rules for
+`.c` and `.s` files. For the two files above:
+
+```make
+CFLAGS = -O
+OBJS = main.o add.o
+
+prog: $(OBJS)
+	cc -o prog $(OBJS)
+
+clean:
+	rm -f prog $(OBJS)
+```
+
+```sh
+$ mutos_make
+cc -O -c main.c
+as - -o add.o add.s
+cc -o prog main.o add.o
+$ mutos_make clean
+rm -f prog main.o add.o
+$ mutos_make CFLAGS="-O -1"           # with 80186/V30 code (below)
+$ MUTOS_MODE=original mutos_make      # in the original mode (below)
+```
+
+The MUTOS kernel's own makefile is built this way too:
+[`docs/KERNEL_BUILD.md`](docs/KERNEL_BUILD.md). `man mutos_make` has what
+differs from a modern `make`, and why an absolute path in a command
+(`/lib/c0`) needs a macro on the command line.
+
+### The corrected mode
+
+The original MUTOS 1700 tools have bugs: some make wrong code without a
+message, some crash or print garbage, some refuse valid C. Every one found is
+listed, with an identifier, in
+[`docs/MUTOS_ORIGINAL_BUGS.md`](docs/MUTOS_ORIGINAL_BUGS.md). The corrected
+mode, the default since 2026-12-03, corrects many of them: in `cc` and its
+passes `c0` and `c1`, in `as` and in `ld`, and in the run-time routines of
+`libc.a` that compiled code calls - long division and remainder, the
+conversions between integers and floating point, floating multiplication,
+addition, subtraction and comparison, the floating-point stack. Each tool's
+manual page lists the bugs it corrects in its section "CORRECTED MODE" and
+those that remain under "BUGS". The library is corrected in a copy,
+`lib/fixed/libc.a` of the MUTOS root, which `-lc` takes in the corrected mode;
+the original `lib/libc.a` is left as it is.
+
+```c
+main()
+{
+	long l, m;
+
+	l = 99999;
+	m = 100000;
+	printf("%D\n", l / m);
+}
+```
+
+```sh
+mutos_cc -O div.c       # the corrected mode: a.out prints 0
+mutos_cc -O -H div.c    # the original's behaviour: a.out prints 2 (L-04)
+```
+
+- **Choosing the mode**: `-F` or nothing for the corrected mode, `-H` for the
+  original's behaviour, bugs included - to `mutos_cc`, `mutos_as` and
+  `mutos_ld`; `MUTOS_MODE=corrected` or `MUTOS_MODE=original` for a makefile
+  whose commands cannot carry a switch. A switch counts over the variable.
+- **Byte for byte the original elsewhere**: a source that meets none of the
+  bugs is compiled and assembled to the same object in both modes; a program
+  differs where it links members of the corrected library. The original mode
+  writes what the original tools write, byte for byte - the tests compare it
+  with the originals.
+- **What stays**: `cpp`, `c2` and the other commands work in the original
+  mode only, their known bugs listed on their manual pages; of `libc.a`,
+  routines a program calls by name (`atof`, `ldexp`, ...) and a few rare
+  cases (L-02, L-09, L-13) are not corrected.
+- **On the hardware**: what the corrected mode makes needs no changed kernel.
+  The corrected copy of `libc.a` keeps the original's interface: programs
+  compiled and linked with it by the original `cc` and `ld` on an A7100
+  computed C's results (2026-11-14). The MUTOS kernel built in the corrected
+  mode booted on the A7100 (2026-12-05).
+- **Which correction acted**: with `MUTOS_RULELOG=file` the tools log each
+  rule that changed their output (`applied`) or would have (`met`).
+
+Read on: `man mutos_intro` ("THE MODES", "THE C LIBRARY") and the section
+"CORRECTED MODE" of `man mutos_cc`, `man mutos_as` and `man mutos_ld`;
+[`docs/RULES.md`](docs/RULES.md) (every rule, the rule log);
+[`src/libc_fixed/README.md`](src/libc_fixed/README.md) (the corrected
+library, and its use on the A7100);
+[`docs/KERNEL_BUILD_CORRECTED.md`](docs/KERNEL_BUILD_CORRECTED.md) (the
+kernel in the corrected mode).
+
+### 80186/V30 code (`-1`)
+
+The switch `-1` makes code for the Intel 80186 and the NEC V20 and V30, which
+have instructions the 8086 lacks. It was made for an A7100 whose 8086 has been
+replaced by a V30, and runs there. The compiler uses three of them - a closed
+list, each a rule of [`docs/RULES.md`](docs/RULES.md) ("The V30 rules"); all
+other code is what it writes without `-1`:
+
+| Rule | Instead of | With `-1` |
+|---|---|---|
+| V30-IMUL (`c1`, `c2`) | `mov cx,*10.` / `imul cx` | `imul ax,*10.` |
+| V30-SHIFT (`c1`) | `mov cx,*4.` / `sal si,cl` | `sal si,*4.` |
+| V30-PUSH (`c2`, with `-O`) | `mov di,*3.` / `push di` | `push *3.` |
+
+```c
+scale(i)
+{
+	return i * 10 + (i << 4);
+}
+
+main()
+{
+	printf("%d\n", scale(3));
+}
+```
+
+```sh
+$ mutos_cc -O -1 scale.c
+as: -1: 4 80186/V30 instructions: push 2, shift 1, imul 1
+```
+
+- **The report**: each assembly with `-1` ends with that line on the
+  standard error - how many 80186/V30 instructions the object holds, by kind.
+- **Hand-written assembly**: `mutos_as -1` takes the 80186 instructions the
+  V20 and V30 have too (`pusha`, `popa`, `enter`, `leave`, `insb`, `insw`,
+  `outsb`, `outsw`, `bound`, a push, multiplication or shift by a constant);
+  it refuses a byte constant of `push` or `imul` outside -128 to 127, and a
+  shift count above 31, on which the 80186 and the V30 differ.
+- **Either mode**: `-1` combines with the corrected and the original mode;
+  it has no environment variable (in a makefile: `CFLAGS`).
+- **Measured on the A7100's V30**: the MUTOS kernel built with `-1` is 2.7%
+  smaller in its text, and booted and ran; test programs that mostly multiply
+  or shift by constants took 13 to 15% less time, one that mostly pushes
+  constants 2.6%.
+- **Not for the 8086**: there the bytes 0x60 to 0x6F are conditional jumps
+  and 0xC0 and 0xC1 returns - a program with 80186/V30 instructions goes
+  wrong without a message.
+
+Read on: the section "80186/V30 CODE" of `man mutos_cc` and `man mutos_as`,
+and `man 7 mutos_as`; [`docs/RULES.md`](docs/RULES.md), "The V30 rules" (the
+three rules, exactly); [`docs/CPU_REFERENCE.md`](docs/CPU_REFERENCE.md) (the
+8086, the 80186 and the V30, the V30's clocks);
+[`docs/KERNEL_BUILD_V30.md`](docs/KERNEL_BUILD_V30.md) (the kernel with
+`-1`, and its result on the A7100); `scripts/v30report.py` (the reports of a
+build's log, summed).
 
 ### Where to read on
 

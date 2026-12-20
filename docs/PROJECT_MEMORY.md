@@ -26,6 +26,7 @@ Guideline 11).
 | — | Everything in the repository is English (code comments, documents, manual pages). The owner writes to Claude in German; answers to him are German, what goes into the repository English. | `CLAUDE.md`, "AI Collaboration Persona & Rules" |
 | — | Decisions on direction are the owner's: Claude measures, recommends and waits. Open ones are listed below. | — |
 | 2026-11-07 | Claude's conversation memory of the claude.ai project is synced into this file: what Claude files there goes into this file in the same session's patch (a patch of this file alone if the session delivers no other); what the automatic memory pass files after a turn is caught at the next session start, when Claude compares its memory with this file. Where the two disagree, the repository wins and the memory is corrected. | `CLAUDE.md`, Workflow Guideline 11 and the Session-Start Protocol |
+| 2026-12-20 | No German summary when a patch is delivered (until then each step's patch came with a short German summary in the claude.ai project, `claude/step*_*.md`). | — |
 
 ## The owner's decisions, and where they are recorded
 
@@ -135,7 +136,7 @@ the manual pages on 2026-12-06, the rest on 2026-12-13, the table above.)
   and a German version of `docs/KERNEL_BUILD_V30.md`
   (`claude/anleitung_kernel_v30_2026-11-21.md`);
   their content is in `STATUS.md` and the development log, which are
-  authoritative.
+  authoritative. None is written since 2026-12-20 (the owner's rule, above).
 
 ## Milestones of note
 
