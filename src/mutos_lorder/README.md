@@ -3,9 +3,7 @@
 `mutos_lorder` is the original MUTOS 1700 `lorder`
 (`mutos/mutos_bin/lorder.golden.base64.txt`), which is a shell script - the
 one of Unix V7 - and so is not ported but run: the text of the script is the
-specification and the implementation. Added on 2026-11-02
-(`docs/TOOLCHAIN_PLAN.md`, step 8, which settles section 5's question
-whether `lorder` needs a port).
+specification and the implementation (`docs/TOOLCHAIN_PLAN.md`, section 6).
 
 ## What it does
 

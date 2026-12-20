@@ -1,6 +1,6 @@
 /*
  * V30-SHIFT - "mov cx,*n." / "sal r,cl" becomes "sal r,*n."
- * (docs/TOOLCHAIN_PLAN.md, section 7.4, step V2; docs/RULES.md).
+ * (docs/TOOLCHAIN_PLAN.md, section 7.4; docs/RULES.md).
  *
  * Hook: cexpr() (c1port/c10.c), once a row is matched: the row's template
  * goes through the rule. The 8086 shifts by 1 or by CL, so the rows of a

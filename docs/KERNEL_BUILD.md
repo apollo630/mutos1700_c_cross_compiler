@@ -2,20 +2,18 @@
 
 The MUTOS 1700 kernel builds on Linux with the cross toolchain and its
 original, unchanged `conf/Makefile`, and the result is the original kernel
-byte for byte. On 2026-11-07 the project owner built the kernel of the
+byte for byte. The project owner built the kernel of the
 7100 configuration (`TYP = M7100`, `DRIVER = V30IDE V24 IFSS`) this way:
 `mutos_make` ran 62 `cc` calls, `em` and `ld -i`; all 61 objects are the
 real-hardware objects of `tests/mutos_as/kernel_opt/` (`scripts/kcmp.py`:
 `same: 61`), and the kernel `mutos` has the MD5 sum of the kernel the
 original build made on the hardware (`5f60bb499b26df4d4adb6c82dd928b2e`).
 
-This document is the step-by-step guide; `STATUS.md` ("The MUTOS kernel,
-built with the cross toolchain") has the verified state, and
-`docs/devlog/originals_and_ports.md` ("The MUTOS kernel, cross-built") how
-it was found.
+This document is the step-by-step guide; `STATUS.md` ("The MUTOS kernel")
+has the verified state, and the section "How this was verified" below the
+evidence.
 
-**Since step F5 of `docs/TOOLCHAIN_PLAN.md` (2026-12-03) the tools' default
-is the corrected mode.** The original kernel, byte for byte, is built in the
+**The tools' default is the corrected mode.** The original kernel, byte for byte, is built in the
 original mode: `MUTOS_MODE=original` in step 5, which the kernel's makefile
 passes to every `cc` and its `ld` through the environment. The kernel in
 the corrected mode - the default - has a guide of its own,
@@ -40,7 +38,7 @@ the corrected mode - the default - has a guide of its own,
   table of contents (`__.SYMDEF`). The kernel's objects call `lmul`, `ldiv`,
   `lrem`, `almul`, `aldiv`, `_locking` (`sysx.o`), `_locked` (`sys2.o`) and
   `_unlckf` (`fio.o`), which none of them defines. The owner's `arith.a` is in
-  the repository (`tests/mutos1700_arith/`, since 2026-11-09): its six
+  the repository (`tests/mutos1700_arith/`): its six
   long-arithmetic members are `libc.a`'s byte for byte.
 - **The repository** under `~/mutos1700_c_cross_compiler`. Its tools have the
   absolute path of its MUTOS root `mutos_root/` compiled in; after moving the
@@ -120,9 +118,8 @@ export MUTOS_MODE=original
 $M/make 2>&1 | tee ../build.log; echo "Exit: ${PIPESTATUS[0]}"
 ```
 
-- `MUTOS_MODE=original`: the original's behaviour, bugs included - since
-  step F5 the corrected mode is the default (before it, this line was not
-  needed). It holds for this terminal; `unset MUTOS_MODE` ends it.
+- `MUTOS_MODE=original`: the original's behaviour, bugs included - the
+  corrected mode is the default. It holds for this terminal; `unset MUTOS_MODE` ends it.
 - `$M/make` is `mutos_make`, the port of the original `make`. It runs each
   recipe through `/bin/sh` with `mutos_root/bin` first in the `PATH`, so `cc`,
   `em`, `ld` and `size` in the makefile are the MUTOS tools; `mv`, `rm`,
@@ -179,14 +176,14 @@ same bytes can only be expected from a kernel built from these sources and
 this `arith.a` in the 7100 configuration; a kernel taken from the A7100's
 disk is compared with `cmp` the same way.
 
-## Step 7 (since 2026-11-08): the corrected mode and the rule log
+## Step 7: the corrected mode and the rule log
 
-**Since step F5 (2026-12-03) the corrected mode is the default, and its
-kernel has a guide of its own: [`KERNEL_BUILD_CORRECTED.md`](KERNEL_BUILD_CORRECTED.md)**
-- the build with the corrected `arith.a` and the rule log, every difference
-from this build accounted for by `scripts/kcmp.py -t ... -l`, and the boot
-from a test medium. What follows is the step as it was written before F5,
-when `MUTOS_MODE=corrected` chose the corrected mode; it still does.
+**The corrected mode is the default, and its kernel has a guide of its own:
+[`KERNEL_BUILD_CORRECTED.md`](KERNEL_BUILD_CORRECTED.md)** - the build with
+the corrected `arith.a` and the rule log, every difference from this build
+accounted for by `scripts/kcmp.py -t ... -l`, and the boot from a test
+medium. What follows is the short form: `MUTOS_MODE=corrected` chooses the
+corrected mode explicitly.
 
 The corrections of `docs/TOOLCHAIN_PLAN.md`, section 7, are chosen by
 `MUTOS_MODE=corrected` - the kernel's makefile passes no switch to its `c.c`,
@@ -202,28 +199,26 @@ python3 ~/mutos1700_c_cross_compiler/scripts/rulelog_summary.py /tmp/rules.log
 cmp mutos ~/mutossys/sys/conf/mutos && echo "kernel the same"
 ```
 
-While no rule was active (step F0) the kernel was the original's in either
-mode. Since step F1 the corrected mode corrects C1-03, C1-06, C1-02 and C1-01
-(`docs/RULES.md`). In the repository's copy of `09_amx.c` the two
+The corrected mode corrects the bugs of `docs/RULES.md`'s register. In the
+repository's copy of `09_amx.c` the two
 `(int)temp++` meet C1-03: `inc *-16.(bp)` becomes `add *-16.(bp),*1.` /
 `adc *-18.(bp),*0`, so `amx.o` - and with it the kernel - is no longer the
 original's, and `cmp` says so; `kcmp.py` (step 6) names the objects that
 differ. The summary lists each rule met (the original's path) or applied
 (corrected), with the source and line; the kernel's other sources are not
-in the repository, and the summary shows what they meet. Since step F3b
-`c1` and `as` also fold and convert constants as the corrected copy of
+in the repository, and the summary shows what they meet. `c1` and `as`
+also fold and convert constants as the corrected copy of
 `libc.a` computes (the rules L-01, L-03, L-04, L-05, L-11 of `c1`, L-05 of
 `as`): none of the kernel's sources in the repository meets them; the
 summary lists them, as `as` entries too, where another source does. With
-`MUTOS_MODE=original` the kernel is the original's, as in step 6 (before
-step F5 also without `MUTOS_MODE`). The plan's step F5 accounts for each
-difference: `KERNEL_BUILD_CORRECTED.md`, step 6.
+`MUTOS_MODE=original` the kernel is the original's, as in step 6.
+`KERNEL_BUILD_CORRECTED.md`, step 6, accounts for each difference.
 
 The kernel's long arithmetic (`l / m`, `l % m`, `l /= m` ...) is `arith.a`'s
 `aldiv` ... `lrem`, which are `libc.a`'s routines with their bugs (L-04, L-08
 of `docs/MUTOS_ORIGINAL_BUGS.md`). The makefile names `arith.a` by its path,
 so the corrected mode does not replace it - `ld`'s rule LIBC-F concerns `-lX`
-only. For a kernel with the corrected long helpers (step F3b), put the
+only. For a kernel with the corrected long helpers, put the
 corrected copy that `make` builds in the repository into the working copy in
 place of the tree's:
 
@@ -240,22 +235,22 @@ corrects). The copy changes the linked kernel `mutos` (the four members
 are longer), not the objects; the original's `arith.a` stays where the
 original kernel is to be built.
 
-## Step 8 (since 2026-11-15): the kernel with `-1`, for the V30
+## Step 8: the kernel with `-1`, for the V30
 
-Step V4 of `docs/TOOLCHAIN_PLAN.md`: the kernel with the 80186/V30 code of
-`-1` (`docs/RULES.md`, "The V30 rules"). **Such a kernel runs on the NEC V30
-(or an 80186) only.** Its guide is [`KERNEL_BUILD_V30.md`](KERNEL_BUILD_V30.md)
-(since 2026-11-21): in a working copy beside the build of step 5, `$M/make
+The kernel with the 80186/V30 code of `-1` (`docs/RULES.md`, "The V30
+rules"). **Such a kernel runs on the NEC V30 (or an 80186) only.** Its guide
+is [`KERNEL_BUILD_V30.md`](KERNEL_BUILD_V30.md): in a working copy beside
+the build of step 5, `$M/make
 CFLAGS="-c -O -K1024 -1"` with the unchanged makefile, `scripts/v30report.py`
 on the build's log - the instructions by kind, and with `--forms` that each
 one is a form the kit of `tests/rules/v30kit.py` ran on the owner's V30 -,
 `kcmp.py -t` against step 5's build, then the kernel on a test medium, booted
-and tried. Done on the owner's tree and A7100 on 2026-11-28: the kernel's text
-49,152 bytes, and it boots and works (`KERNEL_BUILD_V30.md`, "The result on the
+and tried. Done on the owner's tree and A7100: the kernel's text 49,152
+bytes, and it boots and works (`KERNEL_BUILD_V30.md`, "The result on the
 A7100"). `-1` and the corrected mode are independent; the kernel in the
-corrected mode is step 7 and the plan's step F5. That guide's build is in the
-original mode (since step F5 by `MUTOS_MODE=original`); the corrected kernel
-with `-1` is `KERNEL_BUILD_CORRECTED.md`, step 9.
+corrected mode is step 7. That guide's build is in the original mode
+(`MUTOS_MODE=original`); the corrected kernel with `-1` is
+`KERNEL_BUILD_CORRECTED.md`, step 9.
 
 ## When it goes wrong
 
@@ -292,11 +287,14 @@ Not needed, and best left alone:
 The `-D` flags come from `SETOPT` and `CONFOPT`: the shell sets a variable
 for each word of `TYP`, `HTYP`, `STYP`, `CONFIG` and `DRIVER`, `IFSS` and
 `V24` set `ASP` and `ASK`, and `${X+-DX}` turns each one set into a flag.
-`-K1024` makes `c1` call `chkstk` only for frames from 1024 bytes up.
+`-K1024` makes `c1` call `chkstk` only for frames from 1024 bytes up. That
+the goldens of `kernel_opt/` were compiled with it shows in `msdos.o`: its
+114-byte frame is a plain `sub sp`, where `c1`'s default threshold of 100
+would call `chkstk`.
 
 ## How this was verified
 
-- On 2026-11-07, before the owner's run, in a kernel tree assembled from this
+- Before the owner's run, in a kernel tree assembled from this
   repository (the makefile, `tests/mutos_cpp/h/` as `h/`, `mdep/mch.c`,
   `fakeawk`, the thirteen kernel sources of `tests/mutos_cc/11_kernel/` and
   `tests/mutos_cpp/c/`, small stand-ins for the other 48): `mutos_make` with
@@ -305,13 +303,14 @@ for each word of `TYP`, `HTYP`, `STYP`, `CONFIG` and `DRIVER`, `IFSS` and
   those goldens were compiled with exactly this configuration); the 61
   `kernel_opt/` objects linked through the makefile's `mutos` rule; a second
   `make` did nothing, a newer header rebuilt the sources depending on it.
-- On 2026-11-07 on the owner's tree: the run of step 5 (62 `cc` calls, no
-  message, exit status 0), `kcmp.py`: `same: 61`, and the kernel's MD5 sum
-  equal to that of the original build's `conf/mutos`.
+- On the owner's tree: the run of step 5 (62 `cc` calls, 55 sources
+  touched by the dependency rules, no message, exit status 0, 1.2 s),
+  `kcmp.py`: `same: 61`, and the kernel's MD5 sum equal to that of the
+  original build's `conf/mutos` (a second tree on the owner's machine).
 - Not checked: other configurations (7150, 1834, other drivers), whose
   objects have no goldens. A kernel with the same bytes as the original boots
   as the original does; this one was not started on its own.
-- Since step F5 (2026-12-03): `tests/rules/check_kernel_mode.py` (in `make
+- `tests/rules/check_kernel_mode.py` (in `make
   test`) builds five of the kernel sources and `mch` through the makefile
   with `MUTOS_MODE=original`, `=corrected` and unset; the original mode's
   objects are what they were, and `kcmp.py -t -l` accounts for the corrected

@@ -2,42 +2,39 @@
 
 Every change the corrected mode and the switch `-1` make to what the tools
 write is a rule, and every rule is listed here (`docs/TOOLCHAIN_PLAN.md`,
-section 7.2, decided 2026-11-08). The corrected mode corrects bugs of the
-originals (`docs/MUTOS_ORIGINAL_BUGS.md`, decision 13); `-1` makes `c1` and
-`c2` write 80186/V30 code (decision 15). Since step F5 of the plan
-(2026-12-03) the corrected mode is the default; until then it was the
-original's behaviour, which `-H` or `MUTOS_MODE=original` still chooses.
+section 7.2). The corrected mode corrects bugs of the originals
+(`docs/MUTOS_ORIGINAL_BUGS.md`, decision 13); `-1` makes `c1` and `c2` write
+80186/V30 code (decision 15). The corrected mode is the default; `-H` or
+`MUTOS_MODE=original` chooses the original's behaviour.
 
 ## Switches and environment
 
 | What | How |
 |---|---|
-| The corrected mode (the default since step F5) | `-F` to `cc`, `as` or `ld`; or `MUTOS_MODE=corrected`; or neither switch nor variable |
+| The corrected mode (the default) | `-F` to `cc`, `as` or `ld`; or `MUTOS_MODE=corrected`; or neither switch nor variable |
 | The original's behaviour | `-H` to `cc`, `as` or `ld`; or `MUTOS_MODE=original` |
 | 80186/V30 code | `-1` to `cc` (which gives it to `c1`, `c2` and `as`), or to `as` alone |
 | The rule log (a developer aid) | `MUTOS_RULELOG=<file>` |
 
 A switch counts over the variable; of `-F` and `-H`, the last one given
 counts (in `ld` wherever it stands). `MUTOS_MODE` unset or empty is the
-default (`MUTOS_MODE_DEFAULT` in `src/h/mutos_mode.h`: the corrected mode
-since step F5, the original's before); any value but `corrected` and
+default (`MUTOS_MODE_DEFAULT` in `src/h/mutos_mode.h`: the corrected
+mode); any value but `corrected` and
 `original` is an error (exit status 1). `cc` puts the mode a switch chose into the environment of the passes it
 runs, so that `c0`, `c1`, `as` and `ld` need no new argument; `-1` it gives
 to `c1` (a last argument `-1`, whose characters the original ignores), `c2`
 (a first argument `-1`, taken off before the original's `main()` runs) and
-`as` (after `-gC`). The names were confirmed by the project owner on
-2026-11-08. `src/h/mutos_mode.h` has the details.
+`as` (after `-gC`). The names are the project owner's choice
+(`docs/TOOLCHAIN_PLAN.md`, section 6). `src/h/mutos_mode.h` has the details.
 
-**The checks and the default** (since step F5): every check that compares
+**The checks and the default**: every check that compares
 the tools with the goldens or with the emulated originals runs them in the
 original mode itself - `MUTOS_MODE=original` in their environment, or `-H` -
 whatever the default; the checks of the modes run each mode by its switch
 or variable, and compare a run with neither with the run of the default
 mode, which `tests/rules/modes.py` names (`check_corrected.py`'s triggers of
 `c1`, `ld` and `as`, `tests/mutos_root/check_root.py`'s `-lc`,
-`tests/rules/check_kernel_mode.py`'s kernel sources). The records below of
-the steps before F5 say "without a switch" for the original mode, then the
-default.
+`tests/rules/check_kernel_mode.py`'s kernel sources).
 
 ## What a rule is
 
@@ -66,8 +63,8 @@ A rule is in one of two states:
 
 - **diagnostic** - its hook reports in the rule log when the original's
   wrong path is taken ("met"); what the tool writes is the original's in
-  either mode. Step F0 put such hooks at the sites of the bugs that steps
-  F1 and F2 correct, to learn which of them real code meets.
+  either mode - a way to learn whether real code meets a bug before it is
+  corrected.
 - **active** - in its mode (`-F`) or under its switch (`-1`) it changes
   what the tool writes ("applied"); otherwise it reports as a diagnostic
   one does.
@@ -130,23 +127,23 @@ A rule is in one of two states:
 | LD-09 | ld | `-F` | active | `src/mutos_ld/ldrules/ld_09.c` | `src/mutos_ld/ld.c`, `middle()`: the text rounded to 64 bytes for `-i` and `-n` | [LD-09](MUTOS_ORIGINAL_BUGS.md) |
 | LD-10 | ld | `-F` | active | `src/mutos_ld/ldrules/ld_10.c` | `src/mutos_ld/ld.c`, `endload()`: pass 2's `-D`, where its zero words end - at the data's origin plus the number | [LD-10](MUTOS_ORIGINAL_BUGS.md) |
 | LD-11 | ld | `-F` | active | `src/mutos_ld/ldrules/ld_11.c` | `src/mutos_ld/ld.c`, `readhdr()`: an object's header read - a part of it that starts at or past the file's end "Premature EOF" | [LD-11](MUTOS_ORIGINAL_BUGS.md) |
-| V30-PUSH | c2 | `-1` | active | `src/mutos_cc/c2rules/v30_push.c` | `src/mutos_cc/c2port/c21.c`, `pushopt()`: the pair `mov r,`constant / `push r`, once `r` is seen not to be read again | [Section 7.4, step V1](TOOLCHAIN_PLAN.md) |
-| V30-SHIFT | c1 | `-1` | active | `src/mutos_cc/c1rules/v30_shift.c` | `src/mutos_cc/c1port/c10.c`, `cexpr()`: the template of a row once matched | [Section 7.4, step V2](TOOLCHAIN_PLAN.md) |
-| V30-IMUL | c1 | `-1` | active | `src/mutos_cc/c1rules/v30_imul.c` | `src/mutos_cc/c1port/c10.c`, `cexpr()`: the template of a row once matched | [Section 7.4, step V3](TOOLCHAIN_PLAN.md) |
-| V30-IMUL | c2 | `-1` | active | `src/mutos_cc/c2rules/v30_imul.c` | `src/mutos_cc/c2port/c21.c`, `toofar()`: the length of an `imul` between a branch and its label | [Section 7.4, step V3](TOOLCHAIN_PLAN.md) |
+| V30-PUSH | c2 | `-1` | active | `src/mutos_cc/c2rules/v30_push.c` | `src/mutos_cc/c2port/c21.c`, `pushopt()`: the pair `mov r,`constant / `push r`, once `r` is seen not to be read again | [Section 7.4](TOOLCHAIN_PLAN.md) |
+| V30-SHIFT | c1 | `-1` | active | `src/mutos_cc/c1rules/v30_shift.c` | `src/mutos_cc/c1port/c10.c`, `cexpr()`: the template of a row once matched | [Section 7.4](TOOLCHAIN_PLAN.md) |
+| V30-IMUL | c1 | `-1` | active | `src/mutos_cc/c1rules/v30_imul.c` | `src/mutos_cc/c1port/c10.c`, `cexpr()`: the template of a row once matched | [Section 7.4](TOOLCHAIN_PLAN.md) |
+| V30-IMUL | c2 | `-1` | active | `src/mutos_cc/c2rules/v30_imul.c` | `src/mutos_cc/c2port/c21.c`, `toofar()`: the length of an `imul` between a branch and its label | [Section 7.4](TOOLCHAIN_PLAN.md) |
 | LIBC-F | ld | `-F` | active | `src/mutos_ld/ldrules/libc_f.c` | `src/mutos_ld/ld.c`, `getfile()`: `-lX`'s `/lib/libX.a` opened | [The corrected copy of `libc.a`](#the-corrected-copy-of-libca) |
 
 The rules directories: `src/mutos_cc/c1rules/` (`c1rules.c`: the mode,
 `-1` and the rule log of `c1`), `src/mutos_ld/ldrules/` (`ldrules.c`: the
-mode of `ld`), `src/mutos_as/asrules/` (since step F3b; `asrules.c`: the
+mode of `ld`), `src/mutos_as/asrules/` (`asrules.c`: the
 mode of `as` and its switches `-1`, `-F`, `-H`, which `main()`'s option
 letters reach, `as2.c`; `-1` itself, an extension of the language and not
-a rule, is `src/mutos_as/v30/`), `src/mutos_cc/c2rules/` (since
-step V1; `c2rules.c`: the rule log of `c2`, which has `-1` - `c2_v30` -
-and no mode), `src/mutos_cc/ccrules/` (since step F6; `ccrules.c`: the mode
+a rule, is `src/mutos_as/v30/`), `src/mutos_cc/c2rules/` (`c2rules.c`: the
+rule log of `c2`, which has `-1` - `c2_v30` - and no mode),
+`src/mutos_cc/ccrules/` (`ccrules.c`: the mode
 of `cc`, found before the original's `main()` reads the arguments, so that
-a rule can act while they are read), `src/mutos_cc/c0rules/` (since step
-F6, with its first rule; `c0` reads the mode in `c0lib.c`, `c0_mode`).
+a rule can act while they are read), `src/mutos_cc/c0rules/` (`c0` reads
+the mode in `c0lib.c`, `c0_mode`).
 
 ## The V30 rules
 
@@ -155,7 +152,7 @@ closed list of three says so (`docs/TOOLCHAIN_PLAN.md`, section 7.4;
 decision 15). Without `-1` a V30 rule changes nothing; its hook logs `met`
 where `-1` would apply it.
 
-- **V30-PUSH** (`c2`, step V1, since 2026-11-14): `mov r,`constant / `push
+- **V30-PUSH** (`c2`): `mov r,`constant / `push
   r` becomes `push` constant. The original's `pushopt()` makes `mov r,x` /
   `push r` into `push x` already when `r` is not read before it is written
   again and is no register variable, but not for a constant `x` (`*n.` or
@@ -167,7 +164,7 @@ where `-1` would apply it.
   `mutos_as` takes both only with `-1`, and reports them (`as: -1: ...
   push n`).
 
-- **V30-SHIFT** (`c1`, step V2, since 2026-11-14): `mov cx,*n.` / `sal
+- **V30-SHIFT** (`c1`): `mov cx,*n.` / `sal
   r,cl` becomes `sal r,*n.` (and `sar`, `shr`). The rows of `c1`'s code
   tables for a shift by an addressable count load it into CX and shift by
   CL; for a count that is a constant from 3 to 15 (0 is folded, 1 has a
@@ -178,14 +175,16 @@ where `-1` would apply it.
   that count; CX is not loaded, and `c1` keeps no account of a register's
   contents. A shift in memory (`g <<= 3`) is left as it is: `c2` takes
   any shift for 4 bytes when it measures a branch, and `sal _g,*3.` has
-  5 - a branch `c2` makes short might not reach (tried: it does not). The
+  5 - a branch `c2` makes short might not reach (tried: it does not) -, and
+  it would gain nothing in the kernel (`docs/TOOLCHAIN_PLAN.md`, section
+  7.4). The
   code tables are generated from the binary and stay untouched; the row
   is rewritten when it is matched, as C1-06 does. `mutos_as` takes the
-  form only with `-1`, and reports it (`as: -1: ... shift n`); since step
-  F4b its count must be known in pass 1 and 0 to 31, the counts on which
+  form only with `-1`, and reports it (`as: -1: ... shift n`); its count
+  must be known in pass 1 and 0 to 31, the counts on which
   the 80186, which masks the count to five bits, and the V30 agree.
 
-- **V30-IMUL** (`c1`, with a half in `c2`; step V3, since 2026-11-15): `mov
+- **V30-IMUL** (`c1`, with a half in `c2`): `mov
   cx,*n.` / `imul cx` becomes `imul ax,*n.` (6B /r ib) or `imul ax,#n` (69
   /r iw). The rows of `c1`'s code tables for `*` and `=*` with a right
   operand that is a constant (or a register variable) load it into CX and
@@ -203,8 +202,7 @@ where `-1` would apply it.
   as the original; `len=` the length counted). `mutos_as` takes the form
   only with `-1`, and reports it (`as: -1: ... imul n`).
 
-Under every length `c2` counts lies a check of `mutos_as` (since
-2026-11-15): a short jump that does not reach its target is refused, as
+Under every length `c2` counts lies a check of `mutos_as`: a short jump that does not reach its target is refused, as
 the original `as` refuses it - a length counted too small ends a
 compilation with a message, not with a jump to somewhere else.
 
@@ -222,12 +220,12 @@ may differ anywhere, outside it nowhere.
 ## The corrected copy of `libc.a`
 
 The runtime bugs of `libc.a` are not corrected by a rule in a tool but in a
-copy of the library (decision 14, step F3b): the corrected mode links
+copy of the library (decision 14): the corrected mode links
 `lib/fixed/libc.a` of the MUTOS root where the original mode links
 `lib/libc.a`, which stays the original archive. The rule LIBC-F of `ld`
 does it: in the corrected mode `-lX` looks for `/lib/fixed/libX.a` before
-the original's `/lib/libX.a` and `/usr/lib/libX.a` (the place decided by
-the project owner on 2026-11-09), and logs `applied` where it takes it -
+the original's `/lib/libX.a` and `/usr/lib/libX.a` (the place the project
+owner chose), and logs `applied` where it takes it -
 which accounts for a linked program that differs; its messages still name
 the library `/lib/libX.a`. The copy is the original with some members
 replaced in place (`src/libc_fixed/`, its `README.md`):
@@ -278,8 +276,8 @@ trigger program per correction gives C's result with `cc -F`.
 library, where they leave their results in the output (`c1lib.c`) -, and
 `c1` and `as` convert a floating constant's text with `libc.a`'s `atof()`
 on `libc.a`'s floating-point runtime (`src/mutos_as/fltconst.c`). In the
-corrected mode they re-enact the copy instead (decided by the project
-owner on 2026-11-11), so that a folded constant is what the program
+corrected mode they re-enact the copy instead (the project owner's
+decision), so that a folded constant is what the program
 computes at run time with the copy: one rule per corrected bug and tool,
 named after the bug, logged `applied` (in the original mode `met`) only
 where the copy's result differs from the original's.
@@ -344,22 +342,22 @@ one that must see what compiling the statement did to a tree node (C1-03:
 whether the name node left in the tree stopped being a long) gets the node
 it named when its hook was passed. The rest of the keys are the rule's own;
 two of them are the accounting's: `tail=1` on an `applied` entry of `c1`
-(C1-16, since step F4) says that the rule's effect is not only in its
+(C1-16) says that the rule's effect is not only in its
 statement's bytes but in those after it - the original changed a node that
 later statements use -, and its range runs to the end of the output;
-`labels=1` (C1-13, since 2026-12-02) that the rule changed how many of
+`labels=1` (C1-13) that the rule changed how many of
 `c1`'s own labels its statement makes - `L10000` on, numbered by the
 counter `isn` -, so that those of the statements after it are numbered
 otherwise, and nothing else of them changes.
 
 ## Attempts (C1-09)
 
-C1-09's correction is the one rule that takes back what `c1` has written
-(since 2026-12-01). Its hook, on entry to `rcexpr()`, compiles the tree
+C1-09's correction is the one rule that takes back what `c1` has written.
+Its hook, on entry to `rcexpr()`, compiles the tree
 under an attempt (`c1rules.c`, `c1rules.h`): `c1` notes where its output
 stands (`stdout` is a file, `ftell()`), its counters (`isn`, `nstack`,
 `fpdepth`, `fpkeep`, `nfloat`, `nerror`, the long relation's `xlab1`,
-`xlab2`, `xop`, `xzero`, `totspace`, and since C1-11 `nreg`, which a pin
+`xlab2`, `xop`, `xzero`, `totspace`, and `nreg`, which a pin
 lowers), how many rule log entries are
 pending, and every node of the tree with its contents (and `czero`,
 `cone`, `sfuncr`) - the code generator rewrites nodes in place. When
@@ -381,7 +379,7 @@ corrected mode only.
 C1-11's correction reads and writes a bit-field's word through two trees
 (`s.f = s.f op x`), C1-21's through three (`w ^= ((w + D) ^ w) & mask`). Where the word's address has a side effect - `p++->f *=
 2`, `f()->f /= 3` - it must be computed once, and `c1` has no place for a
-value but a register. A pin (since 2026-12-01; `c1rules.c`, `c1rules.h`)
+value but a register. A pin (`c1rules.c`, `c1rules.h`)
 is that register: the rule builds, in `optim()`, `SEQNC(ASSIGN(P, a),
 body)`, a comma whose first operand assigns the address `a` to a pin's
 name `P` and whose body uses the address as other names of the pin -
@@ -410,16 +408,16 @@ wrong. The pins are built in the corrected mode only.
 corpus, the floating-point probes, the kernel's sources in the tree and
 `fuzz_c.py`'s programs (longs included) with `mutos_cc` - `cc -S`, `cc -O
 -S`, `cc -c`, `cc -O -c`, and a link of every program - once as the
-original does (`MUTOS_MODE=original`; until step F5 without a switch) and
-once each with `-H`, `-F`, `-H -1` (until step F5 `-1`) and `-F -1`, with the
+original does (`MUTOS_MODE=original`) and once each with `-H`, `-F`,
+`-H -1` and `-F -1`, with the
 rule log on, and requires:
 
 - a byte of `c1`'s `.s` that differs lies in the `out=` range of an
   `applied` entry of `c1` from that run - the lines of the range, as the
   differences are lines (a statement's first line may start with the
   label an operation before it wrote: `_d:` before an initializer's
-  value; so a label at a line's start is compared as an item of its own,
-  since 2026-12-02 - the long comparison writes `L10000:` after its last
+  value; so a label at a line's start is compared as an item of its own -
+  the long comparison writes `L10000:` after its last
   branch, the next statement's instruction on its line), and ranges that
   meet joined; where `c1` refuses a program
   in the original mode that `-F` compiles (L-03, L-11: the original's
@@ -434,21 +432,19 @@ rule log on, and requires:
   stage before it differed (and was accounted for), or where an `applied`
   entry of that tool says so; the messages and the exit status likewise
   (the stage before a link, `cc -o`, is `cc -c` - `c1`'s `.s` assembled,
-  no `c2` -, or `cc -S` where `cc -c` is not run; until 2026-12-02 it was
-  taken to be `cc -O -c`);
+  no `c2` -, or `cc -S` where `cc -c` is not run);
 - `-H` changes nothing, and logs nothing `applied` (with `-1` nothing but
   the V30 rules);
 - under `-1`, each assembly reports one line, and it names 80186/V30
   instructions only when a V30 rule was applied; `cc -S -1` reports none.
 
-With no active rule (step F0) that is: every output is the original's in
-every configuration. Since step F1 the corrections of `c1` are active;
-under `-F` (and `-F -1`) their `applied` entries account for what they
+With no active rule that would be: every output is the original's in every
+configuration. Under `-F` (and `-F -1`) the corrections' `applied` entries account for what they
 change, `c2`'s output, the objects and the programs following from it.
 `--report` prints which rules the code met. The sources include the
 triggers of `tests/rules/check_corrected.py` (below), a program at least
 for each active correction of `c1`, which the corpus alone does not give,
-and, since step V1, the triggers of `tests/rules/check_v30.py` and 40
+and the triggers of `tests/rules/check_v30.py` and 40
 each of its generated programs of calls, of shifts and of products (`--calls N`), which
 meet the V30 rules: under `-1` (and `-F -1`) `c1`'s output differs only in
 the statements V30-SHIFT or V30-IMUL was applied in, `c2`'s only where `c1`'s did or
@@ -462,8 +458,8 @@ original mode, with `-H`, with `-F` before and after the files and with
 and logs as it does, the three corrected runs agree, and they end
 otherwise - the exit status, the messages, the output's mode - only with
 an `applied` entry of `ld`. `ld`'s corrections change how a link ends,
-never the bytes it writes: the output is the same in every mode. Since
-step F2, `tests/realbin/ldcmp.py cases` and `ldfuzz.py` also run with
+never the bytes it writes: the output is the same in every mode.
+`tests/realbin/ldcmp.py cases` and `ldfuzz.py` also run with
 `--mode corrected` (in `make check-realbin`): the port in the corrected
 mode against the emulated original, on the hand-written cases and on
 random links - a difference is allowed only in the exit status, the
@@ -496,7 +492,7 @@ check-realbin`) the triggers are also linked against the MUTOS root's
 `crt0.o` and `libc.a`, with and without `c2` (`cc -o`, `cc -O -o`), and
 run under `tests/realbin/mutosemu.py`.
 
-For `ld` (since step F2) the reference is how a link must end: with
+For `ld` the reference is how a link must end: with
 exit status 0 exactly when every message is a warning, the output made
 executable exactly then, and an executable as long as its header says.
 `check_corrected.py` links triggers of each active correction of `ld` -
@@ -508,7 +504,7 @@ mode and as a link must, with neither as the default mode's run; the
 output's bytes are the same in all, and the rule log says `met` and
 `applied` exactly for the links the correction changes. With `--realbin`
 the emulated original `ld` links each trigger too and must end as
-`mutos_ld` does in the original mode. `as`'s triggers (since step F4b) are
+`mutos_ld` does in the original mode. `as`'s triggers are
 checked the same way.
 
 ## What `-1` computes
@@ -516,9 +512,8 @@ checked the same way.
 For a V30 rule the reference is the same program compiled without `-1`:
 the V30 computes as the 8086 does, so both must give the same values
 (`docs/TOOLCHAIN_PLAN.md`, section 7.2). `tests/rules/check_v30.py` (in
-`make test`) checks it under `tests/mutos_cc/fuzz/x86sim.py`, which since
-step V1 also runs `c2`'s output (its branch names, two registers in an
-address):
+`make test`) checks it under `tests/mutos_cc/fuzz/x86sim.py`, which also
+runs `c2`'s output (its branch names, two registers in an address):
 
 - triggers, small programs for each active V30 rule: `main()`'s value is
   C's, pinned, with and without `-1`; with `-1` the code has the pinned
@@ -532,14 +527,14 @@ address):
 - generated programs of calls (300; `--calls N`, `--seed`) - functions
   called with constants of every kind (a byte, a word, an address, 0),
   variables and calls as arguments, in conditions, loops and both arms of
-  an `if` -, of shifts (300; `--shifts N`; since step V2), of products
-  (300; `--products N`; since step V3 - constants of every kind and
+  an `if` -, of shifts (300; `--shifts N`), of products
+  (300; `--products N` - constants of every kind and
   variables as factors, `=*`, conditions, structures under an index) and
   programs of `fuzz_c.py` (300; `--fuzz N`): `main()`'s value
   and every file-scope variable, for `fuzz_c.py`'s programs its own
   judgement of every variable at every statement, are the same with `-1`
   as without;
-- the lengths `c2` counts (`lengths()`, since step V3): `c1`'s `-1` code
+- the lengths `c2` counts (`lengths()`): `c1`'s `-1` code
   of a branch over ten products by a word goes through `c2 -1`, which
   keeps the branch long, and through `c2` without `-1`, which makes it
   short - and `mutos_as` refuses it;
@@ -548,15 +543,16 @@ address):
   status is C's value either way.
 
 All of it in the original mode (`--mode`, `MUTOS_MODE=original`), whatever
-the default; since step F5, which made `-1` build in the corrected mode
-unless said otherwise, `make test` runs it in the corrected mode too, with
+the default; as `-1` builds in the corrected mode unless said otherwise,
+`make test` runs it in the corrected mode too, with
 60 programs of each kind (`--mode corrected`; `make check-realbin` its
 triggers linked and run).
 
 It prints what `-1` gained in the generated programs (bytes of text, V30
-clocks). Every active V30 rule must have a trigger there that it changes.
+clocks; the figures are in `tests/rules/README.md`, "What `-1` gains").
+Every active V30 rule must have a trigger there that it changes.
 
-On the hardware (step V4; `tests/rules/v30kit.py`, since 2026-11-15) the
+On the hardware (`tests/rules/v30kit.py`) the
 reference is neither the simulator nor the emulator: the kit's `probe.v`
 runs every form the rules write - each push, each shift of each register
 by each count, each `imul` - with edge values and prints result, defined
@@ -566,5 +562,5 @@ source's arithmetic computed in Python. Every 80186/V30 instruction of
 the kit's programs and of the kernel sources of the tree must be a probed
 form, so a rule that came to write another form would fail the kit
 (`v30kit.py --check`, in `make check-realbin`) until it is probed. On the
-owner's V30 (2026-11-21) every form computed as defined, and set even the
-flags it leaves undefined as its 8086 twin does (`STATUS.md`, "Step V4").
+owner's V30 every form computed as defined, and set even the flags it
+leaves undefined as its 8086 twin does (`tests/rules/README.md`).

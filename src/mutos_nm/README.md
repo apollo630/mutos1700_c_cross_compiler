@@ -6,7 +6,7 @@ three functions, `main()`, `compare()` and `nextel()`, and libc.a's `qsort()`
 under them were read instruction by instruction beside `v7/nm/nm.c` - the
 binary is the specification, v7's source the skeleton - and the port does
 what the binary does, its quirks included (`docs/MUTOS_ORIGINAL_BUGS.md`,
-NM-01 ..). Added on 2026-11-02 (`docs/TOOLCHAIN_PLAN.md`, step 8).
+NM-01 ..).
 
 `tests/realbin/nmmap.txt` maps the three functions of `nm.o` and the libc.a
 functions linked in to their text offsets in the stripped binary and

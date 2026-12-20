@@ -6,8 +6,8 @@ mutosemu.py fakes fork, exece and wait (see its docstring), so cc runs
 there; this tool records what it does - every exece with its path and
 argv, in order with what cc and its passes write to stdout and stderr,
 and cc's exit status. It is the oracle for the port of cc
-(docs/TOOLCHAIN_PLAN.md, step 3): the port's trace over a matrix of
-options is to be the original's.
+(docs/TOOLCHAIN_PLAN.md, decision 6): the port's trace over a matrix of
+options must be the original's.
 
 Two ways to run cc:
 

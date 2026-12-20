@@ -10,7 +10,7 @@
  *
  * The correction (the corrected mode): the conversion on the runtime of
  * the corrected copy of libc.a that the corrected mode links
- * (src/libc_fixed/, step F3b) - its dmul rounds the exact product -, so
+ * (src/libc_fixed/, decision 14) - its dmul rounds the exact product -, so
  * that a constant assembles to what the copy's atof() gives for its text
  * at run time (flt_atof_with(..., FLT_LIBC_FIXED);
  * tests/mutos_as/float_coverage/libcatof.py copy). What the copy does not

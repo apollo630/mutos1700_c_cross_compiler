@@ -1,6 +1,6 @@
 /*
  * V30-IMUL - "mov cx,*n." / "imul cx" becomes "imul ax,*n."
- * (docs/TOOLCHAIN_PLAN.md, section 7.4, step V3; docs/RULES.md).
+ * (docs/TOOLCHAIN_PLAN.md, section 7.4; docs/RULES.md).
  *
  * Hook: cexpr() (c1port/c10.c), once a row is matched: the row's template
  * goes through the rule. The 8086 multiplies AX by a register or by an

@@ -36,9 +36,8 @@ The passes, three ways:
     the original under the emulator, the MUTOS paths given back; so a
     difference is the driver's;
   - the ported passes (goldens, programs): the port runs mutos_cpp,
-    mutos_c0, mutos_c1, mutos_as, mutos_ld - the whole cross toolchain -
-    mutos_c2 (since 2026-10-25; until then the original c2 under the
-    emulator).
+    mutos_c0, mutos_c1, mutos_c2, mutos_as, mutos_ld - the whole cross
+    toolchain.
 
 A refusal of the port (exit status 2 and a last line on stderr ending in
 "refused") counts apart; what it wrote before must be what the original

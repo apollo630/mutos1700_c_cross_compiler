@@ -39,8 +39,7 @@ is "(bx)" and "+2(bx)"), and
 branch on a flag the 8086 leaves undefined, ...) stops it with exit
 status 2 and a message, never with a guess.
 
-c2's output ("cc -O -S") runs too (since 2026-11-14, for
-tests/rules/check_v30.py): c2's names of the branches ("br" and "j" for
+c2's output ("cc -O -S") runs too (for tests/rules/check_v30.py): c2's names of the branches ("br" and "j" for
 "jmp", "je" .. "jae" for "beq" .. "bhis" - C2_NAMES), an address with two
 registers ("(bx)(si)", "*2.(bx)(di)": indexopt()), the frame comments as
 c2 writes them ("|<tab>_a=-12.") and the address of an element as an
@@ -61,7 +60,7 @@ them 05_nestst (40), 06_union (3) and 07_bitfield (12: "and *-6.(bp),
 #/ff0f", "sar si,cl").
 
 The 80186/V30 forms that cc's -1 may produce (docs/TOOLCHAIN_PLAN.md,
-section 7.4; since 2026-11-08) run with v30=True only, with the flags
+section 7.4) run with v30=True only, with the flags
 the NEC V20/V30 manual gives them (docs/CPU_REFERENCE.md):
 "push" of a constant (no flags); a shift by a constant count other than
 1 ("sal r,*3.": CY the last bit out, S and Z of the result, V undefined);
@@ -75,8 +74,8 @@ highest count where the manual gives a range "according to data"): the
 NEC manual's figures for the uPD70116 (V30) at even addresses, per
 instruction and operand form - see v30_clocks(). A call into the floating
 or long runtime counts as the call alone (Result.runtime_calls says how
-many such bodies were not counted); an unsigned "div" (since 2026-12-01,
-for the bit-fields of C1-11, which c0 types unsigned) counts nothing - no
+many such bodies were not counted); an unsigned "div" (for the
+bit-fields of C1-11, which c0 types unsigned) counts nothing - no
 program of the V30 kits divides unsigned.
 
 Usage:
@@ -192,7 +191,7 @@ def mbf_decode(bs):
 # stack of doubles - here host floats (53-bit, not the runtime's 56-bit
 # mantissa: the values checked are exact either way). name -> (kind, size)
 # the runtime's floating-point stack: eight doubles (stacks.o's fpstk); a
-# ninth push raises SIGFPE (since 2026-11-30, for C1-05: a value c1 leaves
+# ninth push raises SIGFPE (for C1-05: a value c1 leaves
 # on the stack shows only when the stack is full)
 FP_SLOTS = 8
 FP_RUNTIME = {

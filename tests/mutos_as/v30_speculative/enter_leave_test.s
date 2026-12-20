@@ -1,8 +1,8 @@
 | ============================================================
 | enter_leave_test.s
 |
-| Speculative-opcode test file for MUTOS mutos_as. Covers TWO
-| STATUS.md table rows together (natural stack-frame
+| 80186/V30 test file for mutos_as -1. Covers TWO
+| instructions together (natural stack-frame
 | setup/destroy pair, same pairing convention already used for
 | INSW/OUTSW and PUSHA/POPA):
 |

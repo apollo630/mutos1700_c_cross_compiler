@@ -1,9 +1,9 @@
 # CPU reference: the 8086, the 80186 and the NEC V30
 
-What the project uses from two manufacturers' documents. Until 2026-11-21 both were
-in `docs/` as PDFs; they are their publishers' copyright and were removed at the
-owner's decision. This file keeps the facts the tools and documents rely on, in the
-project's words, with the documents named so that they can be found:
+What the project uses from two manufacturers' documents. They are their
+publishers' copyright and are not in the repository (`NOTICE.md`); this file keeps
+the facts the tools and documents rely on, in the project's words, with the
+documents named so that they can be found:
 
 - **AP-186**: Intel, *Introduction to the 80186 Microprocessor*, Application Note
   AP-186, order number 210973-001, March 1983 - the 80186's architecture, its
@@ -29,8 +29,9 @@ fact, the document of record is named.
   of the flag word; 1 = native mode), and instructions of its own (bit fields, BCD
   strings) - none of which the project uses. The routines of `tests/rules/v30kit.py`
   that set the flags keep bit 15 as `pushf` gave it.
-- The 80188 is the 80186 with an 8-bit bus and a 4-byte queue; the instruction set is
-  the same.
+- The 80188 is the 80186 with an 8-bit bus and a 4-byte queue; the instruction set and
+  the peripheral control block are the same - the difference matters for timing
+  only, not for code generation.
 
 ### NEC's names
 
@@ -51,29 +52,35 @@ The NEC manual uses its own mnemonics; searching it for Intel's finds nothing.
 
 These change what a program computes; the emulator of `tests/realbin/` runs on
 Unicorn's 80386, so `mutosemu.py` does the 8086's behaviour itself (its
-`_hook_8086()`; `docs/devlog/originals_and_ports.md`, "The port of `c0`").
+`_hook_8086()`: the shifts by the whole count and the divide error on -32768).
 
 - **The count of a shift or rotate.** The 8086 and the V30 shift by the whole count -
   the NEC manual describes every multi-bit shift as "temp <- count, while temp != 0"
   -, by CL and, on the V30, by an immediate alike. The 80186 (AP-186) and the 80386
-  take the count modulo 32.
+  take the count modulo 32 (`AND 1Fh`) - the genuine way for a program to tell an
+  8086 from an 80186 at run time.
 - **The most negative quotient.** A signed division whose quotient is -32768 (8000h;
   -128, 80h, for a byte) is a divide error on the 8086 and on the V30 (the V30's
   most negative quotient is -32767, 8001h); the 80186 (AP-186) and the 80386 deliver
   it. `docs/MUTOS_ORIGINAL_BUGS.md` has where `libc.a` meets it.
 - **`pushf` is not a difference.** In real mode the 8086 and the 80186 both push
   bits 12 to 15 of the flag word as 1 (AP-186). A "reference" claiming that the
-  80186 pushes them as 0 has been pasted into sessions repeatedly; it is wrong
-  (`CLAUDE.md`, the callout at the top; `docs/devlog/m2_as.md`, "CPU reference").
+  80186 pushes them as 0 has been pasted into sessions repeatedly, usually as a
+  generic "act as an x86 expert" message before any MUTOS task is named; it is
+  wrong, whatever its confidence (`CLAUDE.md`, the callout at the top). The shift
+  count above is the way to tell the chips apart.
 - **The 80186's new opcodes on an 8086.** 60h-6Fh act as the conditional jumps
   70h-7Fh, and C0h/C1h as `ret n`/`ret` (C2h/C3h): code assembled with `-1` runs on
-  an 8086 without a fault - and wrongly (`docs/devlog/m5_c2_v30.md`).
+  an 8086 without a fault - and wrongly.
 - Other 80186 differences, none relevant to code generation (AP-186): `pusha` pushes
   AX, CX, DX, BX, SP (its value before the instruction), BP, SI, DI, and `popa`
   restores them in reverse, skipping SP; the 80186's integrated peripherals sit in a
-  256-byte peripheral control block (by default at FF00h, accessed by words only);
-  segment wrap-around, an interrupted `rep` and the timing of `lock` differ. The V30
-  has no integrated peripherals.
+  256-byte peripheral control block, relocatable to any 256-byte boundary (by
+  default at FF00h, its relocation register at offset FEh), accessed by words only
+  (a byte read at an odd address of it is undefined; the timer registers take one
+  wait state, the others none); segment wrap-around (the 80186 can fault where the
+  8086 does not), the resumption of an interrupted `rep` and the timing of `lock`
+  differ. The V30 has no integrated peripherals.
 
 ## The forms `-1` writes
 
@@ -87,16 +94,51 @@ Unicorn's 80386, so `mutosemu.py` does the 8086's behaviour itself (its
 
 - `imul ax,*n.` is the three-operand form with AX as source and target. `mutos_as -1`
   refuses `push *n` and `imul r,x,*n` for an n outside -128 to 127 (the byte would be
-  sign-extended; `docs/PROJECT_MEMORY.md`, the decisions of 2026-11-14).
+  sign-extended), and a shift count that is not known in pass 1 or lies outside 0 to
+  31, the counts on which the 80186 and the V30 agree.
 - A shift by 1 (`D1 /r`) defines V as well; a shift by CL or by a larger immediate
   leaves it undefined - which matters for `c1`, whose code branches on the flags of
   a shift (`docs/MUTOS_ORIGINAL_BUGS.md`, C1-01 and C1-15).
-- On the owner's V30 (step V4, `tests/rules/v30kit.py`'s `probe.v`) every form
-  computed as above, and set the undefined flags exactly as the 8086 sequence it
-  replaces does on the same chip.
-- The other 80186 instructions, which `-1` does not write: `enter` `C8 iw ib`, `leave`
-  `C9`, `pusha` `60`, `popa` `61`, `bound` `62`, `ins` `6C`/`6D`, `outs` `6E`/`6F`
-  (`STATUS.md`, "`mutos_as` opcode coverage"; `tests/mutos_as/v30_speculative/`).
+- On the owner's V30 (`tests/rules/v30kit.py`'s `probe.v`, the log
+  `tests/rules/hwlog_2026-11-21.txt`) every form computed as above, and set the
+  undefined flags exactly as the 8086 sequence it replaces does on the same chip.
+- The other 80186 instructions, which `mutos_as -1` takes but `c1` and `c2` do not
+  write: `enter` `C8 iw ib`, `leave` `C9`, `pusha` `60`, `popa` `61`, `bound` `62`,
+  `ins` `6C`/`6D`, `outs` `6E`/`6F` (`tests/mutos_as/v30_speculative/`, cross-checked
+  against NASM and objdump only - no original assembler has them).
+
+## Why `-1` does not use `enter`/`leave` for the frame
+
+Code compiled with `-1` must stay link-compatible with the original `libc.a` and
+`crt0.o`: there is no second runtime, so `-1` may change the instructions inside a
+function, never the frame layout of `docs/MUTOS_C_ABI.md` (sections 1.2 to 1.4) -
+DI at `bp-2`, SI at `bp-4`, the locals below. `enter n,0` (NEC: `PREPARE`) reserves
+the locals before DI and SI are saved, so the only layout-compatible use is
+`enter framesize+4,0` / `mov [bp-2],di` / `mov [bp-4],si` for the prologue and
+`mov si,[bp-4]` / `mov di,[bp-2]` / `leave` / `ret` for `cret`. The NEC manual's
+clocks (V20 and V30 at an odd address / V30 at an even one):
+
+| Instruction | V20, V30 odd | V30 even |
+|---|---|---|
+| `push`/`pop` reg16 | 12 | 8 |
+| `mov` reg,reg / `sub` reg,imm / `lea` | 2 / 4 / 4 | 2 / 4 / 4 |
+| `mov` mem,reg / reg,mem (a word) | 13 / 15 | 9 / 11 |
+| `ret` near | 19 | 15 |
+| `enter` imm16,0 / `leave` | 16 / 10 | 12 / 6 |
+| `pusha` / `popa` | 67 / 75 | 35 / 43 |
+
+- Prologue (`push bp`, `mov bp,sp`, `push di`, `push si`, `sub sp,N`): 42 / 30 clocks;
+  with `enter`: 16 + 13 + 13 = 42 / 12 + 9 + 9 = 30.
+- Epilogue (`cret`: `lea sp,[bp-4]`, `pop si`, `pop di`, `pop bp`, `ret`): 59 / 43;
+  with `leave`: 15 + 15 + 10 + 19 = 59 / 11 + 11 + 6 + 15 = 43.
+
+An exact tie at every alignment (the 80286's `enter`, often quoted, is slower than
+its parts; the V30's is not), for 2 bytes more per prologue (`enter` has no short
+form for a small frame) and a second frame path in the code generator. `pusha` and
+`popa` are faster than eight single pushes and pops, but a compiled function saves
+three registers (BP, DI, SI), not eight in `pusha`'s order: they are for
+hand-written assembler only. So the three V30 rules (`docs/RULES.md`) select
+instructions inside a function body and touch nothing of the frame.
 
 ## Timing of the V30
 
@@ -134,9 +176,8 @@ more (`push` reg 12, imm8 11, imm16 12; `ret` 19).
 
 ### Measured on the owner's V30
 
-Step V4b (2026-11-21, `tests/rules/v30time.py`, the log
-`tests/rules/hwlog_v4b_2026-11-21.txt`; `STATUS.md`, "Step V4b") timed the forms one
-by one on the owner's A7100: the V30 at 15 MHz, the memory with 3 wait states - a
+`tests/rules/v30time.py` (the log `tests/rules/hwlog_v4b_2026-11-21.txt`) timed the
+forms one by one on the owner's A7100: the V30 at 15 MHz, the memory with 3 wait states - a
 bus cycle of 7 clocks, 3.5 clocks a byte of code. Short instructions wait for the
 bus, not for the execution unit (`tests/rules/v30bus.py` models that). Where the
 execution unit differs from the manual:

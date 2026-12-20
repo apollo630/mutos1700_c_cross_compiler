@@ -14,7 +14,7 @@
  * meant is not known: the manual's table of branches lists neither word,
  * and nothing in the tree writes one.
  *
- * The correction (the corrected mode, the owner's choice of 2026-12-13):
+ * The correction (the corrected mode, the owner's choice):
  * bc and bnc an error, nothing written - "bc would branch when the carry
  * is clear (blo: when set, bhis: when clear)", bnc's message alike. Not
  * the other opcode: a source would then branch one way here and the other

@@ -1,7 +1,7 @@
 # `tests/mutos_ld/` - the linker's own tests
 
 `mutos_ld` (`src/mutos_ld/`) is a port of the original MUTOS 1700 `ld`
-(2026-10-22, `docs/TOOLCHAIN_PLAN.md` step 2). Its oracle is the original
+(`docs/TOOLCHAIN_PLAN.md`, decision 5). Its oracle is the original
 itself, run under the 8086 emulator: `tests/realbin/ldcmp.py` (every
 compiled golden linked with a matrix of options, and hand-written cases)
 and `tests/realbin/ldfuzz.py` (differential fuzzing) compare the two -
@@ -20,9 +20,8 @@ What is here:
 
 Not here: the real-hardware linked binaries `myhello` (0407) and `idhello`
 (`-i`, 0411) that the earlier `mutos_ld` was once checked against are
-missing from the tree, and will not come (the owner, 2026-12-13;
-`STATUS.md`, open item 1). A link on the hardware was compared
-once, outside the tree: on 2026-11-07 the MUTOS kernel - `ld -i` (0411) of
+missing from the tree, and will not come (the owner's decision). A link on
+the hardware is compared outside the tree: the MUTOS kernel - `ld -i` (0411) of
 61 objects and `arith.a`, run by the kernel's own makefile through
 `mutos_make` - had the MD5 sum of the kernel linked on the hardware
 (`docs/KERNEL_BUILD.md`).

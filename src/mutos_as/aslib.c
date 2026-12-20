@@ -403,7 +403,8 @@ set_errno(int e)
  * absolute one the original has compiled in (/tmp/AS...) or reads from the
  * source (.insrt "/usr/...") is a name of the MUTOS file system, looked up
  * under the MUTOS root (src/h/mutos_root.h; docs/TOOLCHAIN_PLAN.md,
- * decision 2 and the path rule of 2026-10-22). The argument strings are
+ * decision 2: names from the command line are host paths). The argument
+ * strings are
  * the only names from the command line: they are in the argument area,
  * above the port's frames.
  */

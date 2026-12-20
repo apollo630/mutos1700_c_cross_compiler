@@ -1,5 +1,5 @@
 """modes.py - the modes of the tools, for the checks (docs/RULES.md, "The
-switches"; docs/TOOLCHAIN_PLAN.md, decision 13 and step F5).
+switches"; docs/TOOLCHAIN_PLAN.md, decision 13).
 
 DEFAULT is the mode the tools are expected to take without -F, -H and
 MUTOS_MODE - the default of src/h/mutos_mode.h (MUTOS_MODE_DEFAULT). The
@@ -20,8 +20,7 @@ import os
 ORIGINAL = 'original'
 CORRECTED = 'corrected'
 
-# The default (decision 13): the corrected mode since step F5 (2026-12-03),
-# the original mode until then.
+# The default (decision 13): the corrected mode.
 DEFAULT = CORRECTED
 
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """rtcheck.py - the runtime of libc.a that compiled code calls, measured.
 
-Step F3 of docs/TOOLCHAIN_PLAN.md (section 7.3): the routines c1's code
+docs/TOOLCHAIN_PLAN.md, section 7.3: the routines c1's code
 tables call without the programmer naming them - fourteen members of
 libc.a: aldiv.o, almul.o, alrem.o, ldiv.o, lmul.o, lrem.o (the long
 helpers), chkstk.o, convert.o (itof, ftoi), lconvert.o (ltof, ftol),
@@ -21,7 +21,7 @@ of byte 6 the sign, the other 55 bits the mantissa below its hidden
 leading 1. A float is the double's high four bytes.
 
 What runs: the members, from tests/mutos1700_libc/ (or, with --archive,
-from another archive - the corrected copy of step F3b), crt0.o and a
+from another archive - the corrected copy), crt0.o and a
 two-instruction main linked by mutos_ld -i into a 0411 image; mutosemu's
 Emu loads it, crt0 runs up to main, and every call then starts at the
 entry point with the arguments set up as compiled code sets them up
@@ -57,7 +57,7 @@ Usage:
       tests/mutos1700_arith/arith.a.base64.txt), --fixed BUG,...
       (bugs that are corrected in that archive: their models are
       dropped, so the original's behaviour counts as UNEXPLAINED - for
-      step F3b), --copy [C] (the corrected copy of step F3b,
+      checking a corrected archive), --copy [C] (the corrected copy,
       src/libc_fixed/libc.a - or C, such as src/libc_fixed/arith.a -
       with the corrections its register in docs/RULES.md names for the
       members it has: --archive and --fixed for it). Exit 1 if anything
@@ -98,10 +98,10 @@ MUTOS_AS = os.path.join(ROOT, 'src', 'mutos_as', 'mutos_as')
 MUTOS_LD = os.path.join(ROOT, 'src', 'mutos_ld', 'mutos_ld')
 MUTOS_AR = os.path.join(ROOT, 'src', 'mutos_ar', 'mutos_ar')
 # The harness is assembled and linked as the original as and ld do: the
-# original mode, whatever the default (docs/TOOLCHAIN_PLAN.md, step F5).
+# original mode, whatever the default (docs/TOOLCHAIN_PLAN.md, decision 13).
 ORIGINAL_ENV = dict(os.environ, MUTOS_MODE='original')
 LIBC = os.path.join(ROOT, 'tests', 'mutos1700_libc')
-COPY = os.path.join(ROOT, 'src', 'libc_fixed', 'libc.a')      # step F3b's copy
+COPY = os.path.join(ROOT, 'src', 'libc_fixed', 'libc.a')      # the corrected copy
 RULES = os.path.join(ROOT, 'docs', 'RULES.md')
 CRT0 = os.path.join(ROOT, 'tests', 'mutos1700_crt0', 'crt0.o.base64.txt')
 
@@ -326,8 +326,8 @@ class Runtime:
             # (ld cannot have one of 32K, LD-07), move the BSS and the
             # commons (fpstk) up. The HLT as a byte, as the kernel's mch.s
             # writes it: the original as does not know the word (AS-05) -
-            # since the port of as (step AS) "hlt" alone was a data word
-            # naming an undefined symbol, and this link failed
+            # "hlt" alone is a data word naming an undefined symbol, and
+            # this link would fail
             objs = ['main.o']
             src = ('.globl\t_main\n.globl\t_rtstop\n.text\n_main:\n.byte\t/f4\n'
                    '_rtstop:\n.byte\t/f4\n')

@@ -5,8 +5,7 @@
 Its one function, `main()`, was read instruction by instruction beside
 `v7/size/size.c` - the binary is the specification, v7's source the skeleton -
 and the port does what the binary does, its quirks included
-(`docs/MUTOS_ORIGINAL_BUGS.md`, SZ-01 ..). Added on 2026-11-02
-(`docs/TOOLCHAIN_PLAN.md`, step 8).
+(`docs/MUTOS_ORIGINAL_BUGS.md`, SZ-01 ..).
 
 `tests/realbin/sizemap.txt` maps `main()` and the libc.a functions linked in
 to their text offsets in the stripped binary and describes the data;

@@ -22,7 +22,7 @@ What a command line is made of, in random order and number:
     ".c"), duplicates; long paths to short sources, which the original
     copies whole into ts[] (a long name with more than 14 characters
     after its last '/' has no suffix for getsuf() and is not copied -
-    the port refuses it where it ends in .c or .s, since step F6: CC-07);
+    the port refuses it where it ends in .c or .s: CC-07);
   * at the limits, with a small probability: 50 to 110 -D options (ptemp[]
     and "Too many DIUC options"), up to 103 -P (ptemp[] runs into main()'s
     own pv), 95 to 101 sources or objects ("Too many ..."), dozens of
@@ -61,7 +61,7 @@ PROG = b'main()\n{\n\treturn 0;\n}\n'
 PASSES = ('/lib/cpp', '/lib/c0', '/lib/c1', '/lib/c2', '/bin/as', '/bin/ld')
 # Letters the original's cc does not know (they go to ld) - but 1, F and
 # H, which the port takes as its extensions -1, -F and -H (docs/RULES.md;
-# taken out on 2026-11-08: the original hands them to ld).
+# left out here: the original hands them to ld).
 UNKNOWN = 'xsinXduveghjklmqrwyzABGJLMNQRTVWYZ03456789!$%.=_'
 
 

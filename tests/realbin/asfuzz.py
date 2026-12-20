@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """asfuzz.py - differential fuzzing of mutos_as against the original as.
 
-mutos_as is the port of the original as (step AS, docs/TOOLCHAIN_PLAN.md;
+mutos_as is the port of the original as (docs/TOOLCHAIN_PLAN.md, decision 9;
 src/mutos_as/README.md): on input that is not in the corpus it must do what
 the original does. Each case is a source file, assembled by the original
 (under the emulator) and by mutos_as with ascmp.py's comparison and classes
@@ -111,8 +111,7 @@ NOARG = ['ret', 'nop', 'cwd', 'cbw', 'cld', 'std', 'cli', 'sti', 'clc', 'stc',
          'aam', 'aad', 'in', 'out', 'inw', 'outw', 'rep', 'repe', 'repne',
          'repz', 'repnz']
 # the 80186 set (mutos_as -1) and spellings the original has no table entry
-# for (until step F4b mutos_as -1 took movsw, inb, outb and bloss; since
-# then they are names to both)
+# for (movsw, inb, outb and bloss are names to both, with -1 too)
 I186 = ['pusha', 'popa', 'leave', 'insb', 'insw', 'outsb', 'outsw']
 ODD = ['movsw', 'inb', 'outb', 'bloss', 'lods', 'stos', 'esc', 'fld', 'fadd',
        'movw', 'addw', 'pushb', 'callf', 'retf', 'retn', 'jmpf', 'jmpi',
@@ -914,8 +913,8 @@ def main():
     n = 0
     # the cases that make a program come out wrong or fail (OBJ-DIFF,
     # PORT-REJECTS) are reduced first: with hundreds of PORT-ACCEPTS in a
-    # run the first --minimize cases would be all of that kind (found
-    # 2026-10-25, when a .bss difference was among the unreduced)
+    # run the first --minimize cases would be all of that kind, and a .bss
+    # difference could stay among the unreduced)
     prio = {'OBJ-DIFF': 0, 'PORT-REJECTS': 1, 'PORT-ACCEPTS': 2}
     serious.sort(key=lambda t: prio.get(t[2], 3))
     work = [(idx, g, kind, detail, text, args, port, a.port_args)

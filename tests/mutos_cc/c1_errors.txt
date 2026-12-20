@@ -19,13 +19,13 @@
 # floating call argument, stored with a pop ("fstdp") and then pushed as
 # the argument by a second "fstdp": the real c1's own model of the
 # floating-point stack goes below 0 there (line 56) and stays one short,
-# so line 57's "ftoi" reports again. See mutos_c1's fp_track() and
-# docs/DEVLOG.md's "The round-6 fltprobe goldens".
+# so line 57's "ftoi" reports again (docs/MUTOS_ORIGINAL_BUGS.md, C1-04;
+# tests/mutos_cc/fltprobe/README.md).
 fltprobe/p21_fltexp 56: floating point stack underflow
 fltprobe/p21_fltexp 57: Floating point stack underflow
 #
 # fltprobe/p28_fltstk: the same wrong code on purpose, to see the model go
-# on (round 7, 2026-10-04): it is never reset - not between functions -
+# on (round 7): it is never reset - not between functions -
 # and only the double pop's store, never the argument push nor a double
 # function's returned value, reports; "half(d = 3.0);" with its result
 # unused is silent at line 48 (one below the bottom), line 49's store
@@ -45,7 +45,7 @@ fltprobe/p28_fltstk 79: Floating point stack underflow
 fltprobe/p28_fltstk 79: Floating point stack underflow
 #
 # fltprobe/p37_fltstk3: the store an assignment passed as a floating
-# argument gets, after round 8 (round 9, 2026-10-08): it pops when the
+# argument gets, after round 8 (round 9): it pops when the
 # call's value goes nowhere - an int function's too ("ihalf(d = 3.0);",
 # line 68) - or straight into the statement's floating store (a float's,
 # line 100), or when that call is itself an argument of such a call ("f =
@@ -72,7 +72,7 @@ fltprobe/p37_fltstk3 100: floating point stack underflow
 fltprobe/p37_fltstk3 100: floating point stack underflow
 fltprobe/p37_fltstk3 101: Floating point stack underflow
 #
-# fltprobe/p41_fltstk4: the model after round 9 (round 10, 2026-10-09):
+# fltprobe/p41_fltstk4: the model after round 9 (round 10):
 # the push of a floating argument is checked only for a value loaded for
 # the push itself - a variable, "e = half(d) + 1.0;" (line 45: the push
 # of d, then the store into e) - and not for one computed onto the stack
@@ -107,7 +107,7 @@ fltprobe/p41_fltstk4 101: Floating point stack underflow
 fltprobe/p41_fltstk4 101: Floating point stack underflow
 fltprobe/p41_fltstk4 107: Floating point stack underflow
 #
-# fltprobe/p45_fltstk5: the model after round 10 (round 11, 2026-10-10):
+# fltprobe/p45_fltstk5: the model after round 10 (round 11):
 # one below the bottom from the start again (f1's "half(d = 3.0);"), then
 # which argument pushes are checked. A float variable's is, like a
 # double's (line 48: "Floating ..." for the push, "floating ..." for the
@@ -142,7 +142,7 @@ fltprobe/p45_fltstk5 95: Floating point stack underflow
 fltprobe/p45_fltstk5 95: floating point stack underflow
 fltprobe/p45_fltstk5 96: Floating point stack underflow
 #
-# fltprobe/p49_fltstk6: the model after round 11 (round 12, 2026-10-10):
+# fltprobe/p49_fltstk6: the model after round 11 (round 12):
 # one below the bottom from the start again (f1's "half(d = 3.0);"), then
 # the argument pushes of the operand kinds left. A file-scope double, a
 # constant-indexed element of a file-scope array and a local struct's
@@ -180,8 +180,8 @@ fltprobe/p49_fltstk6 96: Floating point stack underflow
 fltprobe/p49_fltstk6 96: floating point stack underflow
 fltprobe/p49_fltstk6 97: Floating point stack underflow
 #
-# fltprobe/p52_fltinf8: NOT written to report anything (round 13,
-# 2026-10-10) - the real compiler's own wrong code, met by chance. Every
+# fltprobe/p52_fltinf8: NOT written to report anything (round 13) -
+# the real compiler's own wrong code, met by chance. Every
 # comparison whose VALUE is taken keeps the hoisted '+=' of a computed
 # right operand on the stack ("fstd d", used by nothing): lines 57, 60,
 # 63, 71, 74 and 78 each leave the model one higher for good. At four
@@ -214,7 +214,7 @@ fltprobe/p52_fltinf8 87: Floating point stack overflow; simplify expression
 fltprobe/p52_fltinf8 88: Floating point stack overflow; simplify expression
 #
 # fltprobe/p53_fltstk7: whether the model counts the value "fstd" leaves
-# (round 13, 2026-10-10): it does. One below the bottom from the start
+# (round 13): it does. One below the bottom from the start
 # (f1's "half(d = 3.0);"), the three stores of lines 38-40 report as
 # before; line 41's "x = (d += ++w + ++y) > 2.0;" reports twice in UPPER
 # case - the stores of the hoisted "++w" and "++y" (a compound
@@ -228,7 +228,7 @@ fltprobe/p53_fltstk7 40: floating point stack underflow
 fltprobe/p53_fltstk7 41: Floating point stack underflow
 fltprobe/p53_fltstk7 41: Floating point stack underflow
 #
-# fltprobe/p56_fltinf9 (round 14, run 2026-10-12 - fltprobe/round14.log):
+# fltprobe/p56_fltinf9 (round 14 - fltprobe/round14.log):
 # the value path against cbranch() and negations of hoists. From line 76
 # on, the real c1's model of the floating-point stack (never reset - see
 # p28 above) is at its top: eighteen "Floating point stack overflow;

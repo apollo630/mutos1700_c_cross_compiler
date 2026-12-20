@@ -1,8 +1,7 @@
 # mutos_em - MUTOS 1700 Cross Extended Text Editor
 
 `mutos_em` is a port of the original MUTOS 1700 `em`
-(`mutos/mutos_bin/em.golden.base64.txt`), its line mode. Added on 2026-11-02
-(`docs/TOOLCHAIN_PLAN.md`, step 9).
+(`mutos/mutos_bin/em.golden.base64.txt`), its line mode.
 
 No source of MUTOS's `em` is known ("Where `em` comes from", below). Its
 binary (0411: 27136 bytes of text, 2106 of data,
@@ -60,7 +59,8 @@ the binary):
 - `"` prints the lines after the current one (`.+1,.+lines-2`), `&` those
   before it (`.-lines+3,.`), `%` those around it (`lines/2-3` on either side)
   with a rule of '_' above and below the current line, which stays - lines
-  and columns are the terminal's, 20 and 80 without one;
+  and columns are the terminal's, 20 and 80 without one (the port gives the
+  host's window size as bytes 10 and 11 of MUTOS's `sgttyb`);
 - `(.,.)|cmd` writes the lines into a pipe to the shell's cmd; `!cmd` runs it
   with `%` replaced by the file's name, `!!` the last command and the rest of
   the line behind it (both echoed); both the host's `/bin/sh` with the MUTOS
@@ -96,8 +96,7 @@ binary alone.
 
 Sources: George Coulouris, "em: the editor for mortals"
 (<https://www.coulouris.net/cs_history/em_story/>, with the source and the
-manual page); Wikipedia, "vi (text editor)", the section on `em`. Added on
-2026-12-13, at the owner's request.
+manual page); Wikipedia, "vi (text editor)", the section on `em`.
 
 ## The 8086's representation, kept
 
@@ -114,7 +113,7 @@ the log's name (0x08e4), `file` (0x0924), `linebuf`, `rhsbuf`, `expbuf` -
 `mu_trap()`: exit status 125, the last message ending in "refused":
 
 - `o`, the screen mode (an ANSI terminal and its function keys) - not needed
-  (the owner, 2026-12-13), and not planned: on the host `em` runs in scripts
+  (the owner's decision), and not planned: on the host `em` runs in scripts
   such as the kernel's makefile;
 - a write past `circfl` or `genbuf` through the arrays without a bound - a
   long file name, `!!` again and again, a long `h` name

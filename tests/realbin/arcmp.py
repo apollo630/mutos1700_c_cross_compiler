@@ -518,7 +518,7 @@ def cases():
     case('names', [['rv', A, 'exactly14chars', 'sub/e.txt', './a.txt'],
                    ['tv', A], ['t', A, 'exactly14chars'], ['t', A, 'e.txt'],
                    ['t', A, 'sub/e.txt'], ['t', A, 'a.txt/']])
-    # past DIRSIZ: refused since step F6 (AR-01)
+    # past DIRSIZ: refused (AR-01, decision 19)
     case('names past 14 characters', [['rv', A, 'fifteen_chars_15',
                                        'a_name_longer_than_fourteen.c'],
                                       ['t', A, 'fifteen_chars_15']])

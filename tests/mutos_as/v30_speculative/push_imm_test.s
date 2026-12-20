@@ -1,8 +1,8 @@
 | ============================================================
 | push_imm_test.s
 |
-| Speculative-opcode test file for MUTOS mutos_as. Covers TWO
-| STATUS.md table rows together (same family, same mnemonic
+| 80186/V30 test file for mutos_as -1. Covers TWO
+| instructions together (same family, same mnemonic
 | "push", distinguished only by the operand's own size marker):
 |
 |   push #imm16   0x68 iw   implemented, no real corpus sample
@@ -39,7 +39,7 @@ _pushimmtest:
 	push	*-128.			| smallest (most negative) signed byte
 	push	*/7F			| same as *127. via hex literal
 	| (no "push */80": 128 is no value the sign-extended byte gives;
-	| mutos_as refuses a "*n" outside -128 to 127 since 2026-11-14 -
+	| mutos_as refuses a "*n" outside -128 to 127 -
 	| tests/mutos_as/check_switches.sh)
 
 	| ---- push #imm16 (0x68 iw, full word) ----

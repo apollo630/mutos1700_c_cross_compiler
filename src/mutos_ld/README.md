@@ -6,10 +6,8 @@ deltas for the 8086. Every function of the binary was read instruction by
 instruction beside `v7/ld/ld.c` - the binary is the specification, v7's
 source the skeleton - and the port does what the binary does, its bugs
 included (`docs/MUTOS_ORIGINAL_BUGS.md`, LD-01 ..), with one documented
-extension: `-r` and `-d`, which the original refuses. It replaced, on
-2026-10-22, a port of v7's `ld.c` with the MUTOS deltas as they were
-known then (the last version is in the git history, commit `151a1b0`);
-see `docs/TOOLCHAIN_PLAN.md`, decision 5 and step 2.
+extension: `-r` and `-d`, which the original refuses; see
+`docs/TOOLCHAIN_PLAN.md`, decision 5.
 
 `tests/realbin/ldmap.txt` maps every function to its text offset in the
 stripped binary and says what each one does differently from v7;
@@ -36,7 +34,7 @@ stripped binary and says what each one does differently from v7;
   byte-shift bits, every kind of symbol), real `libc.a` members, archives
   plain, current and out of date, random options; with `--mutate` damaged
   files for the error paths.
-- The corrected mode (since step F2): `ldcmp.py cases` and `ldfuzz.py` with
+- The corrected mode: `ldcmp.py cases` and `ldfuzz.py` with
   `--mode corrected` - the port in the corrected mode against the original,
   a difference only in how a link ends and only where a rule was applied;
   `tests/rules/check_corrected.py` (in `make test`) - triggers of each
@@ -111,26 +109,22 @@ As v7's `ld`, with these MUTOS deltas (`tests/realbin/ldmap.txt`):
 `mutos_ld [-o name] [-u sym] [-e sym] [-D size] [-v name] [-lX] [-x] [-X]
 [-S] [-s] [-i] [-n] [-O] [-t] [-r] [-d] [-F] [-H] file ...`, letter by
 letter as the original reads them (`-xs`), an option's argument the next
-word. `-F` and `-H` (since 2026-11-08, `docs/RULES.md`) choose the
+word. `-F` and `-H` (`docs/RULES.md`) choose the
 corrected mode and the original's behaviour wherever they stand
 (`ldrules/ldrules.c` reads them before the original's `main()` reads the
 rest; the last one counts); without them `MUTOS_MODE` does, and without
-that the default - since step F5 (2026-12-03) the corrected mode. The original
-says "bad flag" to both. `ldrules/` holds `ld`'s rules (`docs/RULES.md`):
-since step F0 two hooks, LD-06 (`error()`) and LD-08 (`middle()`), that
-report in the rule log where the original's wrong path is taken. Since step
-F2 (2026-11-09) both are active, and a third, LD-09 (`middle()`). In the
-corrected mode a warning does not clear an earlier error (LD-06) - the link
+that the default, the corrected mode. The original says "bad flag" to both.
+`ldrules/` holds `ld`'s rules (`docs/RULES.md`): LD-06 (`error()`), LD-08
+and LD-09 (`middle()`), LD-10, LD-11 and LIBC-F, each logging where it is
+applied. In the corrected mode a warning does not clear an earlier error (LD-06) - the link
 ends with exit status 1 and the output is not made executable, its bytes
 the same (a message after that warning has no `ld:`) -, and a text of
 65,530 bytes or more, which the six bytes of "jmp $" wrap, is a `text
 overflow` (LD-08), with the same end; so is a text that `-i`'s or `-n`'s
-rounding to 64 bytes wraps (LD-09, from 65,468 bytes). Since step F6
-(2026-12-13) `-D` without `-i` pads the data to the size given (LD-10:
+rounding to 64 bytes wraps (LD-09, from 65,468 bytes). `-D` without `-i` pads the data to the size given (LD-10:
 the original pads the text's size too little), and an object that ends
 where one of its parts begins is "Premature EOF" (LD-11: the original reads
-the part as empty). Since step F3b
-(2026-11-09) the corrected mode also links the corrected copy of `libc.a`:
+the part as empty). The corrected mode also links the corrected copy of `libc.a`:
 `-lX` looks for `/lib/fixed/libX.a` before the original's `/lib/libX.a` and
 `/usr/lib/libX.a` (LIBC-F, `getfile()`; the copy is `src/libc_fixed/`'s, the
 root's `lib/fixed/libc.a`), the messages still naming `/lib/libX.a`. Without

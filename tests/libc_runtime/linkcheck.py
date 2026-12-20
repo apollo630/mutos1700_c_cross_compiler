@@ -2,7 +2,7 @@
 """linkcheck.py - the corrected copy of libc.a against the original, on
 whole programs the original compiler made.
 
-Step F3b of docs/TOOLCHAIN_PLAN.md: the copy (src/libc_fixed/libc.a)
+docs/TOOLCHAIN_PLAN.md, decision 14: the copy (src/libc_fixed/libc.a)
 must keep the interface of the original archive - what the original
 compiler made links with it, and runs as with the original but where a
 corrected bug changes a value. Every assemblable .s golden of
@@ -61,7 +61,7 @@ COPY = os.path.join(ROOT, 'src', 'libc_fixed', 'libc.a')
 FIXED = os.path.join(ROOT, 'src', 'libc_fixed', 'fixed')
 MAX_INSNS = 20000000
 # The goldens assembled and linked as the original as and ld do: the
-# original mode, whatever the default (docs/TOOLCHAIN_PLAN.md, step F5).
+# original mode, whatever the default (docs/TOOLCHAIN_PLAN.md, decision 13).
 ORIGINAL_ENV = dict(os.environ, MUTOS_MODE='original')
 
 
@@ -96,7 +96,7 @@ def triggers(work):
     they must, and how many ran."""
     bad, n = [], 0
     # cc without -F: the original mode, whatever the default
-    # (docs/TOOLCHAIN_PLAN.md, step F5)
+    # (docs/TOOLCHAIN_PLAN.md, decision 13)
     env = dict(os.environ, MUTOS_ROOT=MUTOS_ROOT, MUTOS_MODE='original')
     env.pop('MUTOS_RULELOG', None)
     for name in sorted(os.listdir(TRIGGERS)):

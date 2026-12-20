@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """check_install.py - "make install" and "make uninstall" (scripts/install.sh).
 
-docs/TOOLCHAIN_PLAN.md, decision 17 (2026-12-05). One installation, staged
+docs/TOOLCHAIN_PLAN.md, decision 17. One installation, staged
 and then moved into place as a package would be: scripts/install.sh install
 with PREFIX=<tmp>/usr and DESTDIR=<tmp>/stage builds the tools again, with
 <tmp>/usr/lib/mutos_root as their root, and puts them under

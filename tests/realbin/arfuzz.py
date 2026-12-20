@@ -11,8 +11,7 @@ mode for mode.
 What a case is made of:
   * a pool of files: sizes of 0 to 1500 bytes (odd and even, the block
     edges 511 to 513 among them), names of 1 to 20 characters (past
-    DIRSIZ = 14 seldom: the port refuses such a name since step F6,
-    AR-01), in the directory and in a subdirectory,
+    DIRSIZ = 14 seldom: the port refuses such a name, AR-01), in the directory and in a subdirectory,
     modes with the set-id and sticky bits, uids and gids above 127,
     times from 1970 to 2038 and past it (a time that is a negative
     long);

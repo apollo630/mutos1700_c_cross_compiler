@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """cpptables.py - the real MUTOS 1700 cpp's initialized data, for the port.
 
-The port of cpp (src/mutos_cpp/, the "cpp" section of
-docs/devlog/originals_and_ports.md) runs on an image of the original's 64K
+The port of cpp (src/mutos_cpp/, its README.md) runs on an image of the original's 64K
 data segment, so that every address the original computes - including
 the ones it computes by mistake (fastab[] indexed with a byte 0200..0377,
 dirs[10] written by a ninth -I) - reads what the original reads. This

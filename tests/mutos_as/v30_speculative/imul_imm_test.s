@@ -1,8 +1,8 @@
 | ============================================================
 | imul_imm_test.s
 |
-| Speculative-opcode test file for MUTOS mutos_as. Covers TWO
-| STATUS.md table rows together (same mnemonic "imul", same
+| 80186/V30 test file for mutos_as -1. Covers TWO
+| instructions together (same mnemonic "imul", same
 | underlying encode_imul_imm(), distinguished only by operand
 | count - dispatches purely on nops, so the classic single-
 | operand 8086 "imul"/"imulb" form, F6/F7 /5, is a completely
@@ -24,8 +24,8 @@
 | (0x6B), '#' or no marker the iw form (0x69) - as with PUSH imm,
 | and unlike Group1 arithmetic, which picks 0x83 where the value
 | fits. The byte is multiplied sign-extended, so mutos_as refuses a
-| "*n" outside -128 to 127 since 2026-11-14 (it took the low byte
-| before: "imul cx,ax,*200." multiplied by -56) -
+| "*n" outside -128 to 127 (taking the low byte, "imul cx,ax,
+| *200." would multiply by -56) -
 | tests/mutos_as/check_switches.sh.
 | ============================================================
 

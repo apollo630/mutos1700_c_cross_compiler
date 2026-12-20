@@ -386,11 +386,11 @@ For using the tools:
 For working on the project:
 
 * [`STATUS.md`](STATUS.md) - what is built and verified, tool by tool.
-* [`CLAUDE.md`](CLAUDE.md) - the project guide: layout, rules, roadmap.
-* [`docs/TOOLCHAIN_PLAN.md`](docs/TOOLCHAIN_PLAN.md) - the decisions and the
-  order of the work.
-* [`docs/DEVLOG.md`](docs/DEVLOG.md) - the development log (index of
-  `docs/devlog/`).
+* [`CLAUDE.md`](CLAUDE.md) - the project guide: layout, rules, method.
+* [`docs/TOOLCHAIN_PLAN.md`](docs/TOOLCHAIN_PLAN.md) - the decisions and
+  their reasons.
+* [`docs/C1_PORT_PLAN.md`](docs/C1_PORT_PLAN.md),
+  [`docs/C0_PORT_PLAN.md`](docs/C0_PORT_PLAN.md) - how a binary is ported.
 * [`docs/MUTOS_C_ABI.md`](docs/MUTOS_C_ABI.md) - the calling convention and
   the program startup.
 * [`docs/MUTOS_ORIGINAL_BUGS.md`](docs/MUTOS_ORIGINAL_BUGS.md) - the bugs found
@@ -399,6 +399,9 @@ For working on the project:
   make.
 * [`docs/CPU_REFERENCE.md`](docs/CPU_REFERENCE.md) - the 8086, the 80186 and
   the NEC V30: their differences, the forms `-1` writes, the V30's clocks.
+* The `README.md` of each tool (`src/mutos_<tool>/`) and test directory
+  (`tests/`) - what the original does, what the port does, how it is checked;
+  [`tests/rules/README.md`](tests/rules/README.md) - the runs on the A7100.
 
 ## License
 

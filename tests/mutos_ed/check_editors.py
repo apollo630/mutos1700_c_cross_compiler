@@ -106,7 +106,7 @@ def tree(tmp):
 
 def make(conf, root, *targets):
     # the kernel's real files are the original's output: the original
-    # mode, whatever the default (docs/TOOLCHAIN_PLAN.md, step F5)
+    # mode, whatever the default (docs/TOOLCHAIN_PLAN.md, decision 13)
     env = dict(os.environ, MUTOS_MODE='original')
     env['MUTOS_ROOT'] = root
     r = subprocess.run([MAKE] + list(targets), cwd=conf, env=env,

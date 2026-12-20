@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """check_x86sim_v30.py - x86sim.py's 80186/V30 forms and its V30 clocks
-(docs/TOOLCHAIN_PLAN.md, step F0; part of "make test").
+(docs/TOOLCHAIN_PLAN.md, section 7.4; part of "make test").
 
 The three forms the rules of -1 produce (section 7.4) - "push" of a
 constant, a shift by a constant count, "imul" by a constant - run in
@@ -92,7 +92,7 @@ def main():
             with open(src, 'w') as f:
                 f.write(text)
             # the original mode, whatever the default (docs/TOOLCHAIN_PLAN.md,
-            # step F5): -1 is checked as the kernel that booted used it
+            # decision 13): -1 is checked as the kernel that booted used it
             p = subprocess.run([asm, '-1', '-o', os.path.join(tmp, 'p.o'), src],
                                capture_output=True, text=True,
                                env=dict(os.environ, MUTOS_MODE='original'))

@@ -1,8 +1,8 @@
 | ============================================================
 | shift_rotate_imm_count_test.s
 |
-| Speculative-opcode test file for MUTOS mutos_as. Covers ONE
-| STATUS.md table row:
+| 80186/V30 test file for mutos_as -1. Covers ONE
+| instruction form:
 |
 |   shift/rotate, immediate count != 1/CL   C0/C1 /digit ib
 |   implemented (register + indirect-memory dest) - no real
@@ -27,10 +27,10 @@
 | memory destinations, word AND byte width (word register /
 | byte register / explicit -b mnemonic for a byte memory dest),
 | several addressing-mode shapes for the memory-destination case
-| (mod00/01/10, plus a symbol-forced mod=10). Until step F4b
-| (2026-12-02) also one deliberately out-of-range count, emitted
-| as the literal ib byte; since then a count outside 0..31 is an
-| error of the assembler (see the end of the file).
+| (mod00/01/10, plus a symbol-forced mod=10). A count outside
+| 0..31 is an error of the assembler (see the end of the file),
+| so no out-of-range count is here.
+|
 | ============================================================
 
 .text
@@ -92,12 +92,12 @@ _shift_test:
 	shl	_shifttable(bx),*10.
 	rorb	_shifttable(si),*4.
 
-	| ---- (until step F4b, 2026-12-02, here a deliberately out-of-
-	| range count, "sal ax,*33." - written then as the literal byte
-	| 021h. Since F4b a count of -1 must be 0 to 31, the counts with
-	| which the 80186, which masks the count to five bits at
-	| EXECUTION time, and the V30, which does not, give the same
-	| result; 32 and more are an error of the assembler, checked in
+	| ---- (no out-of-range count such as "sal ax,*33." here: a
+	| count of -1 must be 0 to 31, the counts with which the
+	| 80186, which masks the count to five bits at EXECUTION
+	| time, and the V30, which does not, give the same result;
+	| 32 and more are an error of the assembler ("Value out of
+	| range for a shift count (0 to 31)"), checked in
 	| ../check_switches.sh.) ----
 
 	ret

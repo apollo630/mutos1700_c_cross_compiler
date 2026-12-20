@@ -2,7 +2,7 @@
 # comparison objects gathered by kernel_opt/Makefile.mutos and
 # kernel_nonopt/Makefile.mutos (see those two files, and this
 # directory's own README section on the "-L" question, for the full
-# methodology -- STATUS.md's open item 6).
+# methodology).
 #
 # THIS FILE REQUIRES GNU MAKE -- same reasoning as tests/mutos_cc/Makefile
 # (the real MUTOS 1700 make(1) has no $(wildcard) etc. -- see that

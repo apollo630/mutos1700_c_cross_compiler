@@ -29,9 +29,9 @@ link, unlink, exece (and exec), chmod, break, stat, lseek, getpid,
 fstat, access, kill, signal, ioctl (always "not a tty"), umask, time
 (the host's clock, or Emu's now) and ftime (the same time; the time
 zone Emu's tz in minutes west of Greenwich and its dst flag, 0 and 0 -
-UTC - unless a run says otherwise; until 2026-10-26 ftime was not
-served and libc's ctime() took the zone from the stack), and times
-(since 2026-11-21: every time 0 - no tick passes here).
+UTC - unless a run says otherwise; without ftime libc's ctime() would
+take the zone from the stack), and times (every time 0 - no tick passes
+here).
 Signals: signal() records the handler (libc.a's per-signal trampoline);
 kill() of the process itself delivers the signal as v7's kernel does -
 a caught one through an interrupt frame into its trampoline, the handler

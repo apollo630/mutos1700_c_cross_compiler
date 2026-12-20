@@ -5,8 +5,7 @@
 Its three functions, `main()`, `strip()` and `copy()`, were read instruction
 by instruction beside `v7/strip/strip.c` - the binary is the specification,
 v7's source the skeleton - and the port does what the binary does, its
-quirks included (`docs/MUTOS_ORIGINAL_BUGS.md`, ST-01 ..). Added on
-2026-11-02 (`docs/TOOLCHAIN_PLAN.md`, step 8).
+quirks included (`docs/MUTOS_ORIGINAL_BUGS.md`, ST-01 ..).
 
 `tests/realbin/stripmap.txt` maps the three functions and the libc.a
 functions linked in to their text offsets in the stripped binary and

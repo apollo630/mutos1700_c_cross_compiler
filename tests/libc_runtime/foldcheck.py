@@ -8,7 +8,7 @@ itod's, a floating constant converted to an int or a long with dtoi's
 and ftol's. In the original mode they are the original routines, bugs
 included (docs/MUTOS_ORIGINAL_BUGS.md, L-01, L-03, L-04, L-11); in the
 corrected mode those of the corrected copy of libc.a that the corrected
-mode links (step F3b; the rules L-01, L-03, L-04 and L-11 of c1,
+mode links (decision 14; the rules L-01, L-03, L-04 and L-11 of c1,
 docs/RULES.md). So a program's folded constants must be what the same
 operations give at run time - with cc against the original libc.a, with
 cc -F against the copy.
@@ -231,7 +231,7 @@ def build_run(work, src, flag):
     with open(os.path.join(work, 'p.c'), 'w') as f:
         f.write(src)
     # cc without -F: the original mode, whatever the default
-    # (docs/TOOLCHAIN_PLAN.md, step F5)
+    # (docs/TOOLCHAIN_PLAN.md, decision 13)
     env = dict(os.environ, MUTOS_ROOT=MUTOS_ROOT, MUTOS_MODE='original')
     env.pop('MUTOS_RULELOG', None)
     out = os.path.join(work, 'p')

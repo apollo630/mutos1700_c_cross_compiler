@@ -73,7 +73,7 @@ Usage:
   libcatof.py copy TOOL [N]
       The corrected mode's conversion (docs/RULES.md, L-05 - the rules of
       c1 and as): atof() linked with the members of the corrected copy of
-      libc.a (src/libc_fixed/libc.a, step F3b; its dmath.o has pmuld's
+      libc.a (src/libc_fixed/libc.a, decision 14; its dmath.o has pmuld's
       partial product right) against "TOOL -F" (fltconst_test) on the
       texts of "check"; the copy's dmul against the correctly rounded
       product (fltmodel.py's "ne"), its ddiv and dadd against
@@ -110,7 +110,7 @@ MUTOS_AS = os.path.join(ROOT, 'src', 'mutos_as', 'mutos_as')
 MUTOS_LD = os.path.join(ROOT, 'src', 'mutos_ld', 'mutos_ld')
 LIBC = os.path.join(ROOT, 'tests', 'mutos1700_libc')
 MUTOS_AR = os.path.join(ROOT, 'src', 'mutos_ar', 'mutos_ar')
-COPY = os.path.join(ROOT, 'src', 'libc_fixed', 'libc.a')      # step F3b's copy
+COPY = os.path.join(ROOT, 'src', 'libc_fixed', 'libc.a')      # the corrected copy
 CRT0 = os.path.join(ROOT, 'tests', 'mutos1700_crt0', 'crt0.o.base64.txt')
 
 # Named explicitly: libc.a's __.SYMDEF is stale, so "-u _atof" alone does

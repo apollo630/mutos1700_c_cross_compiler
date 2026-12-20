@@ -8,11 +8,10 @@
  *   - nine words more (lookop(), as3.c, finds them after the table) - the
  *     80186's: pusha, popa, leave, insb, insw, outsb, outsw (no operands),
  *     bound (as lea), enter; imul has a token of its own (IMUL) for its
- *     forms with a constant. (Until step F4b, 2026-12-02, eight spellings
- *     of the re-implementation came with them - inb, outb, movsw, scas,
- *     scasb, repe, repne, bloss -; the original has each of those
- *     instructions under its own name, and nothing in the tree writes
- *     them, so -1 has the 80186/V30's words alone);
+ *     forms with a constant. -1 has the 80186/V30's words alone: other
+ *     8086 spellings (inb, outb, movsw, scas, scasb, repe, repne, bloss)
+ *     are not words - the original has each of those instructions under
+ *     its own name, and nothing in the tree writes them;
  *   - the grammar's rules after 152 (the parser's tables v30tab.c, made by
  *     tests/realbin/astables.py --v30 and checked to take the original's
  *     steps on everything else), their actions here:
@@ -26,10 +25,10 @@
  *     known in pass 1 (else "Value error", as without -1: the length of
  *     the instruction is decided there) and 0 to 31, the counts with which
  *     the 80186, which masks the count to five bits, and the V30, which
- *     does not, give the same result (step F4b, decided 2026-12-02; c1
- *     writes 3 to 15) - another count is an error;
+ *     does not, give the same result (c1 writes 3 to 15) - another count
+ *     is an error;
  *   - a byte constant *n of push and imul must be -128 to 127 (the 80186
- *     extends it; decided 2026-11-14): an error, checked in pass 1 for a
+ *     extends it): an error, checked in pass 1 for a
  *     number and in pass 2 for a value known only then (as_byte_check(),
  *     asrules/, which the rule AS-18 uses too);
  *   - the report (decision 16): one line on stderr at the end, the 80186/

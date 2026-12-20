@@ -2,10 +2,8 @@
 """ascmp.py - mutos_as against the original as.
 
 The original MUTOS 1700 as (mutos/mutos_bin/as.golden.base64.txt) runs under
-mutosemu.py; mutos_as (src/mutos_as/), its port (step AS,
-docs/TOOLCHAIN_PLAN.md), runs on the host. Until the port (2026-12-02)
-mutos_as was a re-implementation and this tool measured it; the classes
-stay, and what still differs is pinned in ascmp_goldens.txt and
+mutosemu.py; mutos_as (src/mutos_as/), its port (docs/TOOLCHAIN_PLAN.md,
+decision 9), runs on the host. What differs is pinned in ascmp_goldens.txt and
 ascmp_cases.txt - where the original crashes or its output depends on
 state the port does not model (the port refuses), and the report of -1.
 
@@ -169,7 +167,7 @@ def _limits():
 def run_port(args, cwd, stdin=b'', port=PORT, root=None):
     """(status, stdout, stderr); status None for a run a limit stopped. The
     port runs in the original mode, whatever the default
-    (docs/TOOLCHAIN_PLAN.md, step F5); a switch in args still counts."""
+    (docs/TOOLCHAIN_PLAN.md, decision 13); a switch in args still counts."""
     env = dict(os.environ, MUTOS_MODE='original')
     if root:
         env['MUTOS_ROOT'] = root
@@ -333,7 +331,7 @@ def _golden_one(job):
             r = compare(args, d, port, port_args, keep=keep)
             extra = ''
             # the real-hardware goldens were made by a plain "as -o x.o x.s"
-            # (no -C: they keep the compiler's L labels, see STATUS.md)
+            # (no -C: they keep the compiler's L labels, tests/mutos_as/README.md)
             if golden is not None and args == ['-o', 'x.o', 'x.s']:
                 og = r.ofiles.get('x.o', (None,))[0] == golden
                 pg = r.pfiles.get('x.o', (None,))[0] == golden
@@ -439,7 +437,7 @@ def cases():
                        ('shl mem imm', b'\tshl (bx),*3.\n')):
         case('186: ' + name, ['-o', 'y.o', 'x.s'],
              {'x.s': b'.text\n_f:\n' + line + b'\tret\n'})
-    # a short jump that does not reach (2026-11-15): the original refuses it
+    # a short jump that does not reach: the original refuses it
     # with status 2 - forward "Short jump out of range", backward and for
     # ".+n" "Value out of range"; the ends of the range are taken
     for op in (b'je', b'j', b'loop', b'jcxz'):
@@ -450,7 +448,7 @@ def cases():
             case('short jump: %s %s' % (op.decode(), name), ['-o', 'y.o', 'x.s'],
                  {'x.s': b'.text\n' + body})
     case('short jump: j .+200', ['-o', 'y.o', 'x.s'], {'x.s': b'.text\n\tj\t.+200.\n\tnop\n'})
-    # a short jump to a symbol the file does not define (2026-11-15): the
+    # a short jump to a symbol the file does not define: the
     # original refuses it, "Short jump to external not allowed" - undefined
     # with -g or without, .globl'd, a .comm symbol, a symbol plus a number
     for op in (b'je', b'j', b'loop', b'jcxz'):
@@ -463,7 +461,7 @@ def cases():
             ('symbol plus a number', [], b'.text\n\tje\t_ext+2\n\tnop\n')):
         case('short jump: je to an external symbol (%s)' % name, opts + ['-o', 'y.o', 'x.s'],
              {'x.s': src})
-    # .comm and a definition of the same name (found 2026-11-30): the
+    # .comm and a definition of the same name: the
     # compiler writes ".comm _x,2" for a file-scope "int x;" and "_x:" when
     # the file then defines it ("int isn 1;" after c0.h's "int isn;", v7's
     # c00.c) - the original takes the definition; a .comm after a
@@ -479,7 +477,7 @@ def cases():
             ('4, then 2', [], b'.comm\t_x,4\n.comm\t_x,2\n'),
             ('2, then 4', [], b'.comm\t_x,2\n.comm\t_x,4\n')):
         case('.comm: %s' % name, opts + ['-o', 'y.o', 'x.s'], {'x.s': src})
-    # found by asfuzz.py (2026-10-25) where the re-implementation differed: kept here
+    # found by asfuzz.py: kept here as cases
     for name, body in (
             ('shift of a global, cl', b'\tsarb 2.+_gs,cl\n\tshl _gs,cl\n\trorb _gs,*1\n'),
             ('test register, address', b'\ttest cx,_d\n\ttestb al,_d\n\ttest cx,#_d\n'),
@@ -500,9 +498,9 @@ def cases():
             ('.asciz not closed', b'.data\n.asciz *abc\n'),
             ('.asciz text after', b'.data\n.asciz *abc*def\n'),
             ('.asciz comment after', b'.data\n.asciz *abc* | c\n'),
-            # the directives (asfuzz.py --words, 2026-10-25): the original has
-            # .blkw, .ascii, .end, .list, .nlist, .insrt, .dlptr, .targref and
-            # .textref besides the ones the re-implementation had; any other .name is a symbol
+            # the directives (asfuzz.py --words): the original has .blkw,
+            # .ascii, .end, .list, .nlist, .insrt, .dlptr, .targref and .textref
+            # among them; any other .name is a symbol
             ('.blkw in each segment', b'.text\n.blkw 5\n.data\n.blkw 3\n.bss\nb: .blkw 4\n.blkb 1\nc: .blkw 2\n'),
             ('.ascii', b'.data\n.ascii *abc*\n.ascii *d\\n*\n.byte 7\n'),
             ('.end stops the source', b'\tnop\n.end\n\tnop\n.garbage 5 5\n'),
@@ -516,13 +514,13 @@ def cases():
             ('.name with an operand', b'\t.foo 1\n'),
             ('.dlptr', b'.text\n.dlptr 5\n'),
             ('.insrt without quotes', b'.text\n.insrt y.s\n'),
-            # the size of a displacement (asfuzz.py, 2026-10-25): a byte for an
+            # the size of a displacement (asfuzz.py): a byte for an
             # absolute value of symbols defined by then, a word for a label,
             # an external one or a symbol defined further down
             ('displacement from an assigned constant', b'K = 5\n\tmov ax,K(bx)\n\tmov K(bx),#1\n\tmov ax,K+300.(bx)\n\tmov ax,-K(bp)\n\tmov ax,F(bx)\nF = 2\n\tmov ax,F(bx)\n'),
             ('displacement from label differences', b'a: nop\nb: nop\n\tmov ax,b-a(bx)\n\tmov ax,a-b(bx)\n\tmov ax,a-a(di)\n\tmov ax,a(bx)\n\tmov ax,b-a+300.(bx)\nL2:\nL101: subb cl,L2-L2(di)\n\tsubb cl,L3-L3(di)\nL3:\n'),
             ('displacement from a difference, other segments', b'.data\nd1: .byte 1\nd2: .byte 2\n.text\n\tmov ax,d2-d1(bx)\n\tmov ax,d2(bx)\n'),
-            # the indirect forms of call and jmp (asfuzz.py, 2026-10-25)
+            # the indirect forms of call and jmp (asfuzz.py)
             ('call and jmp through memory', b'\tcall @(bx)\n\tjmp @(di)\n\tcall @(bp)\n\tcall @(bx)(si)\n\tcall @(bp)(di)\n\tcall @10(bp)(di)\n\tcall @_gs\n\tcall @_gs+2\n\tjmp @_gs(bx)\n\tcall @*4.(bx)\n'),
             ('calli and jmpi through memory', b'\tcalli @(bx)\n\tcalli @_gs\n\tjmpi @(si)\n\tjmpi @_gs\n\tjmpi @4.(bx)\n\tcalli @bx\n\tjmpi @ax\n'),
             ('call and jmp of a register', b'\tcall ax\n\tjmp bx\n\tcall al\n\tcall @cl\n\tjmpi ax\n\tcalli sp\n\tbr si\n\tbr @(si)\n'),
@@ -531,7 +529,7 @@ def cases():
             # original: the opcode, the word and four zero bytes, 7 bytes, AS-12)
             ('conditional branch to a register', b'\tble @cx\n\tnop\n'),
             ('conditional branch to memory', b'\tbeq @(bx)\n\tbgt @_gs\n\tblo @10(bx)\n\tnop\n'),
-            # forms and words the original takes and the re-implementation did not
+            # forms and words the original takes that are easily missed
             ('pop cs', b'\tpop cs\n'),
             ('a name with a dot alone (mov.b)', b'\tmov.b\n\tnop\n'),
             ('push of a byte register', b'\tpush bl\n\tnop\n'),
@@ -550,11 +548,11 @@ def cases():
             ('@ on a data instruction', b'\tmov ax,@bx\n'),
             ('@(reg) on a data instruction', b'\tpush @(bx)\n'),
             ('@ with a marker and a direct address', b'\tcall @*_gs\n'),
-            # the symbols are numbered in the order they are written (asfuzz.py, 2026-10-25)
+            # the symbols are numbered in the order they are written (asfuzz.py)
             ('symbols in operand order', b'\tsbb _tab,#_buf2\n\tmov _p,#_q\n\tadd _u+4.,#_v\n\tcmp _w,#_w\n'),
             ('a number alone in .bss', b'.bss\n/0\n5\nab: 7\n.text\nnop\n'),
             ('sums of many terms', b'.data\n' + b'+'.join([b'1'] * 9) + b'\n' + b'+'.join([b'2'] * 30) + b'\n.word ' + b'+'.join([b'3'] * 31) + b'\n'),
-            # an operand of 40 terms (the re-implementation took 64 tokens; the original 127 characters)
+            # an operand of 40 terms (the original takes 127 characters)
             ('a sum of 40 terms', b'.data\n.word ' + b'+'.join([b'3'] * 40) + b'\n'),
             # a line of 128 characters or more is cut by the original after the 127th, and
             # the rest is read as a line of its own - a comment's tail too (AS-13: here
@@ -562,12 +560,12 @@ def cases():
             ('comment line of 127 characters', b'\tnop\n|' + b'c' * 125 + b'T\n\tnop\n'),
             ('comment line of 128 characters', b'\tnop\n|' + b'c' * 126 + b'T\n\tnop\n'),
             ('statement and comment of 128 characters', b'\tnop\t|' + b'c' * 121 + b'T\n\tnop\n'),
-            # character constants (asfuzz.py, 2026-10-25): 'a', 'ab', \n \t \b \f \r, any other \c is c
+            # character constants (asfuzz.py): 'a', 'ab', \n \t \b \f \r, any other \c is c
             ('character constants', b".data\n.byte 'a','b'\n.word 'ab','\\n','\\t','\\\\','\\'','\\0','|',',','*',' ','\\q'\n.byte 'a'-/20\nK = 'z'\n.word K, -'a', 'a'*2\n.text\n\tmov al,#'a'\n\tcmpb (bx),*'\\n'\n\tmov ax,#'A'+1\n\tmov ax,'a'(bx)\n"),
             ('character constant of three', b".data\n.word 'abc'\n"),
             ('character constant not closed', b".data\n.word 'a\n"),
             ('character constant, empty', b".data\n.word ''\n"),
-            # a name whose hash sum is negative (AS-15, 2026-12-02): its bucket
+            # a name whose hash sum is negative (AS-15): its bucket
             # is a word below the hash table - here one that points into the
             # stack below the original's frames, zeros; the symbol is put there
             ('a name hashed below the table', b'\tnop\ndi' + b'x' * 40 + b':\tnop\n\tjmp\tdi' + b'x' * 40 + b'\n\tmov\tax,di' + b'x' * 40 + b'\n'),
@@ -585,7 +583,7 @@ def cases():
             ('odd .data, .bss, then more .data', b'.data\n.byte 1\n.bss\nb: .blkb 4.\n.data\n.byte 5\n')):
         case(name, ['-o', 'y.o', 'x.s'],
              {'x.s': (b'.globl _gs\n.text\n' if body.startswith(b'\t') else b'.text\n') + body})
-    # an overflow in atof() (2026-12-02): the runtime raises SIGFPE, and
+    # an overflow in atof(): the runtime raises SIGFPE, and
     # onfpe()'s message prints, as a string, what the interrupted
     # multiplication's SI points at - atof()'s frame from the operand on:
     # exp5 (5**k squared), flexp (flexp *= exp5) or fl (fl *= flexp), then

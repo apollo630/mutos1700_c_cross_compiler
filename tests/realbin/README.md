@@ -1,22 +1,16 @@
 # `tests/realbin/` — the original MUTOS 1700 binaries as an oracle
 
 `../../mutos/mutos_bin/` holds the original binaries brought from the
-hardware (the toolchain `as`, `c0`, `c1`, `c2`, `cc`, `cpp`, `ld`, and since
-2026-10-25 `make`, `ar`, `ranlib`, the other tools MUTOS makefiles use and
-the editors - `ar` and `ranlib` run here since 2026-10-26, `make`, `nm`,
-`size`, `strip`, `tsort` and `lorder` since 2026-11-02, the editors `ed` and `em`
-since 2026-11-02 too -
-as base64 text, see its
-`README.md`). This
+hardware (the toolchain `as`, `c0`, `c1`, `c2`, `cc`, `cpp`, `ld`, and
+`make`, `ar`, `ranlib`, the other tools MUTOS makefiles use and the editors
+`ed` and `em`, as base64 text, see its `README.md`). This
 directory runs the toolchain on the modern host under an
 8086 emulator and reads `c1`'s code tables out of its data segment. It
 needs no hardware: the real compiler's answer for any input is one
 emulator run away. It is also where `mutos_c1`, `mutos_c0`, `mutos_cpp`,
 `mutos_ld`, `mutos_cc`, `mutos_c2`, `mutos_ar`, `mutos_ranlib`, `mutos_make`,
 `mutos_nm`, `mutos_size`, `mutos_strip`, `mutos_tsort`, `mutos_lorder`, `mutos_ed`
-and `mutos_em` - since 2026-10-13, 2026-10-18, 2026-10-22 (the next two),
-2026-10-24, 2026-10-25, 2026-10-26 (the next two) and 2026-11-02 (the last eight)
-ports of the real `c1`, `c0`, `cpp`, `ld`, `cc`, `c2`, `ar`, `ranlib`, `make`, `nm`,
+and `mutos_em` - ports of the real `c1`, `c0`, `cpp`, `ld`, `cc`, `c2`, `ar`, `ranlib`, `make`, `nm`,
 `size`, `strip`, `tsort`, `ed` and `em` and the real shell script `lorder`
 (`src/mutos_cc/c1port/`, `c0port/`, `src/mutos_cpp/`, `src/mutos_ld/`,
 `src/mutos_cc/ccport/`, `c2port/`, `src/mutos_ar/`, `src/mutos_ranlib/`,
@@ -26,7 +20,9 @@ ports of the real `c1`, `c0`, `cpp`, `ld`, `cc`, `c2`, `ar`, `ranlib`, `make`, `
 `docs/C0_PORT_PLAN.md`, `src/mutos_cpp/README.md`, `src/mutos_ld/README.md`,
 `src/mutos_cc/README.md`, `src/mutos_ar/README.md`,
 `src/mutos_ranlib/README.md`, `src/mutos_make/README.md`, `src/mutos_nm/README.md`,
-the others of step 8, `src/mutos_ed/README.md` and `src/mutos_em/README.md`) - are
+`src/mutos_size/README.md`, `src/mutos_strip/README.md`,
+`src/mutos_tsort/README.md`, `src/mutos_lorder/README.md`,
+`src/mutos_ed/README.md` and `src/mutos_em/README.md`) - are
 checked against the originals, on every golden and on random input.
 
 Requirements: Python 3 and the module `unicorn` (`pip install unicorn`)
@@ -61,13 +57,13 @@ compiler (`$CC`, default `cc`) for `ccstub.c` (`cccmp.py`, `ccfuzz.py`).
 | `ldmap.txt` | A map of the stripped `ld`: its functions (v7's `ld.c` in source order, `bytrel()` new after `load2td()`, then `libc.a` from text 20c0) with their text offsets, how each compares with v7 (`same`, `delta`, `new`) and what the binary does differently, and the data offsets of its globals - the port's memory image follows them. |
 | `lddis.py` | `c1dis.py` switched to `ld` (`c1dis.use('ld')`): the annotated disassembly by function name from `ldmap.txt`. |
 | `ldtables.py` | `--c`: the original `ld`'s initialized data segment as C - `src/mutos_ld/lddata.c` (generated, checked in; `--check-c` checks it is current); `--strings`: its strings. |
-| `ldcmp.py` | `mutos_ld` against the original: the same command line in two copies of the same directory with the same MUTOS root (`crt0.o`, `libc.a` at its `__.SYMDEF` time, `tmp/`, a case's own libraries); the messages, the exit status and every file left in the directory (bytes and mode; the temporary output name counted as one) compared - `goldens` (every assemblable `.s` golden of `tests/mutos_cc`, assembled by `mutos_as`, linked with twelve command lines), `cases` (hand-written: the messages, the options, `-l` names, archives, bad files, the tables' limits, the original's bugs) or `files`. A refusal of the port must have written a prefix of the original's messages, and where the original does not finish the port must have refused. `-r` and `-d` (the port's extension) are not compared; `tests/mutos_ld/check_rflag.py` checks them. `--mode corrected` (since step F2, 2026-11-09) runs the port in the corrected mode (`docs/RULES.md`): a difference is then allowed in the exit status, the messages and the files' modes - in the output's bytes where the log entry says `bytes=1` (LD-10, since step F6), and no output where a correction ends the link with "Premature EOF" (LD-11) -, and only where the port's rule log has an applied rule of `ld` ("corrected"). |
+| `ldcmp.py` | `mutos_ld` against the original: the same command line in two copies of the same directory with the same MUTOS root (`crt0.o`, `libc.a` at its `__.SYMDEF` time, `tmp/`, a case's own libraries); the messages, the exit status and every file left in the directory (bytes and mode; the temporary output name counted as one) compared - `goldens` (every assemblable `.s` golden of `tests/mutos_cc`, assembled by `mutos_as`, linked with twelve command lines), `cases` (hand-written: the messages, the options, `-l` names, archives, bad files, the tables' limits, the original's bugs) or `files`. A refusal of the port must have written a prefix of the original's messages, and where the original does not finish the port must have refused. `-r` and `-d` (the port's extension) are not compared; `tests/mutos_ld/check_rflag.py` checks them. `--mode corrected` runs the port in the corrected mode (`docs/RULES.md`): a difference is then allowed in the exit status, the messages and the files' modes - in the output's bytes where the log entry says `bytes=1` (LD-10), and no output where a correction ends the link with "Premature EOF" (LD-11) -, and only where the port's rule log has an applied rule of `ld` ("corrected"). |
 | `ccmap.txt` | A map of the stripped `cc` (0407: text and data in one segment): its functions (v7's `cc.c` in source order, then `libc.a` from text 0fc6) with their text offsets, how each compares with v7 and what the binary does differently, and the addresses of its globals in the segment - the port's memory image follows them. |
 | `ccdis.py` | `c1dis.py` switched to `cc` (`c1dis.use('cc')`; for a 0407 binary the data is indexed by its address in the segment): the annotated disassembly by function name from `ccmap.txt`. |
 | `cctables.py` | `--c`: the original `cc`'s initialized segment - its text and data - as C, `src/mutos_cc/ccport/ccdata.c` (generated, checked in; `--check-c` checks it is current); `--strings`: its strings. |
 | `ccstub.c` | A pass for `cccmp.py`: copied to every pass's place in the port's MUTOS root, it logs its path and arguments, marks its place in `cc`'s stdout and stderr, ends with the status a case gives it - or hands itself to `cccmp.py --pass`, which runs the pass for real - and else leaves the files the pass would write. |
-| `cccmp.py` | `mutos_cc` against the original: the same command line in two copies of one directory, each with a MUTOS root of its own; the passes run (their MUTOS paths and arguments), what `cc` and the passes wrote to stdout and stderr before, between and after them, the exit status and the files left (in the directory and the root's `tmp/`; `cc`'s temporary names counted as one) compared. The original under the emulator, its passes traced (`cases`, `files`) or run as emulated originals (`run`, `files --run`); the port with `ccstub.c` as every pass, traced likewise, or running the emulated originals (`run`), or the ported tools (`programs`: against the original chain; `goldens`: the ported chain against the real-hardware goldens - `mutos_c2` since 2026-10-25, the original `c2` until then). A refusal of the port must have run and written what the original had up to there. |
-| `ccfuzz.py` | Differential fuzzing of `mutos_cc` with `cccmp.py`'s comparison, the passes traced: random command lines of every option the original knows and some it does not (not `-1`, `-F`, `-H`, the port's extensions since 2026-11-08, which the original hands to `ld`), names of every kind (sources, objects, archives, absent files, names of 14 and 15 characters, long paths to short sources, which `cc` copies whole), the limits (`-D`, `-P`, files, `av[]`, `ts[]` and `malloc()`, `-K`, `-B`) and passes that fail or are killed. |
+| `cccmp.py` | `mutos_cc` against the original: the same command line in two copies of one directory, each with a MUTOS root of its own; the passes run (their MUTOS paths and arguments), what `cc` and the passes wrote to stdout and stderr before, between and after them, the exit status and the files left (in the directory and the root's `tmp/`; `cc`'s temporary names counted as one) compared. The original under the emulator, its passes traced (`cases`, `files`) or run as emulated originals (`run`, `files --run`); the port with `ccstub.c` as every pass, traced likewise, or running the emulated originals (`run`), or the ported tools (`programs`: against the original chain; `goldens`: the ported chain against the real-hardware goldens, with `mutos_c2`). A refusal of the port must have run and written what the original had up to there. |
+| `ccfuzz.py` | Differential fuzzing of `mutos_cc` with `cccmp.py`'s comparison, the passes traced: random command lines of every option the original knows and some it does not (not `-1`, `-F`, `-H`, the port's extensions, which the original hands to `ld`), names of every kind (sources, objects, archives, absent files, names of 14 and 15 characters, long paths to short sources, which `cc` copies whole), the limits (`-D`, `-P`, files, `av[]`, `ts[]` and `malloc()`, `-K`, `-B`) and passes that fail or are killed. |
 | `c2map.txt` | A map of the stripped `c2`: its functions (v7's `c20.c` and `c21.c` in source order, `reducelit()`, `source()`, `setcc()` gone, twelve new, then `libc.a` from text 3484) with their text offsets, how each compares with v7 (`same`, `delta`, `x86`, `new`) and what the binary does differently, and the data offsets of its globals - the port's memory image follows them. |
 | `c2dis.py` | `c1dis.py` switched to `c2` (`c1dis.use('c2')`): the annotated disassembly by function name from `c2map.txt`. |
 | `c2tables.py` | `--c`: the original `c2`'s initialized data segment as C - `src/mutos_cc/c2port/c2data.c` (generated, checked in; `--check-c` checks it is current); `--strings`: its strings; `--optab`: its opcode table. |
@@ -77,7 +73,7 @@ compiler (`$CC`, default `cc`) for `ccstub.c` (`cccmp.py`, `ccfuzz.py`).
 | `asdis.py` | `c1dis.py` switched to `as` (`c1dis.use('as')`): the annotated disassembly by function name from `asmap.txt`. |
 | `astables.py` | `--c`: the original `as`'s initialized data segment as C - `src/mutos_as/asdata.c` (generated, checked in; `--check-c` checks it is current); `--strings`: its strings; `--optab`: its instruction table; `--grammar`: the grammar its parser's tables give (read from the tables by simulation); `--v30`: the parser's tables of the grammar with `-1`'s forms - `src/mutos_as/v30/v30tab.c` (`--check-v30`), made by `asgram.py`, whose tables for the original grammar are first proved to be the binary's. |
 | `asgram.py` | An LALR(1) table generator that makes v7 yacc's tables (default reductions, packing): the grammar, the LR(0) automaton, the lookaheads, the actions with v7's conflict rules; the equivalence of two parsers in lockstep, a one-to-one map of states, and a simulation relation for a grammar that only adds to another. Used by `astables.py --v30`. |
-| `ascmp.py` | `mutos_as` against the original `as`: the same command line in two copies of one directory, each with a MUTOS root of its own, every run put into a class (`same`, `obj-same`, `both-reject`, `PORT-REJECTS`, `PORT-ACCEPTS`, `OBJ-DIFF`; the flags say what else differs: status, stdout, stderr, files, bytes, mode, and `tmp`, the files left in the root's `tmp/`) - `goldens` (every source with a real-hardware golden object, the seven `v30_speculative` sources and every compiler `.s` golden, with `cc`'s `-gC` and with `-o` only), `cases` (hand-written: the output name, stdin, several inputs, a missing input, the options, syntax errors, the original's limits and bugs, the 80186 forms), `options` (the original against itself: what `-g`, `-C`, `-l`, `-e` change) or `files`. `--write FILE` saves the classes of the runs that are not `same`, `--check FILE` compares with such a file (`ascmp_goldens.txt`, `ascmp_cases.txt`: `make check-realbin`; a new or a vanished difference fails). Since the port (step AS, 2026-12-02) only refusals and `-1`'s report are left. |
+| `ascmp.py` | `mutos_as` against the original `as`: the same command line in two copies of one directory, each with a MUTOS root of its own, every run put into a class (`same`, `obj-same`, `both-reject`, `PORT-REJECTS`, `PORT-ACCEPTS`, `OBJ-DIFF`; the flags say what else differs: status, stdout, stderr, files, bytes, mode, and `tmp`, the files left in the root's `tmp/`) - `goldens` (every source with a real-hardware golden object, the seven `v30_speculative` sources and every compiler `.s` golden, with `cc`'s `-gC` and with `-o` only), `cases` (hand-written: the output name, stdin, several inputs, a missing input, the options, syntax errors, the original's limits and bugs, the 80186 forms), `options` (the original against itself: what `-g`, `-C`, `-l`, `-e` change) or `files`. `--write FILE` saves the classes of the runs that are not `same`, `--check FILE` compares with such a file (`ascmp_goldens.txt`, `ascmp_cases.txt`: `make check-realbin`; a new or a vanished difference fails). Only refusals and `-1`'s report are left. |
 | `asfuzz.py` | Differential fuzzing of `mutos_as` with `ascmp.py`'s classes; every serious case (`OBJ-DIFF`, `PORT-ACCEPTS`, `PORT-REJECTS`) is reduced to a minimal source and clustered by what each tool says; a case the original does not finish and the port takes is counted apart (`unfinished`). Generators: `insn` (one to six instructions of every form), `prog` (programs with segments, labels, data, assignments, expressions), `corpus` (lines of the corpus recombined), `cc` (the real compiler's output for random C programs, through the ported chain), `mix`; `--mutate P` damages the cases. `--words`: every instruction word of the original and of `-1` with up to 30 operand shapes, as a table. `--strict`: exit status 1 on a serious difference. |
 | `armap.txt` | A map of the stripped `ar`: its 33 functions (v7's `ar.c` in source order, then `libc.a` from text 0f32) with their text offsets, all `same` as v7's, and the data (the strings, `pmode()`'s tables, `sys_errlist`, the BSS variables). |
 | `ardis.py` | `c1dis.py` switched to `ar` (`c1dis.use('ar')`): the annotated disassembly by function name from `armap.txt`. |
@@ -180,12 +176,11 @@ python3 tests/realbin/emdis.py _rdchr
 ```
 
 The ported tools run in the original mode here (`MUTOS_MODE=original`), whatever
-their default - since step F5 of `docs/TOOLCHAIN_PLAN.md` (2026-12-03) the
-corrected mode: each script's runner of the port (`run_port()` and the like)
+their default - the corrected mode: each script's runner of the port (`run_port()` and the like)
 puts it into the port's environment; `--mode corrected` of `ldcmp.py` and
 `ldfuzz.py` chooses the corrected mode.
 
-The original `cc` (since 2026-10-20, `cctrace.py`):
+The original `cc` (`cctrace.py`):
 
 ```sh
 T=tests/realbin/cctrace.py
@@ -225,7 +220,7 @@ operator and type, and the register returned, `d`: every `delay()` call;
 `s<n>` sets the frame size from which a function calls `chkstk`
 (default 100). For example `python3 $E c1 x.1 x.2 x.s rcd`.
 
-## What it established (2026-10-12)
+## What the originals give
 
 - The real `cpp` gives all 137 `.i` goldens (132 in `tests/mutos_cc`, 5 in
   `tests/mutos_cpp/c`), the real `c0` all 132 `.1`/`.2` goldens, the real
@@ -240,10 +235,9 @@ operator and type, and the register returned, `d`: every `delay()` call;
 - `c1` is v7's `c1` ported to the 8086: the same functions in the same
   order, the same data structures, and code tables in v7's own `cvopt`
   encoding with MUTOS assembler text. The goldens use 160 of the tables'
-  496 rows. See `docs/devlog/originals_and_ports.md`'s "The original binaries" and
-  `docs/C1_PORT_PLAN.md`.
+  496 rows (`docs/C1_PORT_PLAN.md`).
 
-## The port against it (2026-10-13)
+## The port of `c1` against it
 
 - Every golden `.1`/`.2` pair: depth 1, 2, 3 and 4 identical on 131 of
   132; `fltprobe/p19_open3` refused after its 228 valid lines, as
@@ -251,22 +245,45 @@ operator and type, and the register returned, `d`: every `delay()` call;
   `regname[]` there). At depth 3 a STRASG's degree is compared as `#`:
   `getree()` never sets it, so the original's trace shows a leftover
   word.
-- Differential fuzzing at depth 4: see `STATUS.md` for the current
-  corpus; every difference found was fixed in the port (the last one a
-  library routine, `libc.a`'s `aldiv`, which is not C's division -
+- Differential fuzzing at depth 4 (`c1fuzz.py`, with the final build):
+  6,000 programs of its own generator (seeds 1 to 6: char to double,
+  pointers, a structure with bit-fields, register variables, calls,
+  switches) - 5,151 identical, none different, 694 refused by the port on
+  purpose, each refusal checked against the original (634 the register
+  "after" AX, `p19_open3`'s case; 22 `ltof` of 0; 20 `xlongrel()`; 17 a
+  long constant shift; 1 `regname[8]`), 16 where the original does not
+  finish and the port refused, 139 the real `c0` rejects (the generator's
+  own errors); 1,500 programs of `fuzz_c.py`'s generator - all identical;
+  1,000 of long constant arithmetic (`--gen lconst`) - 929 identical, the
+  rest rejected by the real `c0` (its own divide checks). Every difference
+  found on the way was fixed in the port (the last one a library routine,
+  `libc.a`'s `aldiv`, which is not C's division -
   `src/mutos_cc/c1port/c1lib.c`).
+- ASan/UBSan builds of the port: no report on any golden at any depth nor
+  on 500 more fuzz programs (seed 7: 426 identical, 59 refused as above,
+  none different).
 
-## The port of `c0` against it (2026-10-18)
+## The port of `c0` against it
 
 - Every `.i` golden (137): `.1`, `.2`, messages and exit status
   identical.
-- Differential fuzzing: see `STATUS.md` for the current corpus - no
-  difference; the port's refusals each checked against the original's
-  prefix, and every program on which the original does not finish
-  refused by the port (`docs/C0_PORT_PLAN.md`, section 4;
+- Differential fuzzing (`c0fuzz.py`, with the final build and emulator):
+  5,800 programs - 2,000 of its own declaration-heavy generator (seed 21),
+  2,000 of them mutated at the token level (seed 22), 600 each of
+  `c1fuzz.py`'s and `fuzz_c.py`'s generators (seeds 23, 24) and 600 of
+  `c1fuzz.py`'s mutated (seed 25) - 5,723 identical (`.1`, `.2`, messages
+  and exit status), none different, 22 refused by the port, each checked
+  against what the original wrote up to there (12 a member redeclared in
+  a structure's list, C0-04; 10 a `goto` after a syntax error, C0-06), and
+  55 on which the original does not finish, all refused by the port (33
+  reading past the end of the file, C0-02; 22 an initialized array of
+  zero-length elements, C0-03). 11,800 more programs (seeds 100 to 500, 9
+  and 10; the emulator's division then still the 80386's) and 1,000
+  through an ASan/UBSan build - no difference either
+  (`docs/C0_PORT_PLAN.md`, sections 4 and 5;
   `docs/MUTOS_ORIGINAL_BUGS.md`, C0-01 .. C0-12).
 
-## The port of `cpp` against it (2026-10-22)
+## The port of `cpp` against it
 
 - The source of every `.i` golden (137), with `-P`, without `-P` and into an output
   file: 411/411 identical - output, messages, exit status (`cppcmp.py goldens`); the
@@ -281,24 +298,26 @@ operator and type, and the register returned, `d`: every `delay()` call;
   directory, a `#if` division the 8086 faults on, a wild pointer into libc.a's state -
   `src/mutos_cpp/README.md` and `docs/MUTOS_ORIGINAL_BUGS.md` (CPP-01 ..).
 
-## The port of `ld` against it (2026-10-22)
+## The port of `ld` against it
 
 - Every assemblable `.s` golden (131), assembled by `mutos_as`, linked with twelve
   command lines (`ldcmp.py goldens`): 1,572/1,572 the same - messages, exit status,
   the files left in the directory, bytes and mode.
 - The hand-written cases (`ldcmp.py cases`: 91, 89 the same, 2 refused) and
   differential fuzzing (`ldfuzz.py`, 2,000 cases with and without damaged files:
-  1,955 the same, 45 refused; see `STATUS.md`) - no difference; the refusals (an input that is a directory, an `lseek()` to a negative
+  1,955 the same, 45 refused) - no difference; the refusals (an input that is a directory, an `lseek()` to a negative
   offset - `docs/MUTOS_ORIGINAL_BUGS.md`, LD-07) each checked against the original's
   messages. `make check-realbin` runs the goldens, the cases and 300 fuzz cases of
-  each kind (seed 1).
+  each kind (seed 1). An ASan/UBSan build of the port: 1,000 more (seeds 5 and 6:
+  976 the same, 24 refused), the goldens, the cases and `check_rflag.py` - no
+  report, no difference.
 - The original's bugs the cases demonstrate: `docs/MUTOS_ORIGINAL_BUGS.md`, LD-01 ..
-- Since step F2 (2026-11-09): 96 hand-written cases (LD-09 to LD-11, found then, and
-  `-D -i` added), every one the same; with `--mode corrected` the corrections of `ld`
-  against the original - a different end only where the port's rule log says a rule
-  was applied (`STATUS.md`, "Step F2").
+- 96 hand-written cases (LD-09 to LD-11 and `-D -i` among them), every one the
+  same; with `--mode corrected` the corrections of `ld` against the original - a
+  different end only where the port's rule log says a rule was applied
+  (`docs/RULES.md`).
 
-## The port of `cc` against it (2026-10-24)
+## The port of `cc` against it
 
 - `cccmp.py cases`: 177 command lines, the passes traced - 175 the same
   (the passes with their arguments, stdout and stderr around them, the
@@ -313,8 +332,11 @@ operator and type, and the register returned, `d`: every `delay()` call;
   and exit status included; `p19_open3` refused as
   `invalid_goldens.txt` says), `cc -P` 132/132, `cc -O -S` 9/9 with the
   original `c2`.
-- `ccfuzz.py`: see `STATUS.md` (Milestone 4); `make check-realbin` runs
-  1,000 cases (seed 1).
+- `ccfuzz.py`: 6,000 cases - 1,000 with seed 1 (985 the same, 15 refused)
+  and 5,000 with seed 2 (4,949 the same, 51 refused) -, no difference;
+  every refusal is CC-01. An ASan/UBSan build: the cases, `run` and 2,000
+  more fuzz cases (seed 5: 1,981 the same, 19 refused) - no report, no
+  difference. `make check-realbin` runs 1,000 cases (seed 1).
 - Thirteen mutants of the port, each with one small fault, checked how
   much the comparison sees: every one that can change what `cc` does is
   found; the four it does not find cannot (`strcat(kopt, ...)` for
@@ -323,7 +345,7 @@ operator and type, and the register returned, `d`: every `delay()` call;
 - The original's bugs the cases demonstrate: `docs/MUTOS_ORIGINAL_BUGS.md`,
   CC-01 ..
 
-## The port of `c2` against it (2026-10-25)
+## The port of `c2` against it
 
 - `c2cmp.py goldens`: every `.s` golden, 132 files three ways - `c2 in
   out`, `c2 - in out`, `c2 <in >out` -: 396/396 the same (the output, the
@@ -332,18 +354,27 @@ operator and type, and the register returned, `d`: every `delay()` call;
 - `c2cmp.py cases`: 66 hand-written cases - 59 the same, 6 where the
   original never ends and the port refuses (C2-01, C2-07: `dest()`'s and
   `iterate()`'s endless loops), 1 refused (a directory as the input).
-- `c2fuzz.py`: see `STATUS.md` (Milestone 5); `make check-realbin` runs 100
-  cases of each generator and 100 damaged ones (seed 1).
+- `c2fuzz.py`, no difference: the real compiler's output for random
+  programs, through the ported chain - `c1fuzz.py`'s, 1,000 with seed 2
+  (886 the same, 114 the chain does not compile) and 100 with seed 1 (92
+  the same, 8), `fuzz_c.py`'s, 500 with seed 2 and 100 with seed 1 (all the
+  same) -; assembly made for `c2`'s passes, 2,000 with seed 2 (1,997 the
+  same, 3 where the original never ends: C2-07) and 100 with seed 1 (99 the
+  same, 1 C2-07); damaged input (`--mutate 0.5`), 500 with seed 3 (382 the
+  same, 49 refused - memory past the break, C2-03 -, 50 where the original
+  never ends: 24 C2-01, 26 a lookup in the overwritten opcode hash table,
+  C2-03; 19 not compiled) and 100 with seed 1 (81 the same, 12 refused, 5
+  where the original never ends, 2 not compiled). `make check-realbin`
+  runs 100 cases of each generator and 100 damaged ones (seed 1). An
+  ASan/UBSan build of the port over every golden and 2,400 generated cases
+  (seeds 11 to 13, plain and damaged): no report.
 - The original's bugs the cases demonstrate: `docs/MUTOS_ORIGINAL_BUGS.md`,
   C2-01 .. C2-07.
 
-## The port of `as` against it (2026-12-02)
+## The port of `as` against it
 
-Until step AS `mutos_as` was a re-implementation and `ascmp.py` and `asfuzz.py`
-measured it (2026-10-25: 404 of the 432 golden runs the same, 33 of 191
-cases, the differences pinned and explained in `STATUS.md`, Milestone 2).
-Since the port (`../../docs/TOOLCHAIN_PLAN.md`, step AS) they demand the
-same; what is left is pinned:
+`ascmp.py` and `asfuzz.py` demand the same of the port; what is left is
+pinned:
 
 - `ascmp.py goldens`: 432 runs, all `same`; of the 76 golden objects the original
   gives 75 and the port 75 (the 76th, `mch_insw_outsw`, has an 80186 instruction:
@@ -355,7 +386,7 @@ same; what is left is pinned:
   text runs into `do_float()`'s frame, which holds what earlier calls left -
   refused) and `character constant, empty` (AS-16, `PORT-REJECTS`: the value
   is a byte of the stack - refused).
-- `asfuzz.py` (2026-12-02): `mix` 1,000 (seed 11, `--mutate 0.5`), `prog`
+- `asfuzz.py`: `mix` 1,000 (seed 11, `--mutate 0.5`), `prog`
   2,000 (seeds 6 and 12), `insn` 1,000 (seed 7), `corpus` 1,400 (seeds 8 and
   13), `cc` 900 (seeds 1 and 14), `--words` (5,582 cells): every case the
   original finishes is the same; the ones it does not (AS-06, AS-09, AS-14's
@@ -367,7 +398,7 @@ same; what is left is pinned:
 - The original's bugs the cases demonstrate: `docs/MUTOS_ORIGINAL_BUGS.md`,
   AS-01 .. AS-17.
 
-## The ports of `ar` and `ranlib` against them (2026-10-26)
+## The ports of `ar` and `ranlib` against them
 
 - `arcmp.py cases`: 366 runs (90 hand-written cases) - every command and key,
   `u`, `l`, positions (`a`, `b`, `i`) found and not found, names of every
@@ -375,9 +406,10 @@ same; what is left is pinned:
   times from 1970 to past 2038, damaged and foreign archives, a key given
   256 times (AR-04), 65536 short reads (AR-05) - 364 the same, 2 refused
   (an opened directory).
-- `arfuzz.py` (`make check-realbin`: 300 cases each of the plain and the
-  damaged-archive runs, seed 1; the final runs are in `STATUS.md`,
-  Milestone 6): no difference. Three classes are counted apart: `refused`
+- `arfuzz.py`, no difference: 300 with seed 1 (all the same) and 1,500 with
+  seed 2 (1,499 the same, 1 limits); damaged archives (`--mutate 0.12`), 300
+  with seed 1 (all the same) and 600 with seed 3 (598 the same, 2 limits);
+  `make check-realbin` runs the seed-1 runs. Three classes are counted apart: `refused`
   (the port's refusals), `limits` (a damaged header that makes `ar` copy a
   member of a gigabyte or print one: the port is stopped by the harness's
   16 MB file size limit, as the original is by the emulator's) and `slow` (the same
@@ -390,8 +422,10 @@ same; what is left is pinned:
   `ranlibcmp.py libc`: libc.a rebuilt from its 167 objects by `mutos_ar rc`
   and `mutos_ranlib` is the original archive byte for byte but for
   `__.SYMDEF`'s date (five seconds past the clock), group and mode.
-- `ranlibfuzz.py`: see `STATUS.md` (Milestone 6); `make check-realbin` runs
-  150 cases of the plain and of the damaged-archive run (seed 1).
+- `ranlibfuzz.py`, no difference: 150 with seed 1 (all the same) and 400
+  with seed 2 (396 the same, 4 refused); damaged (`--mutate 0.15`), 150 with
+  seed 1 (148 the same, 2 refused) and 400 with seed 3 (385 the same, 14
+  refused, 1 slow); `make check-realbin` runs the seed-1 runs.
 - The emulator was extended for them: `time` and `ftime` (the host's clock
   or the run's `now`; `tz` and `dst`, UTC by default), a `write` error is
   an errno (EFBIG for a file past a limit) and a short write returns its
@@ -400,7 +434,7 @@ same; what is left is pinned:
 - The original's bugs the cases demonstrate:
   `docs/MUTOS_ORIGINAL_BUGS.md`, AR-01 .. AR-05 and RL-01 .. RL-07.
 
-## The port of `make` against it (2026-11-02)
+## The port of `make` against it
 
 - `makecmp.py cases`: 457 runs (307 hand-written sequences) - 430 the same,
   25 refused, 2 where the original does not finish (a command that expands to
@@ -412,17 +446,21 @@ same; what is left is pinned:
   `tests/mutos_cc/*/Makefile.mutos`, three timestamp conditions) - all the
   same, the fake `cc -S`, `cpp -P > x.i` and `c0 x.i x.1 x.2` making the
   files the makefiles name.
-- `makefuzz.py` (`make check-realbin`: 300 cases each of the plain and the
-  damaged-makefile run, seed 1; the final runs are in `STATUS.md`,
-  Milestone 6): no difference.
-- Found by the first runs, now in the port: a null `%s` prints `(null)`
+- `makefuzz.py`, no difference: plain, 1,500 cases with seed 11 (1,377 the
+  same, 123 refused) and 600 with seed 13 and six steps each (528 the same,
+  72 refused); damaged (`--mutate 0.5`), 1,500 with seed 12 (1,363 the
+  same, 137 refused). `make check-realbin` runs 300 cases each of the plain
+  and the damaged-makefile run (seed 1). The classes besides *same*:
+  *refused*, *orig-fails*, *endless*, *limits*, *DIFFERENT* and
+  *BAD-REFUSAL* (the port refused, but wrote what the original did not).
+- What the port does because the comparison showed it: a null `%s` prints `(null)`
   (`-p`, `-d`), an empty path name is the current directory, the 301st name of
   a rule ends in "Too many lefts" (it overruns `lefts[]` first, MK-03), and the
   judge's own fault with an empty message. The longest fuzz run added one
   of the comparator: `-d` prints `TIME(name)=<clock>` for a target a step has
   made, and when the second ticked between the original's run and the
-  port's the lines differed (two false BAD-REFUSALs in 3,600 cases) - a time
-  within an hour of the run counts as `<now>` now. The runs of the old, all-in-one
+  port's the lines differed (two false BAD-REFUSALs in 3,600 cases) - so a
+  time within an hour of the run counts as `<now>`. The runs of the old, all-in-one
   makefile of `tests/mutos_cc` (477 lines, which ran out of memory on the
   hardware, MK-13) are the same in both.
 - The emulator was extended for them: with `Emu.read_dirs` set, which only
@@ -436,7 +474,7 @@ same; what is left is pinned:
   emulator cannot signal the program from outside, and `make` ignores SIGINT
   and SIGQUIT while it waits for a command).
 
-## The ports of `nm`, `size`, `strip`, `tsort` and `lorder` against them (2026-11-02)
+## The ports of `nm`, `size`, `strip`, `tsort` and `lorder` against them
 
 - `utilcmp.py cases`: 1,118 cases (a case is a directory and a few steps), 3,872
   runs of a tool - 3,729 the same, 125 refused, 18 where the original does not
@@ -453,7 +491,7 @@ same; what is left is pinned:
   them, each with every option; `tsort` on the chains of 1900, 1974 and 1975 pairs (the
   port's limit) and 2010 and 2011 (the original's); `lorder libc.a | tsort`.
 - `utilfuzz.py` (`make check-realbin`: 300 cases, seed 1, plain and with
-  `--mutate 0.3`; the longer runs are in `STATUS.md`, Milestone 6): no difference
+  `--mutate 0.3`): no difference
   in seeds 1 to 3 - 1,500 cases each at seed 2 (plain: 1,382 the same, 117 refused,
   1 where the original does not finish) and seed 3 (`--mutate 0.3`: 1,411 the
   same, 89 refused).
@@ -463,15 +501,15 @@ same; what is left is pinned:
   host's `sh` with the emulated `nm`; the process number the host's `join` puts into
   one of its messages is normalised, which the first fuzz run showed (one false
   DIFFERENT, the judge's).
-- Found by the comparison, in the port: the `tsort` heap limit (`TS_HEAP` 0xA000
-  refused a chain of 1500 pairs which the original sorts; measured on the original:
-  2010 pairs pass, 2011 end "too many items"; now 0xD800). Nothing else
-  differed.
+- The `tsort` heap limit: measured on the original, 2010 pairs pass and 2011
+  end "too many items", so about 56K of blocks fit; the port's `TS_HEAP` is
+  0xD800, 1K short (0xA000 would refuse a chain of 1500 pairs the original
+  sorts). Nothing else differed.
 - `../mutos_binutils/check_tools.py` is the check that needs no emulator (in `make
   test`): sizes, symbol tables, `__.SYMDEF`, a stripped program and `lorder | tsort`
   against an independent reading of the a.out files - 30 checks.
 
-## The ports of `ed` and `em` against them (2026-11-02)
+## The ports of `ed` and `em` against them
 
 - `edcmp.py cases`: 244 cases - 225 the same, 7 refused, 12 where the original loops
   for ever (it runs out of instructions or reads past the end of its input 20,000
@@ -486,20 +524,19 @@ same; what is left is pinned:
 - The emulator's `Emu` needed nothing new; `edcmp.py` gives it a standard input
   that cannot be sought (a `BytesIO` whose `seek()` raises: `lseek()` answers
   ESPIPE) for the pipe cases, and `eof_limit` for the endless reads.
-- Found by the comparison, in the port: em's failed substitution is "??"; the
-  temporary file's path was kept in `mutos_path()`'s static buffer, which `h`'s path
-  overwrote (the temporary file was left behind). Nothing else differed.
+- What the comparison showed: em's failed substitution is "??"; the temporary
+  file's path must not be kept in `mutos_path()`'s static buffer, which `h`'s path
+  overwrites (the temporary file would be left behind). Nothing else differed.
 - Not answered by the emulator, and checked by reading: the terminal (em's prompt
   reads 128 bytes at a time from one, its log and `-r` need one, the screen mode;
   `ioctl()` is always "not a tty"), `pipe()` and `dup()` (`|`, the encryption's
   `makekey`), `fork()` running the child (`!`). `../mutos_ed/check_editors.py` checks
   `!` and `|` of the ports (in `make test`).
 
-## The other originals (2026-10-20)
+## The other originals as oracles
 
-Run while planning the driver (`../../docs/TOOLCHAIN_PLAN.md`; findings in
-`../../docs/devlog/originals_and_ports.md`, "The other originals as
-oracles"):
+What the first runs of the other originals showed (`../../docs/TOOLCHAIN_PLAN.md`,
+section 5):
 
 - **`c2`** runs as it is (`mutosemu.py c2 in.s out.s`). On the nine
   `tests/mutos_cc/11_kernel` `.s` goldens it gives
@@ -509,30 +546,26 @@ oracles"):
   for a port of `c2`.
 - **`ld`** links with the real `crt0.o` and `libc.a`: `-lc` is opened as
   `/lib/libc.a`, then `/usr/lib/libc.a` (under `--root`); `-r` and `-d`
-  are refused. Since step 0 of the plan (the same day) the emulator
-  serves the `fstat`, `link`, `umask` and `chmod` it asks for, so its
-  output - written to `/tmp/lda<pid>`, then linked to the output name -
-  is left to compare: on fourteen compiled goldens five were `mutos_ld`'s
-  (then a port of v7's `ld.c`) byte for byte, nine differed by the text's
-  padding alone (the original appends 6 bytes of `eb fe`, `mutos_ld`
-  rounded up to 8 - see
-  `docs/devlog/originals_and_ports.md`, "Step 0 of the plan"). With
+  are refused. The emulator serves the `fstat`, `link`, `umask` and
+  `chmod` it asks for, so its output - written to `/tmp/lda<pid>`, then
+  linked to the output name - is left to compare. A port of v7's `ld.c`
+  differs from it by the text's padding (the original appends 6 bytes of
+  `eb fe`, "jmp $"; v7 rounds up to 8), which is why `mutos_ld` is a port
+  of the MUTOS binary (`docs/TOOLCHAIN_PLAN.md`, decision 5). With
   `libc.a` newer than its `__.SYMDEF` time it warns `out of date`; at
   that time, as in `mutos_root/`, it does not.
-- **`cc`** forks and execs its passes. First traced with a scratch
-  harness; since step 0 the emulator fakes `fork`/`exece`/`wait` itself
-  (below) and `cctrace.py` traces `cc` - or runs the whole original
+- **`cc`** forks and execs its passes. The emulator fakes
+  `fork`/`exece`/`wait` (below) and `cctrace.py` traces `cc` - or runs the whole original
   chain with `--run`. Against the goldens it made on the hardware
   (`cctrace.py goldens`): `cc -S` 132/132 `.s` with `c1`'s messages and
   exit status where the hardware's transcripts have them, `cc -P` 132/132
   `.i`, `cc -O -S` 9/9 of `kernel_opt/`'s optimized kernel sources. The
-  port of `cc` is to be checked against these traces the way the ports
-  of `c0` and `c1` are checked against the emulated originals (done with the
-  port, 2026-10-24: "The port of `cc` against it" above).
+  port of `cc` is checked against these traces ("The port of `cc` against
+  it" above).
 - **`as`**: the options it knows (`-o`, `-e`, `-g`, `-C`, `-l`) and its
   mnemonic table (the 8087 set, no 80186 mnemonic) - the basis of the
-  differential fuzzer for `mutos_as` (built 2026-10-25: "`mutos_as` against
-  it" above).
+  differential fuzzer for `mutos_as` ("The port of `as` against it"
+  above).
 
 ## Limits of the emulator
 
@@ -553,8 +586,8 @@ oracles"):
 - System calls served: `exit`, `fork`, `read`, `write`, `open`, `close`,
   `wait`, `creat`, `link`, `unlink`, `exece` (and `exec`), `chmod`,
   `break`, `stat`, `lseek`, `getpid`, `fstat`, `access`, `kill`,
-  `signal`, `ioctl` (always "not a tty"), `umask`, since 2026-10-26 `time`
-  and `ftime`, and since 2026-11-21 `times` (every time 0); anything else gets `EINVAL` and a warning. `stat`/`fstat` give v7's `struct stat` from the
+  `signal`, `ioctl` (always "not a tty"), `umask`, `time` and `ftime`, and
+  `times` (every time 0); anything else gets `EINVAL` and a warning. `stat`/`fstat` give v7's `struct stat` from the
   host's (the longs high word first); `umask` is the emulated process's,
   starting from the host's, and `creat` applies it to a new file's mode.
 - `fork`/`exece`/`wait` are faked: one process at a time. `fork` saves
@@ -572,16 +605,14 @@ oracles"):
 - On the command line, a program that stops without `exit()` (or runs
   past `--max-insns`) gives status 125 and a `mutosemu:` message.
 - What a program `write()`s to a file is in the file however the run
-  ends, as with the kernel: since 2026-10-26 the host files are unbuffered
-  (`ar q x.a x.a` reads what it has just appended) and are closed at the
-  end of every run. Until 2026-10-22 they were buffered and closed only
-  after `exit()` or the instruction limit, so a fault lost up to 8 KB of
-  an output file (`cppfuzz.py` found it: the port's output was longer than
-  the crashed original's). A `write()` that reaches a file size limit is
+  ends, as with the kernel: the host files are unbuffered (`ar q x.a x.a`
+  reads what it has just appended) and are closed at the end of every run
+  - buffered, a fault would lose up to 8 KB of an output file, and the
+  port's output would look longer than the crashed original's. A `write()` that reaches a file size limit is
   short, as under Unix, and one at the limit fails with EFBIG.
 - `open()` of a directory fails (ENOENT): the host cannot read one as a
   file, where MUTOS hands out its entries. `mutos_cpp` refuses such an
-  `#include` rather than follow either. Since 2026-11-02 `Emu.read_dirs` can
+  `#include` rather than follow either. `Emu.read_dirs` can
   be set (`makecmp.py` does, for `make`'s `srchdir()`): then the open gives the
   entries - `.`, `..`, then the names in byte order as 16-byte `struct direct`
   entries, the inode number a host's (16 bits); writing fails (EISDIR). The

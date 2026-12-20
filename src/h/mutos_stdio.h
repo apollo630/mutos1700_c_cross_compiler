@@ -1,6 +1,6 @@
 /*
  * mutos_stdio.h - libc.a's stdio as the ports of nm, size, strip and tsort
- * (step 8 of docs/TOOLCHAIN_PLAN.md) see it.
+ * (docs/TOOLCHAIN_PLAN.md, decision 10) see it.
  *
  * The originals print through printf() and fprintf(stderr, ...) of the
  * MUTOS 1700 libc.a. What a caller can tell of that stdio, and what the

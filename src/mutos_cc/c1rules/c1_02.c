@@ -18,7 +18,7 @@
  * "applied" in the corrected mode (op=* or op=&).
  *
  * The test for a side effect and the comma expression are c1rules.c's
- * (c1_sideeffect(), c1_seqnc()), shared with C1-14 since step F4.
+ * (c1_sideeffect(), c1_seqnc()), shared with C1-14.
  *
  * State: active.
  */

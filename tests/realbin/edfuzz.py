@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """edfuzz.py - differential fuzzing of mutos_ed and mutos_em against the
-emulated original ed and em (step 9).
+emulated original ed and em.
 
 Every case is a random file and a random script of editor commands -
 addresses of every form (numbers that wrap, '.', '$', +/- offsets, marks,

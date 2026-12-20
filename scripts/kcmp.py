@@ -27,7 +27,7 @@ relocation (an external relocation by its symbol's name) are the reference's.
 The symbol tables are compared apart: the repo's goldens were assembled
 without -C, so they carry the local L symbols that cc's "as -gC" leaves out.
 
-With -l (docs/KERNEL_BUILD.md, step 7; docs/TOOLCHAIN_PLAN.md, step F5) an
+With -l (docs/KERNEL_BUILD.md, step 7; docs/KERNEL_BUILD_CORRECTED.md) an
 object that differs is accounted for when the rule log has an "applied"
 entry of a correction of c1 or c2 for its source (src=, the source cc
 compiled: its name the object's, or the object's up to its configuration

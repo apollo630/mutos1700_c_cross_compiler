@@ -5,7 +5,7 @@ mutos_as source that "mutos_as -C" assembles to the same object byte for
 byte.
 
 How the sources in orig/ were begun (docs/TOOLCHAIN_PLAN.md, section 7.3,
-step F3b): each was drafted by this script from the real object in
+decision 14): each was drafted by this script from the real object in
 tests/mutos1700_libc/ and then annotated by hand (comments only;
 check_copy.py checks that each still gives its object). A draft is
 mechanical:

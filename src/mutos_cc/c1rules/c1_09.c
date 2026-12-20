@@ -44,8 +44,8 @@
  * attempt ends as the original's compilation does, byte for byte. The
  * saved registers may hold nothing (the operand of a conversion to a
  * long, whose DX is free): two instructions too many, not a wrong value.
- * The form of step F4's first correction - row 3c30 with R being AX - is
- * one of these: "push dx" / the conversion with DX:AX / "pop dx".
+ * The unsigned-to-floating form - row 3c30 with R being AX - is one of
+ * these: "push dx" / the conversion with DX:AX / "pop dx".
  *
  * The rule log: in the corrected mode, every tree compiled with a higher
  * register ("applied", reg= the register given, to= the one used). In the

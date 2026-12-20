@@ -32,14 +32,12 @@ top-level `make test`.
 
 The obvious candidates for `.float` — the compiled-C objects `atof.o` and `ecvt.o`,
 which hold their constants in `.data` and address them with `lea ax,<label>` —
-are not here as assembler sources. Since 2026-12-13 both are made whole, byte
-for byte, from their C sources - v7's `ecvt.c`, and v7's `atof.c` with MUTOS's
-changes - by `mutos_cc -O -c`, the assembler included
-(`tests/mutos_cc/libc_recon/`): no source written from the disassembly is
-needed any more. What follows is how far the assembler-source way had come
-before that; the second point was its last blocker.
+are not here as assembler sources: both are made whole, byte for byte, from
+their C sources - v7's `ecvt.c`, and v7's `atof.c` with MUTOS's changes - by
+`mutos_cc -O -c`, the assembler included (`tests/mutos_cc/libc_recon/`). What
+they show about the assembler:
 
-- **Floating constants: solved.** Both hold `0.0` as `bc a2 31 00`:
+- **Floating constants.** Both hold `0.0` as `bc a2 31 00`:
   exponent byte 0 (zero), but the mantissa bits of 5\*\*17 (= 10\*\*17 /
   2\*\*17). That points at a conversion of a text with 17 fraction digits
   (`%.17e` of zero) that scales by 5\*\*17 and leaves 5\*\*17's mantissa in a
@@ -49,9 +47,8 @@ before that; the second point was its last blocker.
   it under an 8086 emulator, `atof.o` gives every nonzero real constant in
   `../float_coverage/`'s goldens, and with `dmath.o`'s `zero` routine
   clearing only `fac`'s exponent byte also their zeros, except the all-zero
-  texts with decimal exponent 0 (2026-09-29, see `docs/DEVLOG.md`;
-  `../float_coverage/libcatof.py` runs it). Real
-  hardware settled the bytes on 2026-09-28: `.float 0.00000000000000000e+00`
+  texts with decimal exponent 0 (`../float_coverage/libcatof.py` runs it).
+  On the hardware `.float 0.00000000000000000e+00`
   assembles to exactly `bc a2 31 00` (`../float_coverage/fltzero.o.golden`),
   and `mutos_as` writes the same (with `../float_coverage/fltopen.o.golden`,
   also other zero spellings - see `src/mutos_as/fltconst.h`);
@@ -62,17 +59,12 @@ before that; the second point was its last blocker.
   `.double 3.00000000000000000e-02` — and `.03` — give exactly `ecvt.o`'s
   `c3 f5 28 5c 8f c2 75 7b` under every rounding still possible;
   `floatdat.s` checks all 8 bytes.
-- **No `L` labels** - explained since 2026-10-25. Their symbol tables contain no
-  compiler-generated `L` labels (nor does any other of `libc.a`'s 167 objects),
-  while the kernel goldens compiled from C have them. The real binary ignores
-  `-L` (`Unknown option L ignored`, 2026-09-28), but it has `-C`, which leaves out
-  the defined, non-global `L` symbols, and the original `cc` runs `as -gC`:
-  `libc.a` was presumably made by `cc -c`, the kernel goldens by `cc -S` and a
-  plain `as` (`STATUS.md`'s open item 6). `mutos_as -C` does the same, so a
-  compiled-C `libc.a` object can be reproduced - with `-C` - once its source is
-  written from the disassembly; for both `atof.o` and `ecvt.o` that was the only
-  blocker left (not done in step 5) - until their C sources were found
-  (2026-12-13, `tests/mutos_cc/libc_recon/`).
+- **No `L` labels.** Their symbol tables contain no compiler-generated `L`
+  labels (nor does any other of `libc.a`'s 167 objects), while the kernel
+  goldens compiled from C have them. The real binary ignores `-L` (`Unknown
+  option L ignored`), but it has `-C`, which leaves out the defined, non-global
+  `L` symbols, and the original `cc` runs `as -gC`: `libc.a` was made by `cc
+  -c`, the kernel goldens by `cc -S` and a plain `as` (`../README.md`).
 
 `ldexp.o` has neither problem: it is hand-written (no `L` labels) and its one
 floating constant, `huge`, is emitted as `.word`s here — its original spelling

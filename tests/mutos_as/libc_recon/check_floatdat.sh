@@ -10,9 +10,9 @@
 # (tests/mutos1700_libc/atof.o and ecvt.o) - read from those objects at
 # test time, not copied into this directory. See README.md.
 #
-# Since 2026-09-27 the real objects under tests/mutos1700_libc/ are stored
-# base64-encoded as "<name>.o.base64.txt" (the raw ".o" binaries were
-# deleted - see CLAUDE.md's ".o"-ambiguity caution); each referenced object
+# The real objects under tests/mutos1700_libc/ are stored base64-encoded
+# as "<name>.o.base64.txt" (no raw ".o" binaries - see CLAUDE.md's
+# ".o"-ambiguity caution); each referenced object
 # is base64-decoded into a scratch file before its data segment is read.
 #
 # Usage (from this directory):
@@ -25,7 +25,7 @@ set -u
 
 # The goldens are the original's output: the tools run in the original
 # mode, whatever their default (src/h/mutos_mode.h; docs/TOOLCHAIN_PLAN.md,
-# step F5). A switch on a command line below still counts.
+# decision 13). A switch on a command line below still counts.
 MUTOS_MODE=original
 export MUTOS_MODE
 

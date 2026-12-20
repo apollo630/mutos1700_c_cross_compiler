@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """astables.py - the real MUTOS 1700 as's initialized data and its grammar.
 
-The port of as (src/mutos_as/, "The port of as" in
-docs/devlog/originals_and_ports.md) runs on an image of the original's 64K
+The port of as (src/mutos_as/, its README.md) runs on an image of the original's 64K
 data segment, so that every address the original computes - also where it
 runs past a buffer (a statement of more than 100 bytes over the line
 pointer, a long name into stdout's buffer, a third indexed operand into

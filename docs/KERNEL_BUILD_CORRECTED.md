@@ -1,13 +1,12 @@
 # Building the MUTOS 1700 kernel in the corrected mode
 
-Since step F5 of `docs/TOOLCHAIN_PLAN.md` (2026-12-03) the corrected mode is
-the default of `cc`, `as` and `ld`: without `-H` or `MUTOS_MODE=original` they
+The corrected mode is the default of `cc`, `as` and `ld`: without `-H` or `MUTOS_MODE=original` they
 correct the bugs of the originals that `docs/RULES.md` lists. This guide
 builds the MUTOS 1700 kernel that way - with its original, unchanged
 `conf/Makefile`, as [`KERNEL_BUILD.md`](KERNEL_BUILD.md) does - accounts for
 every difference from the original kernel, and boots it on the A7100 from a
-test medium: the last part of step F5 - done on 2026-12-05, the kernel boots
-and works ("The result on the A7100", at the end).
+test medium. Done on the owner's tree and A7100: the kernel boots and works
+("The result on the A7100", at the end).
 
 The kernel is 8086 code: it runs on the A7100's original 8086 and on the
 owner's NEC V30. The same kernel with `-1`, for the V30, is step 9
@@ -33,10 +32,11 @@ owner's NEC V30. The same kernel with `-1`, for the V30, is step 9
   an error or with a text of 64K; the kernel's link has neither. `-lc` is
   not used: the makefile names `arith.a` by its path, so `ld`'s rule LIBC-F
   does not replace it.
-- **`arith.a`**: the corrected copy (step F3b, `src/libc_fixed/arith.a`) is
+- **`arith.a`**: the corrected copy (`src/libc_fixed/arith.a`) is
   put in place by hand (step 3). Its `aldiv.o`, `ldiv.o`, `alrem.o` and
   `lrem.o` are the corrected `libc.a`'s, byte for byte; they ran on the
-  owner's V30 in the trigger programs of 2026-11-14. The kernel links
+  owner's V30 in the trigger programs of `tests/libc_runtime/`
+  (`hwlog_2026-11-14.txt`). The kernel links
   `aldiv.o`, `ldiv.o` and `lrem.o` (38 bytes longer together), and `ld -i`
   rounds the text up to a multiple of 64: 50,560 bytes instead of 50,496.
   The kernel's code divides only by numbers the original routines get
@@ -56,8 +56,7 @@ that differs is explained by one.
   `~/sys`.
 - **The reference build** in `~/sys_cross`: the original kernel, built in
   the original mode (`KERNEL_BUILD.md`, steps 1 to 6; `kcmp.py`: `same:
-  61`). A build made there before step F5 is that build. A new one needs
-  `MUTOS_MODE=original` since F5 (`KERNEL_BUILD.md`, step 5).
+  61`), which needs `MUTOS_MODE=original` (`KERNEL_BUILD.md`, step 5).
 - **A test medium**, as for the V30 kernel: a copy of the boot medium MUTOS
   runs from, on which the new kernel replaces `/mutos`. The medium with the
   original kernel stays as it is.
@@ -200,7 +199,8 @@ Boot the A7100 from the test medium. Then:
    interface (`v30ide`: read and write files on the CF card), reading
    `/dev/mem` and `/dev/kmem` (`ps`), the console and the V24 line.
 3. **Processes and files**: compile a few programs with the machine's own
-   `cc`; run the kit of step V4 again (`sh v30check.sh >log 2>&1` in its
+   `cc`; run the V30 kit again (`tests/rules/v30kit.py`; `sh v30check.sh
+   >log 2>&1` in its
    directory) - on the V30 every value as before; it forks, executes, reads
    and writes for some minutes.
 4. **Back**: `sync`, shut down as usual, boot the original medium and check
@@ -211,8 +211,8 @@ Nothing on the original medium changes; to go back, boot it.
 ## Step 9 (optional): the corrected kernel with `-1`, for the V30
 
 The kernel the owner's A7100 runs with `-1` (`KERNEL_BUILD_V30.md`) was built
-in the original mode. Since step F5 `-1` builds in the corrected mode too,
-unless `MUTOS_MODE=original` says otherwise. **Such a kernel runs on the NEC
+in the original mode. `-1` builds in the corrected mode too, unless
+`MUTOS_MODE=original` says otherwise. **Such a kernel runs on the NEC
 V30 or an 80186 only.** Only once the kernel of step 8 boots and works:
 
 ```sh
@@ -252,9 +252,9 @@ echo "Exit: $?"
   Exit: 0
   ```
 
-  (Until 2026-12-05 `kcmp.py` also listed the V30 rules' entries for
-  `amx.c` - `V30-IMUL 304, V30-PUSH 99, V30-SHIFT 2` - and would have taken
-  them as accounting for an object that differed by something else.)
+  `kcmp.py` leaves out the V30 rules' entries of the log (for `amx.c`
+  `V30-IMUL 304, V30-PUSH 99, V30-SHIFT 2`): counted, they would account
+  for an object that differed by something else.
 
 Then steps 7 and 8 with `~/sys_fixv30/conf/mutos`.
 
@@ -270,7 +270,7 @@ Then steps 7 and 8 with `~/sys_fixv30/conf/mutos`.
 
 ## How this was verified
 
-- `tests/rules/check_kernel_mode.py` (in `make test`, since step F5): in a
+- `tests/rules/check_kernel_mode.py` (in `make test`): in a
   scratch kernel tree with the makefile and five real kernel sources
   (`main.c`, `sys.c`, `tty.c`, `v30ide.c`, the AMX driver `amx.c`) and
   `mch`, `mutos_make` with `MUTOS_MODE=original`, `=corrected` and unset -
@@ -278,7 +278,7 @@ Then steps 7 and 8 with `~/sys_fixv30/conf/mutos`.
   accounted for by C1-03, the others the same, exit status 0; with the
   original build's log not accounted for; the kernel's row with
   `conf/arith.a` the corrected copy accounted for, with another archive
-  not. Since 2026-12-05 also with `CFLAGS="-c -O -K1024 -1"` in both
+  not. Also with `CFLAGS="-c -O -K1024 -1"` in both
   modes, as in step 9: `amx.o` accounted for by `C1-03 2` alone, the
   others the same; the `-1` build against the 8086 build, whose objects
   differ by the V30 rules alone, not accounted for.
@@ -289,16 +289,16 @@ Then steps 7 and 8 with `~/sys_fixv30/conf/mutos`.
   of the tree, the 61 of `tests/mutos_as/kernel_opt/` among them, the same
   object with `-H` and `-F`.
 - The kernel linked with the corrected `arith.a`: `KERNEL_BUILD_V30.md`,
-  "How this was verified" (step 8, 2026-11-21) - from the 61 objects of
+  "How this was verified" - from the 61 objects of
   `kernel_opt/` and the owner's archive `50496+8288+44600`, with the copy
   `50560+8288+44600`.
-- **On the owner's tree and A7100** (2026-12-05): steps 1 to 9, below.
+- **On the owner's tree and A7100**: steps 1 to 9, below.
 
-## The result on the A7100 (2026-12-05)
+## The result on the A7100
 
 What the host and the machine printed, and the owner's report, are
-`tests/rules/hwlog_2026-12-05.txt`; the evidence in full is `STATUS.md`,
-"Step F5".
+`tests/rules/hwlog_2026-12-05.txt`; `STATUS.md`, "The MUTOS kernel", has the
+summary.
 
 - **The build** (steps 4 and 6): `50560+8288+44600 = 103448b = 0312030b`;
   `kcmp.py -t -l` against the reference build: `amx.o` accounted for by
@@ -307,14 +307,12 @@ What the host and the machine printed, and the owner's report, are
   line. In the owner's tree, too, the corrections changed the code of
   `amx.c` alone.
 - **The boot** (step 8): the kernel boots; `dmesg`, `ls -l /`, a program
-  compiled with the machine's `cc`, the kit of step V4 (`v30check.sh`:
+  compiled with the machine's `cc`, the V30 kit (`v30check.sh`:
   every value as expected); the file system check clean afterwards.
-- **Step 9**, with `-1`: `v30report.py --forms` as on 2026-11-28 (58 of 58
-  sources, 1,310 80186/V30 instructions, each a probed form); `kcmp.py -t
-  -l` against the V30 build: `amx.o` (`C1-03 2`, and the V30 rules'
-  entries the `kcmp.py` of then still listed) and the kernel (text 49,216
-  against 49,152) accounted for, `same: 60`, `Exit: 0`; the `size` line
-  `49216+8288+44600 = 102104b = 0307330b` (the first report had sent the
-  reference's), and `kcmp.py` run again after its change of 2026-12-05:
-  `amx.o` accounted for by `C1-03 2` alone - as expected above, line for
-  line. The kernel boots with no issue.
+- **Step 9**, with `-1`: `v30report.py --forms` as for the V30 kernel of
+  the original mode (58 of 58 sources, 1,310 80186/V30 instructions, each a
+  probed form); `kcmp.py -t -l` against the V30 build: `amx.o` accounted
+  for by `C1-03 2` alone and the kernel (text 49,216 against 49,152)
+  accounted for, `same: 60`, `Exit: 0`; the `size` line `49216+8288+44600 =
+  102104b = 0307330b` - as expected above, line for line. The kernel boots
+  with no issue.

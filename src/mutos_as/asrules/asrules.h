@@ -11,7 +11,7 @@
  *     an extension of the language, not a rule - ../v30/v30.h;
  *   - the rules of the corrected mode, one file each, named after the
  *     rule (L-05: l_05.c, hooked in c_atof(), aslib.c; the corrections of
- *     as's own bugs, step F4b: as_04.c ..., each hooked where its bug is).
+ *     as's own bugs: as_04.c ..., each hooked where its bug is).
  *
  * Taking a rule out is deleting its file, its hook and its line in
  * docs/RULES.md; scripts/check_rules.py checks that the three agree.

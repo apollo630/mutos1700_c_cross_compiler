@@ -10,10 +10,8 @@ is a standalone reader, not a mode of mutos_c0 itself, so it works on
 ANY .1/.2 file - one mutos_c0 just generated, or a real-hardware
 *.1.golden/*.2.golden reference - which a dump mode built into mutos_c0
 could not do (mutos_c0 never produced the golden files). This is the
-"optional human-readable dump mode" CLAUDE.md's Milestone 4 section
-flags as useful for checking front-end output "before any x86 code
-generator exists", implemented as an external tool instead so it can
-read goldens too.
+optional human-readable dump mode for checking front-end output,
+implemented as an external tool so it can read goldens too.
 
 Wire format (outcode()'s letters):
     B  - one opcode byte, followed by a fixed 0xFE marker byte (2 bytes)
@@ -132,8 +130,7 @@ OPCODES = {
     114: ("RLABEL", [S("name")]),
     0:   ("EOFC", []),
 
-    # -- local STATIC variables (Milestone 4's "Function parameters and
-    # calls" increment - v7/cc/c03.c's declist() STATIC case) - a local
+    # -- local STATIC variables (v7/cc/c03.c's declist() STATIC case) - a local
     # static lives in its own dedicated BSS block, tagged with a fresh
     # intermediate-code label, rather than on the stack frame; confirmed
     # byte-for-byte against 04_funcs/05_staticvar.1.golden's "static int
@@ -280,8 +277,7 @@ OPCODES = {
     110: ("RFORCE", [N("type", decode_type)]),
     103: ("CBRANCH", [N("label"), N("cond"), N("line")]),
 
-    # -- function calls (Milestone 4's "Function parameters and calls"
-    # increment) - confirmed byte-for-byte against every 04_funcs
+    # -- function calls - confirmed byte-for-byte against every 04_funcs
     # .1.golden with a call: --
     9:   ("COMMA", [N("type", decode_type)]),  # NOT the comma operator
                                                 # (that's SEQNC=97 above) -
@@ -334,8 +330,8 @@ OPCODES = {
                                                 # "BNNN", FSEL, type,
                                                 # bitoffs, flen
 
-    # -- the rest of what the original c0 can write (since 2026-10-14
-    # mutos_c0 is its port, src/mutos_cc/c0port/, and writes all of it):
+    # -- the rest of what the original c0 can write (mutos_c0 is its
+    # port, src/mutos_cc/c0port/, and writes all of it):
     # every operator build() and convert() can put into a tree, written by
     # treeout()'s default case ("BN", op, type, after the operands), and
     # the two remaining driver tags --

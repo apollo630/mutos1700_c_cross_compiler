@@ -1,8 +1,8 @@
 | ============================================================
 | bound_test.s
 |
-| Speculative-opcode test file for MUTOS mutos_as. Covers ONE
-| STATUS.md table row:
+| 80186/V30 test file for mutos_as -1. Covers ONE
+| instruction:
 |
 |   bound reg,mem   0x62 /r   implemented (indirect-memory
 |                             operand only) - no real corpus

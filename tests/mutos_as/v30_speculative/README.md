@@ -1,11 +1,10 @@
-# 80186/V30 speculative-opcode test files
+# 80186/V30 instructions of `-1` - test files without a golden
 
-Seven new MUTOS-assembly test files, covering all twelve "implemented, no real
-corpus sample" rows in `STATUS.md`'s 80186/V30 table. Paired by natural
-instruction family, using the same pairing convention this project already
-used for INSW/OUTSW (`tests/mutos_as/kernel_opt/mch_insw_outsw.s`):
+Seven MUTOS-assembly files covering every 80186/V30 instruction `mutos_as -1`
+takes, paired by family as `tests/mutos_as/kernel_opt/mch_insw_outsw.s` pairs
+`insw`/`outsw`:
 
-| File                              | STATUS.md row(s) covered                                   |
+| File                              | Instructions                                               |
 |------------------------------------|-------------------------------------------------------------|
 | `pusha_popa_test.s`                | `pusha` (0x60), `popa` (0x61)                                |
 | `push_imm_test.s`                  | `push #imm16` (0x68), `push *imm8` (0x6A)                    |
@@ -15,133 +14,54 @@ used for INSW/OUTSW (`tests/mutos_as/kernel_opt/mch_insw_outsw.s`):
 | `bound_test.s`                     | `bound reg,mem` (0x62 /r)                                     |
 | `imul_imm_test.s`                  | `imul dst,imm` (2-op) and `imul dst,src,imm` (3-op), both 0x69/0x6B /r |
 
-`nasm_crosscheck.asm` is a supporting file, not a mutos_as test file - see
-"Independent-encoder cross-check" below.
+**No golden.** No MUTOS 1700 tool has these instructions - the original `as`
+has none of them -, so these files are checked against independent tools
+only. Do not name a file here `*.o.golden`, a suffix reserved for real
+hardware output (`CLAUDE.md`, Workflow Guideline 2); reference bytes, should
+they be added, are `*.o.crosschecked`.
 
-**Since 2026-10-25 (`docs/TOOLCHAIN_PLAN.md` section 4, plan step 5)** these
-instructions are behind `mutos_as`'s switch `-1`: the seven files are
-assembled with `mutos_as -1 file.s`, and give the same bytes as before the
-switch (checked against the build of the day before). Without `-1`
-`mutos_as` does what the original `as` does with them - the mnemonics are
-words referring to undefined externals, the 80186 forms of `push`, `imul`
-and the shifts are refused - and `tests/realbin/ascmp.py goldens` runs
-these seven files through the original (under the emulator) and `mutos_as`
-without `-1`, which treat them alike.
+## How they are checked
 
-Since step F4b (2026-12-02) a shift count of `-1` must be 0 to 31 (the
-counts on which the 80186, which masks the count to five bits, and the V30,
-which does not, agree): `shift_rotate_imm_count_test.s` lost its one count
-of 33, which it had written as the byte `21h` to show that the assembler
-does not mask; its recorded object (`v30_with_1.md5`) and report are those
-of the file without it, and `../check_switches.sh` checks the error.
+- `mutos_as -1 file.s` gives the objects recorded in `v30_with_1.md5`, and
+  the report line of each (the 80186/V30 instructions by kind, on stderr;
+  `docs/TOOLCHAIN_PLAN.md`, decision 16) is pinned in `v30_with_1.report`;
+  `../check_switches.sh` (in `make test`) checks both, the refusals of `-1`
+  (a byte constant `*n` of `push` or `imul` outside -128 to 127, a shift count
+  outside 0 to 31) and a branch back over a shift by a constant (whose length
+  pass 1 must know).
+- Without `-1` the instruction words are words referring to undefined
+  externals and the 80186 forms of `push`, `imul` and the shifts are refused,
+  as in the original: `tests/realbin/ascmp.py goldens` runs these files
+  through the original under the emulator and through `mutos_as` without
+  `-1`, which treat them alike.
+- Every instruction was decoded with `objdump -D -b binary -m i8086` and
+  checked against the intended mnemonic, operands and addressing mode; the
+  report's counts match `objdump`'s, opcode by opcode.
+- `nasm_crosscheck.asm` re-encodes an instruction of each family with NASM
+  (`nasm -O0 -f bin -l crosscheck.lst nasm_crosscheck.asm`, `CPU 186`,
+  `BITS 16`); every case with one unambiguous encoding is byte for byte
+  `mutos_as`'s. It cannot judge choices of the language itself, such as the
+  marker `*` choosing the byte form `0x6B`, where NASM (even with `-O0`)
+  takes the word form `0x69` for a value outside a signed byte - which is
+  why `mutos_as` refuses such a value rather than encode its low byte.
+- The relocations of `push_imm_test.o`: `#_localword` has an `R_DATA` entry,
+  `#_externsym` an `R_EXT` entry with the right symbol number and bit 15 set,
+  since its immediate word starts at an odd byte offset.
 
-With `-1` the assembler reports, on one line of the standard error, the
-80186/V30 instructions of the object by kind (`docs/TOOLCHAIN_PLAN.md`,
-decision 16, since 2026-11-08); `v30_with_1.report` pins the seven
-files' lines (`../check_switches.sh`), their counts checked against
-`objdump -D -b binary -m i8086` on the objects' text, opcode by opcode.
+On the hardware the same encodings (not these files) ran in the kits of
+`tests/rules/v30kit.py` and `v30time.py` on the owner's A7100 with its NEC
+V30: `push` of a byte and of a word, `sal`/`sar`/`shr` of a register by 3 to
+15, `imul ax,*n.`, `imul ax,#n` and the three-operand `imul` - every result
+and every defined flag as the forms' definitions give them
+(`docs/CPU_REFERENCE.md`). `pusha`/`popa`, `insb`/`outsb`, `enter`/`leave`,
+`bound` and the rotates have not run on the hardware.
 
-## Verification already performed on these seven files
+## Disassemblers
 
-- All seven assemble cleanly with the current `mutos_as` (zero errors).
-- All seven are clean under a `-fsanitize=address,undefined -O0 -g` rebuild
-  (zero ASan/UBSan errors).
-- The pre-existing 67/67 golden-file regression (`kernel_opt`+`kernel_nonopt`)
-  was re-verified unaffected before and after adding these files (they are
-  new files only - no source in `src/mutos_as/` was touched).
-- Every instruction in every file was independently decoded with
-  `objdump -D -b binary -m i8086` and manually cross-checked against the
-  intended mnemonic/operands/addressing-mode - see "Findings" below.
-- A representative subset (all seven opcode families) was independently
-  re-encoded with NASM (`CPU 186`, `BITS 16`) and compared byte-for-byte
-  against the corresponding mutos_as output. Every case that has one
-  unambiguous correct encoding matched exactly.
-- The relocation table of `push_imm_test.o` was manually parsed and checked
-  against the object file's own symbol table: the `#_localword` reference
-  correctly got an `R_DATA` entry (it's a `.data`-segment symbol), the
-  `#_externsym` reference correctly got an `R_EXT` entry with the right
-  symbol index, and - most subtly - the `R_EXT` entry correctly has the
-  "1-byte-shift" flag (bit 15) set, because that particular immediate word
-  happens to start at an ODD byte offset relative to the relocation table's
-  even-byte grid. This is a real, working confirmation of one of this
-  project's more delicate documented conventions, on brand-new code paths.
-
-None of this is a substitute for a real hardware-linked golden file (no
-real MUTOS 1700 tool supports these opcodes - the original `as` has none of
-them) - it only establishes that these seven
-files are well-formed, that mutos_as's output for them decodes back to
-what was intended by an independent, actively-maintained disassembler, and
-that it matches an independent, actively-maintained assembler wherever the
-encoding is unambiguous.
-
-**Run on the hardware since 2026-11-21** (not these files, the same
-encodings): the forms the rules of `-1` write - `push` of a byte and of a
-word, `sal`/`sar`/`shr` of a register by 3 to 15, `imul ax,*n.` and `imul
-ax,#n` - and, in step V4b, `imul` with three operands ran on the owner's
-A7100 with its NEC V30 in the kits of steps V4 and V4b
-(`tests/rules/v30kit.py`, `v30time.py`): every result and every defined
-flag as the forms' definitions give them (`STATUS.md`, "Step V4", "Step
-V4b"; footnote ³ of its 80186/V30 table). That shows what the CPU does
-with `mutos_as`'s bytes; it is still no golden. `pusha`/`popa`,
-`insb`/`outsb`, `enter`/`leave`, `bound` and the rotates have not run on
-the hardware.
-
-## Findings worth your attention
-
-1. **`imul` and `push` with a byte constant outside -128 to 127 are
-   refused (since 2026-11-14).** `encode_imul_imm()` picks `0x6B` (byte
-   immediate) because of the `*` marker, not because the value fits in a
-   signed byte - so `imul cx,ax,*200.` was encoded with the low byte `0xC8`
-   and multiplied by -56, not 200; `push *200.` pushed -56 in the same way.
-   NASM, even with its optimizer disabled (`-O0`), takes the word form
-   `0x69` for such a value. By the owner's decision `mutos_as` now refuses
-   both, with a message that names `#n` - the marker still chooses the
-   form, but a value the form cannot give is an error (in pass 2, where
-   the value is known). `imul_imm_test.s` has `imul cx,ax,*-128.` in the
-   place of its `*200.` case, `push_imm_test.s` lost its `push */80`;
-   `tests/mutos_as/check_switches.sh` checks the refusals and the ends of
-   the range. A real vendor assembler's behaviour, should a sample ever
-   surface, is still unknown.
-
-2. **The command first proposed for decoding
-   (`x86dis -L -e 16 -s intel -f file.o`) silently truncates its output**
-   the moment the byte stream contains a `ret` (0xC3) before the end of the
-   segment - it stops decoding right there, with no error or warning, and
-   simply omits everything after it. Demonstrated directly against
-   `pusha_popa_test.o`: it printed only the first 4 instructions (5 of 48
-   text bytes) with that exact invocation. `x86dis -L -r 0 <len> -s intel`
-   (explicit range instead of `-e`/forward-trace mode) decodes the full
-   buffer correctly instead. For a golden-reference workflow that matters:
-   a silently truncated listing looks complete.
-
-3. **`x86dis`'s 16-bit-mode `rep movs` decode prints 32-bit register names**
-   (`es:[edi], ds:[esi]`) even with `-L` (legacy/16-bit mode) set, where
-   `objdump -m i8086` correctly prints `%es:(%di),%ds:(%si)`. One concrete,
-   reproducible data point (not an exhaustive audit) that `x86dis`/
-   `libdisasm`'s 16-bit-mode support has real gaps.
-
-4. **The length of a shift by a constant was wrong in pass 1 (found and
-   corrected 2026-11-14, with step V2).** `encode_group2()` took every
-   count for 1 while sizing, since pass 1 does not evaluate expressions -
-   so `sal ax,*3.`, three bytes in pass 2, counted as two, and every label
-   after one was a byte low: a branch to it went one byte short of its
-   target. None of the sources here has a label behind such a shift, and
-   a disassembly of the bytes shows nothing wrong, so neither check could
-   see it; the compiler's first use of the form did (the linked triggers
-   of `tests/rules/check_v30.py`). A count made of numbers is now
-   evaluated in pass 1 too; one with a symbol in it is taken for 1 there,
-   and refused in pass 2 if it is not 1. `tests/mutos_as/check_switches.sh`
-   assembles a branch back over such a shift and compares the bytes.
-
-## Independent-encoder cross-check
-
-`nasm_crosscheck.asm` re-encodes a representative instruction from each of
-the seven families using NASM (`nasm -O0 -f bin -l crosscheck.lst
-nasm_crosscheck.asm`), for direct comparison against the corresponding
-mutos_as-produced bytes. This is the methodology for anything that has one unambiguous correct encoding under
-the plain 80186 ISA (PUSHA/POPA/INSB/OUTSB/LEAVE, ENTER, BOUND, and the
-register/register or fits-the-marker forms of the shift-count and IMUL-imm
-families). It cannot, by itself, validate design choices unique to this
-codebase's own conventions (see finding 1 above) - only whether a chosen
-encoding is a real, valid 80186 instruction that means what you think it
-means.
+- `x86dis -L -e 16 -s intel -f file.o` silently stops at the first `ret`
+  (0xC3) before the end of the segment - on `pusha_popa_test.o` it printed 4
+  instructions (5 of 48 text bytes) without a warning. `x86dis -L -r 0 <len>
+  -s intel` (an explicit range) decodes the whole buffer.
+- `x86dis`'s 16-bit mode prints 32-bit register names for `rep movs`
+  (`es:[edi], ds:[esi]`) even with `-L`; `objdump -m i8086` prints
+  `%es:(%di),%ds:(%si)`. Use `objdump`.

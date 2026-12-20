@@ -29,8 +29,8 @@
 #                  in the PATH of its commands; mutos_lorder runs bin/nm); a
 #                  link to a tool not built (yet) dangles, and running it
 #                  fails as on a MUTOS system without the file
-#   lib/fixed/libc.a  the corrected copy of libc.a (since 2026-11-09,
-#                  docs/TOOLCHAIN_PLAN.md, step F3b): src/libc_fixed/libc.a
+#   lib/fixed/libc.a  the corrected copy of libc.a
+#                  (docs/TOOLCHAIN_PLAN.md, decision 14): src/libc_fixed/libc.a
 #                  copied with its modification time (that of its
 #                  __.SYMDEF) - not there until "make" has built it; ld's
 #                  -lX in the corrected mode looks for lib/fixed/libX.a
@@ -38,9 +38,8 @@
 #   usr/lib/       empty: for the user's own libraries (ld -lX looks in
 #                  lib/, then usr/lib/)
 #   usr/include/   the original headers: mutos/mutos_include/usr/include/
-#                  copied as it is, sys/ and local/ included (since
-#                  2026-10-25) - a file the source tree does not have
-#                  is left alone
+#                  copied as it is, sys/ and local/ included - a file
+#                  the source tree does not have is left alone
 #   tmp/           the temporary files: ld's /tmp/ldaXXXXXX (created and
 #                  unlinked at once, opened), later cc's /tmp/ctm...
 #

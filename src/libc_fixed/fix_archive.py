@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """fix_archive.py - an archive with the corrected members of libc.a's
-runtime (docs/TOOLCHAIN_PLAN.md, section 7.3, step F3b; decision 14).
+runtime (docs/TOOLCHAIN_PLAN.md, section 7.3, decision 14).
 
 For every corrected source fixed/<name>.s whose object <name>.o is a member
 of the archive: the source is assembled ("mutos_as -C", as the sources in
@@ -21,7 +21,7 @@ Made with it:
     src/libc_fixed/libc.a and the MUTOS root holds as lib/fixed/libc.a;
   * a corrected copy of another archive with some of these members - the
     MUTOS kernel's conf/arith.a has aldiv.o, almul.o, alrem.o, ldiv.o,
-    lmul.o and lrem.o (decided 2026-11-09), libc.a's byte for byte; make
+    lmul.o and lrem.o, libc.a's byte for byte; make
     builds src/libc_fixed/arith.a from the project owner's
     tests/mutos1700_arith/arith.a.base64.txt.
 
@@ -124,7 +124,7 @@ def fix(data, log=print):
         os.makedirs(os.path.join(root, 'bin'))
         os.symlink(MUTOS_AR, os.path.join(root, 'bin', 'ar'))
         # as in the original mode, whatever the default (docs/TOOLCHAIN_PLAN.md,
-        # step F5): the sources are written for the original as - which
+        # decision 13): the sources are written for the original as - which
         # assembles orig/ to libc.a's members byte for byte - and the copy
         # is what that as makes of fixed/, on the hardware too
         env = dict(os.environ, MUTOS_ROOT=root, MUTOS_MODE='original')
@@ -138,7 +138,7 @@ def fix(data, log=print):
                                    'correction was made for that code' % (name, name))
             obj = os.path.join(work, name)
             # the root of the work directory: as writes its temporary file
-            # into the root's tmp/ (since the port of as, step AS), and the
+            # into the root's tmp/ (as the original does), and the
             # build's mutos_root/ is made after libc_fixed
             r = subprocess.run([MUTOS_AS, '-C', '-o', obj, src], capture_output=True, text=True,
                                env=env)

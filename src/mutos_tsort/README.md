@@ -5,8 +5,7 @@
 8086. Its eight functions and libc.a's `fscanf` under them were read
 instruction by instruction beside `v7/tsort/tsort.c` - the binary is the
 specification, v7's source the skeleton - and the port does what the binary
-does, its quirks included (`docs/MUTOS_ORIGINAL_BUGS.md`, TS-01 ..). Added on
-2026-11-02 (`docs/TOOLCHAIN_PLAN.md`, step 8).
+does, its quirks included (`docs/MUTOS_ORIGINAL_BUGS.md`, TS-01 ..).
 
 `tests/realbin/tsortmap.txt` maps the eight functions of `tsort.o` and the
 libc.a functions linked in to their text offsets in the stripped binary and

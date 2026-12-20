@@ -1,6 +1,6 @@
-Step F5, the kernel built in the corrected mode (docs/KERNEL_BUILD_CORRECTED.md),
+The kernel built in the corrected mode (docs/KERNEL_BUILD_CORRECTED.md),
 on the owner's A7100 (NEC V30 at 15 MHz) under MUTOS 1700, reported
-2026-12-05 (STATUS.md, "Step F5"). Three parts, the guide's steps 1 to 8,
+2026-12-05 (STATUS.md, "The MUTOS kernel"). Three parts, the guide's steps 1 to 8,
 its optional step 9, and what the owner sent the same day when asked about
 step 9's size line - each as he sent it; the lines starting "#" are not
 his.
@@ -28,10 +28,10 @@ kernel boots, no issues (dmesg ok, ls -l / ok, test compile ok, v30check.sh log 
 size mutos: 49152+8288+44600 = 102040b = 0307230b
 #    "v30report.py ../build.log --forms":
 v30report: 58 of 58 sources with -1 compiled again with -S: 1310 80186/V30 instructions (push 856, shift 208, imul 246), each a probed form and as many as the build's report
-#    The guide's "kcmp.py -t ... -l" against the V30 build, with the
-#    kcmp.py of step F5, which still counted the V30 rules' entries
-#    (since 2026-12-05 it does not; the amx.o line is then "accounted for:
-#    C1-03 2" alone).
+#    The guide's "kcmp.py -t ... -l" against the V30 build, with a
+#    kcmp.py that still counted the V30 rules' entries (kcmp.py leaves
+#    them out: the amx.o line is then "accounted for: C1-03 2" alone, as
+#    the owner's second run of it below shows).
 ../io/amx.o              amx            header: text 7264 data 704 bss 0, reference 7256 704 0; accounted for: C1-03 2, V30-IMUL 304, V30-PUSH 99, V30-SHIFT 2
 mutos                    mutos          header: text 49216 data 8288 bss 44600, reference 49152 8288 44600; accounted for: 1 object(s), arith.a, the corrected copy
 accounted for: 2, same: 60
@@ -40,7 +40,7 @@ Exit: 0
 kernel boots, no issues detected
 
 # 3. Asked about step 9's size line, the same day: the size line of this
-#    build, and kcmp.py run again - by then the kcmp.py of 2026-12-05,
+#    build, and kcmp.py run again - by then the present kcmp.py,
 #    which counts the corrections' entries alone. The commands' paths to
 #    the repository shortened, kcmp's 60 "same" lines left out; no "Exit:"
 #    line was sent, the summary has no DIFFERENT (exit status 0).

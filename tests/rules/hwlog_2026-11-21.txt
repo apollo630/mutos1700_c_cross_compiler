@@ -1,6 +1,6 @@
-Step V4: the kit of tests/rules/v30kit.py run on the owner's A7100 (NEC V30
+The V30 kit of tests/rules/v30kit.py run on the owner's A7100 (NEC V30
 at 15 MHz, memory with 3 or 4 wait states) under MUTOS 1700, reported
-2026-11-21 (STATUS.md, "Step V4"). Three parts, each as the machine printed
+2026-11-21 (tests/rules/README.md). Three parts, each as the machine printed
 it; the lines starting "#" are not the machine's.
 
 # 1. "time sh v30check.sh >log 2>&1" - the file log. Every DIFFERENT is

@@ -1,9 +1,9 @@
 # `tests/libc_runtime/` — the runtime of `libc.a` that compiled code calls
 
-Step F3 of `docs/TOOLCHAIN_PLAN.md` (section 7.3, done 2026-11-09): every
-routine of `libc.a` that `c1`'s code tables call without the programmer naming
-it, measured against Python's arithmetic. These are the routines the corrected
-copy of `libc.a` (step F3b, decision 14) is made of where they compute wrongly;
+Every routine of `libc.a` that `c1`'s code tables call without the programmer
+naming it, measured against Python's arithmetic (`docs/TOOLCHAIN_PLAN.md`,
+section 7.3). These are the routines the corrected copy of `libc.a` (decision
+14, `src/libc_fixed/`) is made of where they compute wrongly;
 the bugs found are in `docs/MUTOS_ORIGINAL_BUGS.md` (L-01 to L-05, L-08 to
 L-14).
 
@@ -64,23 +64,23 @@ python3 tests/libc_runtime/rtcheck.py -n 20000 --seed 2 long float
 python3 tests/libc_runtime/rtcheck.py show ldiv 99999 100000
 python3 tests/libc_runtime/rtcheck.py show itof 1001
 python3 tests/libc_runtime/rtcheck.py --archive x.a --fixed L-04,L-05 long float
-python3 tests/libc_runtime/rtcheck.py --copy          # the corrected copy (step F3b)
+python3 tests/libc_runtime/rtcheck.py --copy          # the corrected copy
 python3 tests/libc_runtime/rtcheck.py show --archive src/libc_fixed/libc.a ftol 1.5e9
 python3 tests/libc_runtime/linkcheck.py               # the copy on whole programs (goldens, triggers/)
 python3 tests/libc_runtime/foldcheck.py               # what c1 folds against what the program computes
-python3 tests/libc_runtime/hwkit.py --out hwkit       # the kit for the check on the hardware (step F3b)
+python3 tests/libc_runtime/hwkit.py --out hwkit       # the kit for the check on the hardware
 make check-runtime                                    # the original, the copy, linkcheck, foldcheck; make check-realbin runs it too
 ```
 
 Groups: `long`, `float` (the core and the sixteen stack operations), `conv`,
 `stack`, `cmp`, `chkstk`, `layout`. `--fixed` names the bugs an archive given
 with `--archive` has corrected: their models are dropped, so the original's
-behaviour counts as `UNEXPLAINED` (step F3b's check of the corrected copy).
+behaviour counts as `UNEXPLAINED` (the check of the corrected copy).
 `--copy` is `--archive src/libc_fixed/libc.a` with `--fixed` the corrections
 the copy's register in `docs/RULES.md` names ("The corrected copy of
 `libc.a`"). Requires the Python module `unicorn` and a built tree (`make`).
 
-## Result (2026-11-09)
+## Result
 
 Four seeds of 20,000 cases per entry point and set (`-n 20000 --seed 1` to
 `4`, 3,745,620 calls): every result right or what a model predicts. Wrong in
@@ -96,7 +96,7 @@ preserves, the stack pointer and the direction flag. `ltof(0)` leaves old
 bytes below its zero (L-02), which no routine reads. `fsubrs` (L-09) is wrong
 almost always, but compiled code does not call it.
 
-## The corrected copy (step F3b)
+## The corrected copy
 
 `rtcheck.py --copy` measures the corrected copy of `libc.a`
 (`src/libc_fixed/libc.a`; `src/libc_fixed/README.md`) the same way, with the
@@ -124,7 +124,7 @@ long` (`--copy` takes the corrections of the members the archive has).
 `make check-runtime` runs `rtcheck.py`, `rtcheck.py --copy`, both on
 `arith.a`, `linkcheck.py` and `foldcheck.py`; `make check-realbin` too.
 
-Result (2026-11-09): `rtcheck.py --copy -n 20000`, seeds 1 to 4 (3,745,620
+Result: `rtcheck.py --copy -n 20000`, seeds 1 to 4 (3,745,620
 calls): every result right but where a bug the copy does not correct explains
 it - L-02 (`ltof(0)`'s old bytes), L-09 (`fsubrs`) and L-13 (`chkstk`) - and
 `-2**31 / -1`, undefined in C. `linkcheck.py`: 122 golden programs, 73 the same
@@ -132,7 +132,7 @@ image, 49 run, each the same; the nine trigger programs (L-01, L-03, L-04,
 L-05, L-08, L-10, L-11, L-12, L-14) give the original's result with `cc` and
 C's with `cc -F`.
 
-## What `c1` folds (step F3b, part 2)
+## What `c1` folds
 
 `c1` folds constants with re-enactments of these routines
 (`src/mutos_cc/c1port/c1lib.c`): a long constant's `/` and `%` with
@@ -145,7 +145,7 @@ folded constant is what the program computes at run time: for each kind a
 program whose initializers `c1` folds and whose `main()` computes the same
 from the operands and writes both, compiled and linked by the port's `cc`
 in the MUTOS root in the original mode (`MUTOS_MODE=original`, the original
-`libc.a`; until step F5 without a switch) and with `-F`
+`libc.a`) and with `-F`
 (the copy), run under the emulator, compared value for value - the edges of
 each routine's paths and bugs and random operands (`-n`, `--seed`).
 Constants the original's `c1` refuses (`dtoi` from 2\*\*15, `ftol` from
@@ -156,14 +156,14 @@ in the original mode does not give `itof`'s bytes back (777: one unit
 lower in the last place). The conversion of a constant's text (L-05) is
 `tests/mutos_as/float_coverage/libcatof.py copy`'s.
 
-Result (2026-11-11): 300 values per kind and mode (seed 1), and 2,000 (seed
+Result: 300 values per kind and mode (seed 1), and 2,000 (seed
 2): every folded value the one computed at run time - in the original mode
 the original's wrong quotients included (`99999L / 100000` is 2 both ways),
 in the corrected mode C's.
 
-## The check on the hardware (step F3b)
+## The check on the hardware
 
-The plan's last check of the copy (`docs/TOOLCHAIN_PLAN.md`, F3b): a
+The last check of the copy: a
 program linked with the copy by the original `ld` on the MUTOS 1700
 hardware, before the copy replaces anything. `hwkit.py` makes the kit
 for it - a directory (`--out`, default `hwkit`) to copy to the hardware,
@@ -191,17 +191,18 @@ warns `fixlibc.a(__.SYMDEF): out of date` and reads the archive member
 by member), and if each image ends as its trigger's `expect:` line
 says. The emulator is an 8086; the owner's machine has a NEC V30, which
 computes as the 8086 where the two could differ here (shifts by `CL`
-unmasked, `idiv`'s quotient -32768 a divide error - `docs/devlog/m2_as.md`,
-"CPU reference").
+unmasked, `idiv`'s quotient -32768 a divide error - `docs/CPU_REFERENCE.md`,
+"Where the chips compute differently").
 
-Prediction (2026-11-11): all of it holds for the nine triggers - with
+Prediction: all of it holds for the nine triggers - with
 `/lib/libc.a` the original's results (exit status 0 or 2, or SIGFPE,
 which the v7 shell reports as 136), with the copy C's (1, and 0 for
 `l04_ldiv`). `l03_ftoi.H` reads the word at address 8000 of its data
 segment (L-03): SIGFPE unless that word happens to be 8000 hex.
 
 Result (the owner's A7100 with the NEC V30 - its 8086 is no longer
-available - under MUTOS 1700, 2026-11-14, `sh hwcheck.sh >log 2>&1`; the log is `hwlog_2026-11-14.txt`): **as predicted, all of
+available - under MUTOS 1700, `sh hwcheck.sh >log 2>&1`; the log is
+`hwlog_2026-11-14.txt`): **as predicted, all of
 it.** The nine status lines are the predicted ones, the hardware's `sh`
 gives 136 for the four programs SIGFPE kills (`l03_ftoi`, `l10_fcmp`,
 `l11_ftol`, `l12_fpstk` with `/lib/libc.a`) and prints "Floating

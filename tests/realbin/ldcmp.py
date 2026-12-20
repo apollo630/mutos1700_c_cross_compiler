@@ -18,8 +18,7 @@ messages must agree as far as the shorter goes. -r and -d are the port's
 extension: the original refuses them, so a command line with them is not
 compared.
 
-With --mode corrected (since step F2 of docs/TOOLCHAIN_PLAN.md, section
-7) the port runs in the corrected mode (MUTOS_MODE=corrected, the rule
+With --mode corrected (docs/TOOLCHAIN_PLAN.md, section 7) the port runs in the corrected mode (MUTOS_MODE=corrected, the rule
 log on; docs/RULES.md) and the original stays the original: a difference
 is then allowed in the exit status, the messages on stdout and the
 files' modes - not on stderr, nor in the files' names or bytes but where
@@ -219,7 +218,7 @@ def _limits():
 def run_port(args, cwd, root, port=PORT, mode=None, log=None):
     """(status, stdout, stderr); status None for a run a limit stopped.
     mode: MUTOS_MODE for the port - the original's mode when None, whatever
-    the default (docs/TOOLCHAIN_PLAN.md, step F5) -, log: its rule log
+    the default (docs/TOOLCHAIN_PLAN.md, decision 13) -, log: its rule log
     (MUTOS_RULELOG)."""
     env = dict(os.environ)
     env['MUTOS_ROOT'] = root

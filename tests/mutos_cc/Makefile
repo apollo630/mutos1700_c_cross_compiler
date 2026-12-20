@@ -1,4 +1,4 @@
-# Makefile for the mutos_cc Milestone 4 K&R test corpus.
+# Makefile for the mutos_cc K&R test corpus.
 #
 # THIS FILE REQUIRES GNU MAKE. Confirmed from the real MUTOS 1700 make(1)
 # manpage: that make has no "%.o: %.c" pattern rules, no $(wildcard)/
@@ -28,9 +28,9 @@
 #      output) and "<name>.1" / "<name>.2" (c0's raw temp1/temp2
 #      intermediate-code streams) next to every "<name>.c" -- capturing
 #      c0's actual output directly, independent of whatever mutos_c1
-#      later does with it. See docs/DEVLOG.md's Milestone 4 "c0/c1
-#      process split" section for why this boundary is worth having on
-#      its own, separate from the final ".s". `make all intermediates`
+#      later does with it. See src/mutos_cc/README.md, "Why c0 and c1
+#      stay two programs", for why this boundary is worth having on its
+#      own, separate from the final ".s". `make all intermediates`
 #      runs both in one pass.
 #   3. `make goldens`       -- on the MODERN (Linux) side, AFTER copying
 #      every ".s"/".i"/".1"/".2" produced in steps 1-2 back (however they

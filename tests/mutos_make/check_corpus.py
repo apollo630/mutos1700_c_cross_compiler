@@ -65,7 +65,7 @@ def read(path):
 
 def run(make, args, cwd, root):
     # the goldens are the original's output: the original mode, whatever
-    # the default (docs/TOOLCHAIN_PLAN.md, step F5)
+    # the default (docs/TOOLCHAIN_PLAN.md, decision 13)
     env = dict(os.environ, MUTOS_ROOT=root, TZ='UTC', MUTOS_MODE='original')
     r = subprocess.run([make] + args, cwd=cwd, env=env, capture_output=True,
                        timeout=900)

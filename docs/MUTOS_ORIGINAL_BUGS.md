@@ -4,16 +4,15 @@ This file collects every bug found in the original MUTOS 1700 binaries
 (`mutos/mutos_bin/`) - `c0`, `c1`, `as`, `ld`, `cpp`, `cc`, `c2` and
 `libc.a`, and `make`, `ar`, `ranlib`, `nm`, `size`, `strip`, `tsort`,
 `ed` and `em` as their ports read them
-(`docs/TOOLCHAIN_PLAN.md`) - in one place, so that they can be corrected. The
-corrections are planned (decided 2026-11-08, `docs/TOOLCHAIN_PLAN.md`, section 7.3):
-a corrected mode, chosen by a switch while the corrections are made and the default
-once they are done - since step F5, 2026-12-03 -, the original's behaviour still
-selectable (`-H`, `MUTOS_MODE=original`); for the runtime bugs of `libc.a`, a
-corrected copy of the archive in the corrected mode, the original archive unchanged.
-In the original mode, and for a bug not corrected, the project's tools reproduce the
-original's behaviour wherever it can be reproduced, bugs included, and refuse where it
-cannot (see each entry). The entries written before step F5 say "without a switch" for
-the original mode, then the default.
+(`docs/TOOLCHAIN_PLAN.md`) - in one place, so that they can be corrected. How
+they are corrected is `docs/TOOLCHAIN_PLAN.md`, section 7.3: the corrected mode,
+the default, corrects them, the original's behaviour stays selectable (`-H`,
+`MUTOS_MODE=original`); for the runtime bugs of `libc.a`, a corrected copy of the
+archive in the corrected mode, the original archive unchanged. In the original
+mode, and for a bug not corrected, the project's tools reproduce the original's
+behaviour wherever it can be reproduced, bugs included, and refuse where it cannot
+(see each entry). "The corrected mode" in an entry is `-F` or `MUTOS_MODE=corrected`,
+or neither; "the original mode" `-H` or `MUTOS_MODE=original`.
 `CLAUDE.md`'s Workflow Guideline 9 makes keeping this file current part of
 the change that finds a bug.
 
@@ -42,7 +41,7 @@ output depends on state that is not modelled; "linked unchanged" (a
 routine of `libc.a` that no tool of the project re-enacts) that every
 program linked with `libc.a` gets the original routine, bug and all.
 
-Last updated: 2026-12-13.
+Last updated: 2026-12-20.
 
 ## Overview
 
@@ -86,7 +85,7 @@ Last updated: 2026-12-13.
 | L-12 | `libc.a` `stacks.o` | the floating-point stack's ends are compared signed: placed across address 0x8000, the stack overflows at the first push or underflows at the first pop | emulator | linked unchanged; corrected in the copy (`-F`) |
 | L-13 | `libc.a` `chkstk` | a frame larger than the stack pointer's offset wraps the check: no stack request, no SIGSEGV, the stack pointer high in the segment | emulator | linked unchanged; not corrected in the copy |
 | L-14 | `libc.a` `dmath.o` | `dadd`/`dsub` drop an operand 57 binary orders below the other: a power of two minus such a value stays the power of two (`2 - 1.5e-17` is 2) | emulator | linked unchanged; corrected in the copy (`-F`) |
-| AS-01 | `as` | `-L`, `-W`, `-D`, `-T` documented, not implemented ("Unknown option L ignored"); `-e`, `-g`, `-C`, `-l` undocumented | real hardware, emulator | reproduced (the port of `as`, since step AS) |
+| AS-01 | `as` | `-L`, `-W`, `-D`, `-T` documented, not implemented ("Unknown option L ignored"); `-e`, `-g`, `-C`, `-l` undocumented | real hardware, emulator | reproduced (the port of `as`) |
 | AS-02 | `as` | an unknown mnemonic (`insw`, `pusha`, `enter`, ...) assembled silently as a word with an undefined external | emulator | reproduced; with `-1` the 80186 words and eight 8086 spellings are instructions (`mutos_as`'s extension) |
 | AS-03 | `as` | the floating-overflow abort message prints garbage where a file name belongs: `atof()`'s frame from the overflowing operand on | real hardware, emulator | reproduced; refused where the text runs past `atof()`'s argument; corrected in the corrected mode (`-F`) |
 | AS-04 | `as` | `aam` assembles to `D6 0A`; the 8086's AAM is `D4 0A` | emulator | reproduced; corrected in the corrected mode (`-F`) |
@@ -249,7 +248,7 @@ Last updated: 2026-12-13.
   models the 8086 flags). Most of `fuzz_c.py`'s "as the real compiler"
   programs (about 0.9% of all) are this.
 - **This project.** `mutos_c1` reproduces it (it is the original's
-  table); **corrected in the corrected mode** (`-F`; step F1, 2026-11-08):
+  table); **corrected in the corrected mode** (`-F`):
   for `~`, `!` and a shift by a count that is not a constant, an int or
   char tree, the row ends in `or r,r` (`orb` for a char) on the register
   that holds the value - the row `HAorJ\311A,IA\n` -, the test `rcexpr()`
@@ -263,13 +262,12 @@ Last updated: 2026-12-13.
   already appends when it falls back from `cctab` to `regtab`); check the
   other ops of the list for instructions that leave the flags (a shift by
   `cl` with a count of 0 does).
-- **A third form** (found 2026-11-08 by the diagnostic hook of step F0):
+- **A third form** (found by the rule's diagnostic hook):
   `<<` and `>>` by a count that is not a constant are in the same list;
   `if (x << n)` is `mov di,_x` / `mov cx,_n` / `sal di,cl` / `beq L`, and
   with `n` 0 the shift leaves the flags as they were.
-- **Hook** (2026-11-08, [docs/RULES.md](RULES.md)): `rule_c1_01()`, given
-  the template of a row once matched (until F1 at the template letter `H`,
-  diagnostic): it reports each use of the row for `~`, `!` and a shift by
+- **Hook** ([docs/RULES.md](RULES.md)): `rule_c1_01()`, given
+  the template of a row once matched: it reports each use of the row for `~`, `!` and a shift by
   a variable count - "met" in the original mode, and for a long or
   floating tree, which it leaves alone; in the corrected mode it returns
   the row with the test ("applied"). Met in the tree's real code: never -
@@ -293,24 +291,22 @@ Last updated: 2026-12-13.
   returns the constant 0 of a `*` or `&` chain without looking at the
   other operands. A v7 bug, not a MUTOS one.
 - **Evidence.** Emulator (the trigger, `x86sim.py`); `fuzz_c.py`.
-- **This project.** Reproduced; **corrected in the corrected mode** (`-F`;
-  step F1, 2026-11-08): the operands with a side effect are kept, in their
+- **This project.** Reproduced; **corrected in the corrected mode** (`-F`): the operands with a side effect are kept, in their
   order, as a comma expression (`SEQNC`, as `c0` writes a comma) before the
   0 - `(u = 7, x) * 0` is `((u = 7, x), 0)` -, the others dropped as the
   original drops them all; a list without a side effect still folds to 0.
 - **Fix idea** (the one taken). Return the constant only if no other
   operand has a side effect (an assignment, `++`/`--`, a call); otherwise
   keep the operands as a comma list before the 0.
-- **Hook** (2026-11-08, [docs/RULES.md](RULES.md)): `rule_c1_02()` reports
-  a 0 returned for a list with an operand that has a side effect ("met",
-  until F1 a diagnostic hook), and in the corrected mode returns the comma
+- **Hook** ([docs/RULES.md](RULES.md)): `rule_c1_02()` reports
+  a 0 returned for a list with an operand that has a side effect ("met"), and in the corrected mode returns the comma
   expression ("applied"). Met in the tree's real code: never; in the
   3,000 programs of C1-01's count once.
 - **Checked** (`tests/rules/check_corrected.py`): three triggers - the
   symptom's shape with `&` and `++` too; in a condition, as an argument
   (`f() * 0` calls `f`) and in a sum; into a char, an unsigned and a long,
   as an index, in a pointer sum, under `?:`, `switch` and as an argument -
-  give the original's values without a switch and C's with `-F`, under
+  give the original's values in the original mode and C's with `-F`, under
   `x86sim.py` and, linked, under `mutosemu.py` with and without `c2`.
   `((u = 4) * 0) == 0` compiles in the corrected mode; without it, it is
   C1-12 (below).
@@ -327,14 +323,13 @@ Last updated: 2026-12-13.
   4746) turns the node itself into the long's low word - its offset raised
   by 2, its type int -, and the increment that follows is an int increment
   of the low word: `mov di,2.+_l` / `inc 2.+_l`, the carry into the high
-  word lost. (Read 2026-11-08 for the hook of step F0; until then this
-  entry said `unoptim()` distributed the conversion into the `++`.) `x =
+  word lost. `x =
   l--` loses the borrow the same way (`dec 2.+_m`).
 - **Evidence.** Golden `tests/mutos_cc/fltprobe/p31_long4.s.golden`
   (the code); emulator (the value, `x86sim.py`: returns 1 where C
   gives 11 for `(int)(l >> 16) * 10 + (x == -1)`).
 - **This project.** Reproduced; **corrected in the corrected mode** (`-F`,
-  `MUTOS_MODE=corrected`; step F1, 2026-11-08): the increment of a long
+  `MUTOS_MODE=corrected`): the increment of a long
   gets a copy of its name node before the tree is compiled, so that what
   `unoptim()` does to the node left in the tree is not done to the
   increment's - `mov di,2.+_l` / `add 2.+_l,*1.` / `adc _l,*0`. A tree that
@@ -342,12 +337,11 @@ Last updated: 2026-12-13.
 - **Fix idea** (the one taken). Let `sdelay()` put a copy of a long's name
   node back into the tree (or `unoptim()` change a copy), so that the
   increment keeps the long.
-- **Hook** (2026-11-08, [docs/RULES.md](RULES.md)): `rule_c1_03()`, in
+- **Hook** ([docs/RULES.md](RULES.md)): `rule_c1_03()`, in
   `delay()` before the tree is compiled; once the statement is compiled it
   reports an increment of a long whose name node in the tree is no longer
   a long - "met" in the original mode, "applied" (the copy kept the
-  increment a long's) in the corrected mode; until step F1 it was a
-  diagnostic hook after the compilation. **Met in the kernel**:
+  increment a long's) in the corrected mode. **Met in the kernel**:
   `tests/mutos_cc/11_kernel/09_amx.c`, lines 1344 and 1427 -
   `setbyte(ds,(int)temp++,*src_off++)` and `x = getbyte(ds,(int)temp++)` on
   the local long `temp` (`inc *-16.(bp)`, its low word); also in the
@@ -357,8 +351,8 @@ Last updated: 2026-12-13.
   (`inc *-16.(bp)` becomes `add *-16.(bp),*1.` / `adc *-18.(bp),*0`).
 - **Checked** (`tests/rules/check_corrected.py`): two triggers - `x = l++`
   and `x = m--` on file-scope longs, `y = a++` on a local, and the
-  kernel's shape `f((int)t++)` - give the original's values without a
-  switch and C's with `-F`, under `x86sim.py` and, linked and run under
+  kernel's shape `f((int)t++)` - give the original's values in the original
+  mode and C's with `-F`, under `x86sim.py` and, linked and run under
   `mutosemu.py` with and without `c2`, as programs.
 
 ### C1-04 An assignment passed as a floating argument pops twice
@@ -387,12 +381,12 @@ Last updated: 2026-12-13.
   (`sreorder()`) and the name pushed, right as well. The model's message
   comes where it goes below 0, not always at the store (`half(d = 3.0);`
   alone in a function has none) - wrong code without a message then.
-- **Which forms** (2026-12-02): an `=`, `+=`, `-=`, `*=` or `/=` on a
+- **Which forms**: an `=`, `+=`, `-=`, `*=` or `/=` on a
   floating value - to a name, an element, through a pointer, a float
   converted - as a call's argument at a statement's outermost level:
   `f = half(d = 3.0)`, `half(t[i] += 1.0)`, `add(d = i, e = 2.0)`.
 - **This project.** Reproduced, messages included; **corrected in the
-  corrected mode** (`-F`; step F4, 2026-12-02): such a second try runs
+  corrected mode** (`-F`): such a second try runs
   with `fpkeep` raised, as the first - the store keeps the value for the
   push (`fstd`), and the model counts it.
 - **Fix idea** (the one taken). Store with `fstd` (no pop) when the
@@ -400,7 +394,7 @@ Last updated: 2026-12-13.
   without `R` does not depend on `fpkeep`, and every row with it ends in
   the store, so raising `fpkeep` for the second try changes exactly the
   popping store.
-- **Hook** (2026-12-02, [docs/RULES.md](RULES.md)): `rule_c1_04()`, which
+- **Hook** ([docs/RULES.md](RULES.md)): `rule_c1_04()`, which
   makes `rcexpr()`'s second try through `regtab` - for `sptab`, a floating
   assignment operator and `fpkeep` 0 "met" in the original mode, "applied"
   in the corrected mode (`op=`).
@@ -410,8 +404,8 @@ Last updated: 2026-12-13.
   = i, e = 2.0)` in a loop, `add(*q -= 1.0, e)` (C 5462) - the original
   refused ("floating point stack underflow"), under `x86sim.py` and,
   linked, under `mutosemu.py` with and without `c2`. The goldens
-  (`p21_fltexp` ...) keep the original's code and messages without a
-  switch.
+  (`p21_fltexp` ...) keep the original's code and messages in the original
+  mode.
 
 ### C1-05 Hoisted `+=` values left on the floating-point stack
 
@@ -435,29 +429,29 @@ Last updated: 2026-12-13.
   operand is computed (`d += w + 1.0`, `d -= ++w`) does not. In a loop the
   runtime's stack overflows: SIGFPE at the ninth value.
 - **Evidence.** Goldens `p48_fltinf7`, `p52_fltinf8`, `p56_fltinf9`
-  (messages in `c1_errors.txt` and `fltprobe/round14.log`); emulator
-  (2026-11-30): a loop of ten such statements, linked with `libc.a`, ends
+  (messages in `c1_errors.txt` and `fltprobe/round14.log`); emulator: a
+  loop of ten such statements, linked with `libc.a`, ends
   with SIGFPE (exit status 136 under `mutosemu.py`, with and without
   `c2`).
 - **This project.** Reproduced, messages included; **corrected in the
-  corrected mode** (`-F`; step F4, 2026-11-30): a floating `+=` or `-=`
+  corrected mode** (`-F`): a floating `+=` or `-=`
   hoisted with `fpkeep` raised is compiled as a statement is, with
   `fpkeep` 0, so that its store pops; what its own operands keep for its
   computation is kept as before.
 - **Fix idea** (the one taken). `fstdp` there: compile the hoisted
   statement with `fpkeep` 0; or pop the value after the comparison.
-- **Hook** (2026-11-30, [docs/RULES.md](RULES.md)): `rule_c1_05()`, which
+- **Hook** ([docs/RULES.md](RULES.md)): `rule_c1_05()`, which
   compiles the hoist in `sreorder()` in place of its `rcexpr(optim(p),
   efftab, ~reg)`: for a floating `+=` or `-=` with `fpkeep` raised it
   reports "met" in the original mode where the compilation left levels on
   `c1`'s model (`model=`), and in the corrected mode compiles it with
   `fpkeep` 0 ("applied" - also where the row pops anyway and nothing
   changes: which row the store takes is decided inside). Met in real code:
-  never (step F4's measurement; the V7 sources and the kernel's have no
-  floating code of this shape).
+  never (measured on the C sources of `v7/` and the kernel's in the tree, which
+  have no floating code of this shape).
 - **Checked** (`tests/rules/check_corrected.py`): two triggers - the
   symptom's shape ten times in a loop, which fills the runtime's stack
-  (`x86sim.py` models its eight slots since 2026-11-30: "onto a full
+  (`x86sim.py` models its eight slots: "onto a full
   floating-point stack"; linked and emulated: SIGFPE, 136) and gives C's
   value with `-F` (666); nine hoisted `+=` and `-=` under relations whose
   value is taken - a comparison assigned, an argument, `?:`, `==`, `!=`,
@@ -478,9 +472,9 @@ Last updated: 2026-12-13.
   rows of `regtab` and `efftab` have it (`jz .+16` or `jz .+16.`).
 - **Evidence.** Golden `fltprobe/p38_long6.s.golden`; `x86sim.py`
   refuses to run that path ("'jz .+16' with a count of 0 past 6 bytes of
-  stores, not 8"; until 2026-11-08 it knew only the three-byte stores).
+  stores, not 8").
 - **This project.** Reproduced (the code is the original's); **corrected
-  in the corrected mode** (`-F`; step F1, 2026-11-08): the row's jump
+  in the corrected mode** (`-F`): the row's jump
   skips the loop only, `jz .+8` - the original's own form in its rows for
   the value of `l << i` -, whatever the stores are; with a count of 0 the
   stores then write back the two registers the row loaded from the place
@@ -491,10 +485,10 @@ Last updated: 2026-12-13.
 - **Fix idea.** A label after the stores instead of `.+16`; taken
   instead: `jz .+8`, past the loop of three two-byte instructions (the
   distance the original's `loop .-4` relies on as well).
-- **Hook** (2026-11-08, [docs/RULES.md](RULES.md)): `rule_c1_06()`, given
+- **Hook** ([docs/RULES.md](RULES.md)): `rule_c1_06()`, given
   the template of a row once matched: in the original mode it reports a
   row with `jz .+16` whose two stores, as printed, are not 8 bytes ("met",
-  `stores=`; since F1 a `+2(bx)` counts as the three bytes `mutos_as`
+  `stores=`; a `+2(bx)` counts as the three bytes `mutos_as`
   makes of it, not four); in the corrected mode it returns the row with
   `jz .+8` and reports it ("applied"). Met in the tree's real code: never
   - no kernel source has such a shift (the kernel's `c2` output of
@@ -505,7 +499,7 @@ Last updated: 2026-12-13.
 - **Checked** (`tests/rules/check_corrected.py`): two triggers - a local,
   a file-scope long and one through a pointer shifted by 0 and by 2, and a
   count computed first (the rows with `pop cx`) - `x86sim.py` refuses
-  without a switch (the stores 6 bytes) and gives C's values with `-F`,
+  in the original mode (the stores 6 bytes) and gives C's values with `-F`,
   linked and run under `mutosemu.py` with and without `c2` as well.
 
 ### C1-07 Folding a long constant shift jumps into an instruction
@@ -527,25 +521,25 @@ Last updated: 2026-12-13.
   that the original wrote the same up to there - only what it had
   written out, since its unflushed stdio buffer may be changed - or did
   not finish.
-- **Corrected in the corrected mode** (`-F`; step F4, 2026-11-30): both
+- **Corrected in the corrected mode** (`-F`): both
   directions shift by the count's low word, a count of 0 leaves the
   constant; from 32 on every bit is shifted out, as the loop does (0 for
-  `<<`, 0 or -1 for `>>`). Without a switch the port refuses as before.
+  `<<`, 0 or -1 for `>>`). In the original mode the port refuses.
 - **Fix idea** (the one taken). Shift by the count's low word in both
   directions, and jump past the loop to the store (text 56ac/56fc), not
   into the `jmp`.
-- **Hook** (2026-11-30, [docs/RULES.md](RULES.md)): `rule_c1_07()`, in
+- **Hook** ([docs/RULES.md](RULES.md)): `rule_c1_07()`, in
   `lconst()`, gives the count the fold shifts by: in the original mode the
   original's word, or -1 where it jumps (`lconst()` then refuses, "met",
   `n=` the low word - not written, as the port stops); in the corrected
   mode the low word ("applied" where it differs from the original's or the
-  original jumps). Met in real code: never (step F4's measurement). Of
+  original jumps). Met in real code: never (measured on the C sources of `v7/` and the kernel's in the tree). Of
   `c1fuzz.py`'s programs through the ported passes (2,000, seed 1) 15 are
-  refused here without a switch and none with `-F`.
+  refused here in the original mode and none with `-F`.
 - **Checked** (`tests/rules/check_corrected.py`): two triggers - `>>` by
   4, by 8 of a negative constant, by 1, `<<` by 0 and by 40 (C 31); in
   initializers, in a function's expression and converted to an int (C
-  7531) - refused without a switch, C's values with `-F`, linked and run
+  7531) - refused in the original mode, C's values with `-F`, linked and run
   under `mutosemu.py` with and without `c2`.
 
 ### C1-08 `longrel()` overwrites the saved `xzero`
@@ -559,28 +553,27 @@ Last updated: 2026-12-13.
   (text 2fc4) indexes `lrtab[xzero]` with it (or with an `xop` of 0) and
   reads whatever lies past the table.
 - **Evidence.** Code reading; `c1fuzz.py`: 20 refusals in 6,000
-  programs. Measured 2026-12-02 (`c1fuzz.py`'s generator, seeds 1 to 3,
-  6,000 programs, the port alone): 20 refusals again, 19 of them a long
+  programs. Measured (`c1fuzz.py`'s generator, seeds 1 to 3, 6,000
+  programs, the port alone): 20 refusals, 19 of them a long
   value tested inside an enclosing long comparison, in the same statement -
   `if (l > ((l & m) ? m : 7L))`: the `?:`'s condition `l & m` has no row
   in `cctab`, so `longrel()` tests it word by word and leaves its label in
   `xzero`, and the outer comparison's row, whose operands are computed
-  before its branches, then reads it. (The note here until then said that
-  the stale value came from an earlier statement; `longrel()` sets
-  `xzero` anew on entry, so only a comparison in progress reads it.) The
+  before its branches, then reads it. `longrel()` sets `xzero` anew on
+  entry, so only a comparison in progress reads it, not an earlier
+  statement. The
   20th is `xop` 0 - a long comparison of two constants as a value
   (C1-13), whose row is reached outside `longrel()`; C1-13's correction
   folds it.
 - **This project.** Refused ("xlongrel() reads outside lrtab[] (a stale
-  xzero or xop)"); **corrected in the corrected mode** (`-F`; step F4,
-  2026-12-02): `xzero` restored after `longrel()` to what it was before
+  xzero or xop)"); **corrected in the corrected mode** (`-F`): `xzero` restored after `longrel()` to what it was before
   the call - what `longrel()` restores itself when it makes no label, and
   what its saved copy held before the label overwrote it.
 - **Fix idea** (taken in effect). A variable of its own for the label. The
   rule does it around the call (`cbranch()` is `longrel()`'s one caller),
   so that the ported `longrel()` stays the original's and the hook one
   line.
-- **Hook** (2026-12-02, [docs/RULES.md](RULES.md)): `rule_c1_08()`, which
+- **Hook** ([docs/RULES.md](RULES.md)): `rule_c1_08()`, which
   makes `cbranch()`'s call of `longrel()`: a comparison compiled by a row
   while one inside it left a label in `xzero` - "met" in the original mode
   (seen only where the row has no branch of `xlongrel()` after it: the port
@@ -613,11 +606,10 @@ Last updated: 2026-12-13.
   `tests/mutos_cc/invalid_goldens.txt`), the real `as` on it
   (`fltprobe/p19_as.log`), emulator; the most common refusal of
   `c1fuzz.py` (634 of 6,000 programs).
-- **More ways in** (measured 2026-11-30, for step F4: `c1fuzz.py`'s
-  generator, 2,000 programs of seed 1 through the ported `cpp`, `c0` and
-  `c1` alone): 196 refused at `regname[-1]` and 1 at `regname[8]`; of the
-  same programs in the corrected mode of 2026-11-30, 118 and 1. Analysed
-  2026-12-01: the rows are right, the registers they are given are not.
+- **More ways in** (measured: `c1fuzz.py`'s generator, 2,000 programs of
+  seed 1 through the ported `cpp`, `c0` and `c1` alone): 196 refused at
+  `regname[-1]` and 1 at `regname[8]`; of the same programs, 118 and 1
+  with only the unsigned-to-floating form corrected. The rows are right, the registers they are given are not.
   `c1` hands out registers downwards - a template given R may use R down
   to AX; the ones above may hold the values of the expression around it,
   or are register variables (DI, SI: a function with two leaves DX and
@@ -638,8 +630,7 @@ Last updated: 2026-12-13.
 - **This project.** Refused at the register name, the number in the
   message ("a register number outside regname[], -1"), after everything
   before it; `c1fuzz.py` checks the original wrote exactly the bytes
-  `regname[r]` points at. **Corrected in the corrected mode** (`-F`; step
-  F4, the unsigned-to-floating form 2026-11-30, every form 2026-12-01):
+  `regname[r]` points at. **Corrected in the corrected mode** (`-F`):
   where the original would print a register outside `regname[]`, the tree
   is compiled with a higher register instead, the registers between
   pushed before and popped after, its value moved down to the register it
@@ -651,34 +642,33 @@ Last updated: 2026-12-13.
   The output differs from the original's only where the original prints
   such a register. Some of the saved registers hold nothing (the operand
   of a conversion to a long: DX is free there) - two instructions too
-  many, not a wrong value; the form of 2026-11-30 is one of them (`push
-  dx` / the conversion in DX:AX / `pop dx` - the row rewritten to DX:AX
-  before had the same effect without the two). Measured: `c1fuzz.py`'s
+  many, not a wrong value; the unsigned-to-floating form is one of them
+  (`push dx` / the conversion in DX:AX / `pop dx` - a row rewritten to
+  DX:AX would have the same effect without the two). Measured: `c1fuzz.py`'s
   generator, seeds 1 to 3, 6,000 programs - no register outside
   `regname[]` left; `fuzz_c.py --longs --regs --mode corrected` (two
   register variables, longs tested for zero), seeds 11 and 12, 4,000
-  programs - every one C's values, 15 of seed 11's refused without a
-  switch at `regname[-1]`.
+  programs - every one C's values, 15 of seed 11's refused in the original
+  mode at `regname[-1]`.
 - **Fix idea** (the one taken). Not a row: where a template is given AX
   and needs more, compile its tree with a higher register, saving the
   registers between. Making the caller give a long a register above AX
   (or the stack) at each of the places above would change the original's
   code where it is right; trying the original's way first changes nothing
   there.
-- **Hook** ([docs/RULES.md](RULES.md); 2026-11-30 a row's template in
-  `cexpr()`, since 2026-12-01 `rcexpr()` on entry): `rule_c1_09()`, given
+- **Hook** ([docs/RULES.md](RULES.md); in `rcexpr()` on entry): `rule_c1_09()`, given
   the tree, its table and its register. In the corrected mode it compiles
   the tree under an attempt and logs `applied` where it compiled it with
   a higher register (`reg=`, `to=`); in the original mode nothing - the
-  port refuses there. Met in real code: never (step F4's measurement: no
-  program of the V7 sources or the kernel's is refused).
+  port refuses there. Met in real code: never (measured on the C sources
+  of `v7/` and the kernel's in the tree: none of them is refused).
 - **Checked** (`tests/rules/check_corrected.py`): four triggers - the
   symptom's `d = (d * e) + u` (C 6); the conversion in an argument, a
   comparison, a difference, a product and `d += u` (C 6802); `(long)(l ?
   r1 : r2) + m` with two register variables, a long `?:` of a product,
   `l && m` in a `?:` arm (C 9814); the second arm of `?:` after a
   floating quotient, an unsigned `?:` made a long, a long `?:` as an
-  argument (C 23003) - refused without a switch, C's values with `-F`,
+  argument (C 23003) - refused in the original mode, C's values with `-F`,
   linked and run under `mutosemu.py` with and without `c2` too; and
   `fuzz_c.py --longs --regs --mode corrected` there (one seed).
 
@@ -693,12 +683,11 @@ Last updated: 2026-12-13.
 - **Evidence.** Emulator (`mutosemu.py` delivers signals as v7's kernel
   does).
 - **This project.** Reproduced (`mutos_c1` truncates its `.s` the same way
-  and exits with 128 + SIGFPE). **Corrected** in the corrected mode since
-  step F6 (2026-12-13, decision 19; the rule C1-10, `docs/RULES.md`): every
+  and exits with 128 + SIGFPE). **Corrected** in the corrected mode (decision 19; the rule C1-10, `docs/RULES.md`): every
   overflow is the message and the constant 1.0, as the first one is; `c1`
   writes its `.s` whole and ends with exit status 1.
 - **Fix idea.** `signal(SIGFPE, fpeintr)` in `fpeintr()`.
-- **Hook** (2026-12-13, [docs/RULES.md](RULES.md)): `rule_c1_10()` in
+- **Hook** ([docs/RULES.md](RULES.md)): `rule_c1_10()` in
   `c1_atof()`, at an overflow after the first. `tests/rules/check_corrected.py`
   compiles two triggers in every mode: the messages, the `.s` cut (512
   bytes a buffer) in the original mode, whole with `-F` and the same as with
@@ -724,7 +713,7 @@ Last updated: 2026-12-13.
 - **Evidence.** Emulator (the original `c1` gives the messages and the
   `.s` of `mutos_c1`).
 - **This project.** Reproduced (messages, status, `.s`); **corrected in
-  the corrected mode** (`-F`; step F4, 2026-12-01): `s.f op= x` is
+  the corrected mode** (`-F`): `s.f op= x` is
   compiled as `s.f = s.f op x`, the field read as `c0` writes a field's
   value; the value is the field's new value. Where the word's address has
   a side effect (`p++->f *= 2`), it is computed once into SI or DI, a
@@ -733,7 +722,7 @@ Last updated: 2026-12-13.
   register for a pin, and the original's messages stay.
 - **Fix idea** (the one taken). Rewrite them as `s.f = s.f op x` - before
   `lvfield()`, where all five are still the field's operator.
-- **Hook** (2026-12-01, [docs/RULES.md](RULES.md)): `rule_c1_11()`, given
+- **Hook** ([docs/RULES.md](RULES.md)): `rule_c1_11()`, given
   `optim()`'s tree whose left operand is a field, before `lvfield()`:
   each of the five operators - "met" in the original mode (`op=`, `pin=1`
   where the address has a side effect), "applied" in the corrected mode;
@@ -741,9 +730,9 @@ Last updated: 2026-12-13.
 - **Checked** (`tests/rules/check_corrected.py`): two triggers - the five
   operators on a field by name, by element `t[i]`, through a pointer in
   memory and a register pointer, as statements and as values (C 18221,
-  refused without a switch); through `p++->`, `(++p)->`, a function's
+  refused in the original mode); through `p++->`, `(++p)->`, a function's
   result, as an argument and a condition, and `q++->` with `q` a register
-  variable - the pin in SI (C -31214, refused without a switch) - under
+  variable - the pin in SI (C -31214, refused in the original mode) - under
   `x86sim.py` and, linked, under `mutosemu.py` with and without `c2`.
 
 ### C1-12 A relation of a long constant cast to int: "C error: const"
@@ -760,9 +749,9 @@ Last updated: 2026-12-13.
   constant, which `optim()` returns in place of the relation. v7's `c0`
   folds every relation of constants, so v7's `c1` never meets one.
 - **Evidence.** Emulator: the trigger above, the original `c0` and `c1`
-  (the same `.s` and messages as `mutos_c1`'s); found 2026-11-08 by
+  (the same `.s` and messages as `mutos_c1`'s); found by
   `fuzz_c.py --longs` with the oracle (once in 150 programs).
-- **A second way in** (found 2026-11-08 with C1-02's triggers): any
+- **A second way in** (found with C1-02's triggers): any
   operand that only `c1` makes a constant. `if ((x * 0) == 0) y = 1;`:
   `c0` does not fold `x * 0`, `acommute()` does (C1-02's path), and the
   relation `0 == 0` goes to `const_()` - "5: C error: const", exit status
@@ -773,7 +762,7 @@ Last updated: 2026-12-13.
   (C1-02's correction) and compiles it; `(x * 0) == 0` still meets C1-12
   in either mode.
 - **This project.** Reproduced, the message too; **corrected in the
-  corrected mode** (`-F`; step F4, 2026-12-02): the relation folded as C
+  corrected mode** (`-F`): the relation folded as C
   computes it, to a node of its own with the int constant 1 or 0 - the
   operands compared as ints, as unsigned ones for the operators of
   unsigned values and pointers (`<p` ...).
@@ -782,7 +771,7 @@ Last updated: 2026-12-13.
   operand in place, which may be one another tree uses - C1-16). Having
   `c0` fold an LTOI of a long constant first would not reach the second
   way in.
-- **Hook** (2026-12-02, [docs/RULES.md](RULES.md)): `rule_c1_12()`, given
+- **Hook** ([docs/RULES.md](RULES.md)): `rule_c1_12()`, given
   the relation in `optim()` where both operands are int constants and
   `const_()` would fold it - "met" in the original mode, "applied" in the
   corrected mode (`op=`, `value=`).
@@ -806,7 +795,7 @@ Last updated: 2026-12-13.
   constants; `c1`'s long comparison compiles it half by half, high words
   first, and prints each half of each constant as an immediate operand.
 - **Evidence.** Emulator: the original `c0`, `c1` and `as` on the trigger
-  (`c1`'s `.s` is `mutos_c1`'s); found 2026-11-08 by `fuzz_c.py --longs`
+  (`c1`'s `.s` is `mutos_c1`'s); found by `fuzz_c.py --longs`
   with the oracle (once in 150 programs).
 - **Which forms.** The relation has the long constant (`LCON`) left and
   an int constant (`CON`) right: `optim()` drops the ITOL of a
@@ -819,8 +808,8 @@ Last updated: 2026-12-13.
   > 7`: `lconst()`), and `optim()`'s swap puts it there (`5 < -70000L` is
   `-70000L > 5`).
 - **This project.** Reproduced (`mutos_c1`); `mutos_as` rejects the lines
-  as the original `as` does, and `x86sim.py` since 2026-12-02 too;
-  **corrected in the corrected mode** (`-F`; step F4, 2026-12-02): such a
+  as the original `as` does, and so does `x86sim.py`;
+  **corrected in the corrected mode** (`-F`): such a
   relation folded as C computes it, to a node of its own with the int
   constant 1 or 0 - the long values compared signed (unsigned for the
   operators of unsigned values, `<p` ...), the right one a long as
@@ -830,12 +819,11 @@ Last updated: 2026-12-13.
   constants is folded - C1-12's place; `lconst()` folds no relation:
   its value is an int). Folding in `c0` would not reach the constants
   `c1` makes.
-- **Hook** (2026-12-02, [docs/RULES.md](RULES.md)): `rule_c1_13()`, given
+- **Hook** ([docs/RULES.md](RULES.md)): `rule_c1_13()`, given
   the relation in `optim()` before the int constants are folded: a long
   constant left and an int one right - "met" in the original mode,
-  "applied" in the corrected mode (`op=`, `value=`). Until this hook
-  `fuzz_c.py --mode` recognised the bug by the code's `cmp` of two
-  immediates.
+  "applied" in the corrected mode (`op=`, `value=`). The bug also shows
+  in the code as a `cmp` of two immediates.
 - **Checked** (`tests/rules/check_corrected.py`): two triggers - `-70000L
   < 100L` in a condition, `5 < -70000L`, `70000L == 4464`, `100000L -
   99995L > 7`, `-70000L >= 0` before `?:`, `(65536L != 0) == 1` (C
@@ -862,29 +850,28 @@ Last updated: 2026-12-13.
   `c1` has the same lines.
 - **Evidence.** Emulator: the trigger, the original `c0` and `c1` (the same
   `.s` as `mutos_c1`'s, `mov _t,*0.` and no store to `u`); found
-  2026-11-08 by `fuzz_c.py --scope --mode corrected` (seed 4: two of 3,000
+  by `fuzz_c.py --scope --mode corrected` (seed 4: two of 3,000
   programs, `((u = 6, a[i][i]) != 7) < 0` and `((n-- != a[k][k]) < (6 >>
   4))`), which put them down to no hooked bug.
-- **This project.** Reproduced; **corrected in the corrected mode** (`-F`;
-  step F4, 2026-11-30): a relation with a side effect is kept before the
+- **This project.** Reproduced; **corrected in the corrected mode** (`-F`): a relation with a side effect is kept before the
   constant as a comma expression (`SEQNC`, as `c0` writes a comma) -
   `((u = 6) != 7) < 0` is `((u = 6) != 7, 0)` -, computed for its effects;
   a relation without one still folds to the constant.
 - **Fix idea** (the one taken). Return the constant only when the inner
   relation has no side effect (C1-02's test), else a comma expression of
   the relation and the constant, as C1-02's correction does.
-- **Hook** (2026-11-30, [docs/RULES.md](RULES.md)): `rule_c1_14()`, where
+- **Hook** ([docs/RULES.md](RULES.md)): `rule_c1_14()`, where
   `optim()` folds a relation compared with 0 by `<` or `>=`: for an inner
   relation with a side effect it reports the constant returned ("met") in
   the original mode, and in the corrected mode returns the comma
   expression ("applied"); `op=` the outer relation. Met in real code: never
   - not in the V7 sources of the tree (the ten tools and the compiler), not
-  in its kernel sources (measured 2026-11-30, before F4's choice).
+  in its kernel sources.
 - **Checked** (`tests/rules/check_corrected.py`): two triggers - the
   symptom's two statements; the relation in a condition, as an argument,
   under `?:`, into a long and as a loop's condition, with an assignment,
-  `++`, a call and `+=` in it - give the original's values without a
-  switch and C's with `-F`, under `x86sim.py` and, linked, under
+  `++`, a call and `+=` in it - give the original's values in the original
+  mode and C's with `-F`, under `x86sim.py` and, linked, under
   `mutosemu.py` with and without `c2`. The triggers keep the folded
   constant out of any further folding: in the original that writes into
   `c1`'s one node of the constant (C1-16).
@@ -912,7 +899,7 @@ Last updated: 2026-12-13.
   a `sar` the flag may be 0, which would be right; after `sal` it may be
   the last step's sign change, which would not.
 - **This project.** Reproduced (the code is the original's); **corrected
-  in the corrected mode** (`-F`; step F4, 2026-11-30): for `<`, `<=`, `>`
+  in the corrected mode** (`-F`): for `<`, `<=`, `>`
   and `>=` of an int shift by a constant count other than 1 with 0, the
   shift is computed as the row computes it (through `cregtab`) and tested
   with `or r,r`, the test `rcexpr()` appends where `cctab` has no row -
@@ -925,19 +912,19 @@ Last updated: 2026-12-13.
   branch; ending the row for a shift by a constant with `or r,r`
   everywhere (as C1-01 does for a variable count) would change `==` and
   `!=` as well, which are right.
-- **Hook** (2026-11-30, [docs/RULES.md](RULES.md)): `rule_c1_15()`, in
+- **Hook** ([docs/RULES.md](RULES.md)): `rule_c1_15()`, in
   `cbranch()` before a relation is compiled through `cctab`: for such a
   relation it reports "met" in the original mode (`op=` the relation, `n=`
   the count), and in the corrected mode compiles the shift and the test
   itself ("applied"), `cbranch()` branching as before. Met in real code:
-  never (step F4's measurement: no shift by a constant from 2 on followed
-  by a signed branch in the V7 sources or the kernel's, with or without
-  `c2` and `-1`).
+  never (measured on the C sources of `v7/` and the kernel's in the tree:
+  no shift by a constant from 2 on followed by a signed branch, with or
+  without `c2` and `-1`).
 - **Checked** (`tests/rules/check_corrected.py`): two triggers - the four
   signed relations of `t >> 3` with 0, `(t << 3) == 0` and two unsigned
   ones, which keep their code (C 35); `0 > (t >> 3)`, a relation's value,
   a count of 20, a register variable, a parameter and a loop's condition
-  (C 1009) - stop `x86sim.py` without a switch ("on flags the checker does
+  (C 1009) - stop `x86sim.py` in the original mode ("on flags the checker does
   not know") and give C's values with `-F`, with and without `-1`, linked
   and run under `mutosemu.py` with and without `c2` too; `fuzz_c.py
   --scope --mode corrected`, seed 4, where C1-15 was found: 3,000 of
@@ -967,17 +954,17 @@ Last updated: 2026-12-13.
   both use the changed node from then on, in every function after it
   too. v7's `c1` has the same static nodes and the same folding in place.
 - **Evidence.** Emulator: the original `c0` and `c1` on the triggers give
-  the `.s` of `mutos_c1` (found 2026-11-30 with C1-14's triggers, where a
+  the `.s` of `mutos_c1` (found with C1-14's triggers, where a
   `put(((n++ != 0) < 0) + 1)` left `while (((n += 2) > 100) < 0)` a loop
   for ever: its condition had become the changed 1).
 - **This project.** Reproduced (the port has the nodes, `c10.c`'s `czero`
   and `cone`, and folds in place as the original does); **corrected in the
-  corrected mode** (`-F`; step F4, 2026-11-30): the fold gives the tree a
+  corrected mode** (`-F`): the fold gives the tree a
   node of its own with the constant - the constant itself, or the constant
   after C1-14's comma -, and `czero` and `cone` stay 0 and 1.
 - **Fix idea** (the one taken). Return a new node with the constant, not
   the address of the static one.
-- **Hook** (2026-11-30, [docs/RULES.md](RULES.md)): `rule_c1_16()`, given
+- **Hook** ([docs/RULES.md](RULES.md)): `rule_c1_16()`, given
   C1-14's result at the same fold. In the original mode "met" when, once
   the statement is compiled, the static node is no longer its constant
   (`now=` its value); in the corrected mode "applied" when the node of its
@@ -991,7 +978,7 @@ Last updated: 2026-12-13.
   symptom's statements, the fold met again after the node changed (C 1034,
   the original 1494); C1-14's comma in front of the fold, `~` of the
   folded 0, and a relation's value in a function after `main()` (C 2109,
-  the original 1707) - give the original's values without a switch and
+  the original 1707) - give the original's values in the original mode and
   C's with `-F`, under `x86sim.py` and, linked, under `mutosemu.py` with
   and without `c2`.
 
@@ -1004,9 +991,8 @@ Last updated: 2026-12-13.
   (gp[2] >>= gi + 0)` return 1032 where C says 4122. `v = (*lp >>= 1);`
   (`long *lp`) reads the long back through `(dx)` (`mov di,(dx)` / `mov
   si,+2(dx)`), which the original `as` refuses ("Invalid index
-  register") - and `mutos_as` takes, as `(bx)` (it does not make the
-  original's check, one of the leniencies `STATUS.md` lists); with R
-  being DX the register is -1 (C1-09's refusal).
+  register"), and so does `mutos_as`, its port; with R being DX the
+  register is -1 (C1-09's refusal).
 - **Mechanism.** Five rows of the shift assignments through a pointer
   use a register their own first lines did not compute into. The `%n*,e`
   rows of `=<<` and `=>>` in `regtab` (3b1c, 3bae) and in `efftab` and
@@ -1021,13 +1007,13 @@ Last updated: 2026-12-13.
   here too: with the address in R* the first load would overwrite it.
 - **Evidence.** Emulator: the original `c0` and `c1` on the triggers give
   the `.s` of `mutos_c1`; the original `as` on the long form. Found
-  2026-12-01 analysing C1-09's refusals (5 of the 118 were this row).
+  analysing C1-09's refusals (5 of the 118 were this row).
 - **This project.** Reproduced; **corrected in the corrected mode**
-  (`-F`; step F4, 2026-12-01): the rows with `S1` for `S`, and with `F*1`
+  (`-F`): the rows with `S1` for `S`, and with `F*1`
   for `F*` and R*1 in the shift - the forms of their neighbours.
 - **Fix idea** (the one taken). `S1` in the `%n*,e` rows, `F*1` in the
   `%nl*,1` rows.
-- **Hook** (2026-12-01, [docs/RULES.md](RULES.md)): `rule_c1_17()`, given
+- **Hook** ([docs/RULES.md](RULES.md)): `rule_c1_17()`, given
   the tree and the template of a row once matched: every match of one of
   the five rows, recognised by their text - "met" in the original mode,
   "applied" in the corrected mode (`op=`, `row=`).
@@ -1045,7 +1031,7 @@ Last updated: 2026-12-13.
   argument missing. So do an element at a constant index and a long
   member through a pointer that is no register variable - `long *lp;
   lp[1] *= 3;`, `struct s { int x; long l; } *sp; sp->l *= 5;` (found
-  2026-12-13 with the correction's triggers; the emulated original the
+  with the correction's triggers; the emulated original the
   same, `cctrace.py`). `*lp *= 3`, `a[1] *= 3` and `lp[i] *= 3` compile.
 - **Mechanism.** A long `*=`, `/=`, `%=` is a call of `almul`, `aldiv`,
   `alrem` with the left operand's address: `hardlongs()` (text 5a68)
@@ -1057,16 +1043,15 @@ Last updated: 2026-12-13.
   `*(lp + 4)`, `*(sp + 2)` -, and `&` of op 89 is neither folded nor in any
   code table.
 - **Evidence.** Emulator (the original `c1` gives the message and the
-  `.s` of `mutos_c1`). Found 2026-12-01 in `c1fuzz.py`'s programs (with
+  `.s` of `mutos_c1`). Found in `c1fuzz.py`'s programs (with
   `regname[-1]` before it in the same program, C1-09).
-- **This project.** Reproduced. **Corrected** in the corrected mode since
-  step F6 (2026-12-13, decision 19; the rule C1-18, `docs/RULES.md`) - valid
-  C that `c1` refuses, step F4's group B, found after it was chosen: `&` of
+- **This project.** Reproduced. **Corrected** in the corrected mode (decision 19; the rule C1-18, `docs/RULES.md`) - valid
+  C that `c1` refuses: `&` of
   op 89 is the addition it was made of, typed as the address, which the
   code tables compute and push (`add di,#_a`, `push di`) before the call.
 - **Fix idea.** `&` of op 89 is the addition with a pointer type: fold it
   where `&*p` is folded, or compute the address with `lea`.
-- **Hook** (2026-12-13, [docs/RULES.md](RULES.md)): `rule_c1_18()` in
+- **Hook** ([docs/RULES.md](RULES.md)): `rule_c1_18()` in
   `unoptim()`'s `AMPER` case. `tests/rules/check_corrected.py` runs two
   programs, refused in the original mode, C's values with `-F` (with
   `--realbin` linked and run under the emulator, with and without `c2`).
@@ -1090,19 +1075,18 @@ Last updated: 2026-12-13.
   `regname[]`.
 - **Evidence.** Emulator: the original `c0` and `c1` on the triggers give
   the `.s` of `mutos_c1` and, for register 8, the bytes of `regname[8]`.
-  Found 2026-12-01 analysing C1-09's refusals.
+  Found analysing C1-09's refusals.
 - **This project.** Reproduced; register 8 refused (`rname()`, as
-  C1-09's); **corrected in the corrected mode** (`-F`; step F4,
-  2026-12-01): 0, as through `regtab`.
+  C1-09's); **corrected in the corrected mode** (`-F`): 0, as through `regtab`.
 - **Fix idea** (the one taken). Return 0 for a floating value pushed.
-- **Hook** (2026-12-01, [docs/RULES.md](RULES.md)): `rule_c1_19()`, given
+- **Hook** ([docs/RULES.md](RULES.md)): `rule_c1_19()`, given
   the byte count before `fixup`: a call with arguments - "met" in the
   original mode, "applied" in the corrected mode (`bytes=`). Most entries
   change nothing: the value matters only where a `?:` takes it, which the
   hook does not see.
 - **Checked** (`tests/rules/check_corrected.py`): two triggers - the
   symptom's SI (C 4300, the original 4103) and register 8 (C 93, refused
-  without a switch) - under `x86sim.py` and, linked, under `mutosemu.py`
+  in the original mode) - under `x86sim.py` and, linked, under `mutosemu.py`
   with and without `c2`.
 
 ### C1-20 A relation compared with 0 from the left is folded by the operator before the swap
@@ -1120,16 +1104,15 @@ Last updated: 2026-12-13.
   0`, to 0 (C1-14's fold), `0 >= r` as `r >= 0`, to 1. With the constant
   right, and for `==` and `!=`, the fold is right.
 - **Evidence.** Emulator (the original `c1` gives the `.s` of
-  `mutos_c1`). Found 2026-12-01 by `fuzz_c.py --longs --regs`, whose
-  relations of a constant 0 and a relation (`(y & 0) <= ...`) the
-  generator writes now.
+  `mutos_c1`). Found by `fuzz_c.py --longs --regs`, whose generator
+  writes relations of a constant 0 and a relation (`(y & 0) <= ...`).
 - **This project.** Reproduced; **corrected in the corrected mode**
-  (`-F`; step F4, 2026-12-01): the fold by the operator in the tree.
+  (`-F`): the fold by the operator in the tree.
   C1-14's correction then keeps the side effects of `0 > r` and `0 <= r`
   as of `r < 0` and `r >= 0`.
 - **Fix idea** (the one taken). Switch on `tree->op`, read before the
   inner relation is taken.
-- **Hook** (2026-12-01, [docs/RULES.md](RULES.md)): `rule_c1_20()`, given
+- **Hook** ([docs/RULES.md](RULES.md)): `rule_c1_20()`, given
   both operators: where they differ - "met" in the original mode,
   "applied" in the corrected mode (`op=`, `folded=`).
 - **Checked** (`tests/rules/check_corrected.py`): one trigger - the four
@@ -1154,9 +1137,9 @@ Last updated: 2026-12-13.
   PDP-11 as here.
 - **Evidence.** Emulator: the original `c0` and `c1` give the `.s` of
   `mutos_c1` (`s.b = 31; s.b += 1` with `s.a` 1: 101 where C says 100).
-  Found 2026-12-01 with C1-11's triggers.
+  Found with C1-11's triggers.
 - **This project.** Reproduced; **corrected in the corrected mode**
-  (`-F`; step F4, 2026-12-01) for a field below bit 15: the word changes
+  (`-F`) for a field below bit 15: the word changes
   only in the field's bits. Where the word's address has a side effect
   (`p++->f += 2`) it is computed once into SI or DI, a pin
   ([docs/RULES.md](RULES.md), "Pins"); in a function whose two register
@@ -1169,7 +1152,7 @@ Last updated: 2026-12-13.
   instructions where the original has one ("add _s,*8."); `s.f++` as a
   statement computes its value too (two more), `lvfield()` not knowing
   that nothing uses it.
-- **Hook** (2026-12-01, [docs/RULES.md](RULES.md)): `rule_c1_21()`, given
+- **Hook** ([docs/RULES.md](RULES.md)): `rule_c1_21()`, given
   `lvfield()`'s operator on the word and the field's width and shift:
   `+=`, `-=`, `++`, `--` on a field below bit 15 - "met" in the original
   mode (`op=`, `pin=1` where the address has a side effect), "applied" in
@@ -1203,14 +1186,14 @@ Last updated: 2026-12-13.
   (3e40's `%n*,n`) pops into AX and is right.
 - **Evidence.** Emulator: the original `c0` and `c1` on the trigger give
   the `.s` of `mutos_c1`, and the linked program its value. Found
-  2026-12-01 with C1-11's triggers (`y = (t[i].a %= x + 1)` in a function
+  with C1-11's triggers (`y = (t[i].a %= x + 1)` in a function
   with two register variables).
 - **This project.** Reproduced; **corrected in the corrected mode**
-  (`-F`; step F4, 2026-12-01): the row pops into AX, as the efftab row
+  (`-F`): the row pops into AX, as the efftab row
   does - `pop ax` / `or #1(R*),ax` / `mov R,ax`.
 - **Fix idea** (the one taken). Pop into AX: below R, or R itself when R*
   is BX.
-- **Hook** (2026-12-01, [docs/RULES.md](RULES.md)): `rule_c1_22()`, given
+- **Hook** ([docs/RULES.md](RULES.md)): `rule_c1_22()`, given
   the tree and the template of a row once matched: every match of the
   row, recognised by its text - "met" in the original mode, "applied" in
   the corrected mode (`row=n*,n`; also where R* is SI or DI and the
@@ -1236,14 +1219,14 @@ Last updated: 2026-12-13.
   (`lvfield()`'s delta from v7) and keep the value as it is.
 - **Evidence.** Emulator: the original `c0` and `c1` give the `.s` of
   `mutos_c1` (`s.a = 7; s.b = 9; s.a &= 6;` leaves `s.b` 0). Found
-  2026-12-01 by a fuzzer of fields written for C1-11 (not kept).
+  by a fuzzer of fields written for C1-11 (not kept).
 - **This project.** Reproduced; **corrected in the corrected mode**
-  (`-F`; step F4, 2026-12-01): the value with the bits outside the field
+  (`-F`): the value with the bits outside the field
   set.
 - **Fix idea** (the one taken). Set the bits outside the field in the
   value: `w &= ((x & m) << shift) | ~mask`, folded with a constant `x`
   (`s.a &= 6` is `and _s,*-2.`).
-- **Hook** (2026-12-01, [docs/RULES.md](RULES.md)): `rule_c1_23()`, given
+- **Hook** ([docs/RULES.md](RULES.md)): `rule_c1_23()`, given
   `lvfield()`'s operator on the word and the field's width and shift:
   every `&=` on a field - "met" in the original mode, "applied" in the
   corrected mode (`mask=`).
@@ -1276,17 +1259,17 @@ Last updated: 2026-12-13.
   #1(R*),ax` / `movBE R,#1(R*)`.
 - **Evidence.** Emulator: the original `c0` and `c1` on the triggers
   give the `.s` of `mutos_c1` and the linked programs their values. Found
-  2026-12-01 by the fuzzer of fields (`y = y * 3 + (t[i].a &= 6)`: `and
+  by the fuzzer of fields (`y = y * 3 + (t[i].a &= 6)`: `and
   _t(si),*6.` with SI never set); a scan of `c1`'s tables for a row of an
   indirect operand without `F*` finds these six and no other.
 - **This project.** Reproduced; **corrected in the corrected mode**
-  (`-F`; step F4, 2026-12-01): for `+=`, `&=`, `|=`, `^=` the template
+  (`-F`): for `+=`, `&=`, `|=`, `^=` the template
   with `F*` before it; for `=-` the neighbouring row's form, the operand
   through AX - `F*` / `mov ax,A2` / `IBE #1(R*),ax` / `mov R,#1(R*)`.
 - **Fix idea** (the one taken). `F*` in front of the template, and for
   `=-` the neighbour's form through AX (a name in memory has no
   memory-to-memory form).
-- **Hook** (2026-12-01, [docs/RULES.md](RULES.md)): `rule_c1_24()`, given
+- **Hook** ([docs/RULES.md](RULES.md)): `rule_c1_24()`, given
   the tree and the template of a row once matched: every match of the
   template, recognised by its text - "met" in the original mode,
   "applied" in the corrected mode (`op=`, `row=n*,c` or `n*,a`).
@@ -1303,8 +1286,7 @@ Last updated: 2026-12-13.
 These routines are linked into `c1` (and `as`), where their results end
 up in the output, and into every MUTOS program. The text offsets are
 `c1`'s where `c1` holds the routine, otherwise the member's own (`nm` of
-the member names its labels). Since step F3 of the plan (2026-11-09)
-`tests/libc_runtime/rtcheck.py` calls every routine compiled code calls -
+the member names its labels). `tests/libc_runtime/rtcheck.py` calls every routine compiled code calls -
 the long helpers, `chkstk`, the conversions, the floating-point stack and
 its operations - under the emulator, on edge values and on many random
 ones, against Python's arithmetic; each bug here that it meets has a
@@ -1336,8 +1318,7 @@ integers of every length). L-08 to L-14 were found with it.
   1001`; every int of its cases is what the model predicts).
 - **This project.** `mutos_c1` re-enacts it (`c1port/c1lib.c`'s
   `c1_itod()`); programs get the original `itof` in the original mode.
-  Corrected in the copy of `libc.a` that the corrected mode links (step
-  F3b; `docs/RULES.md`, "The corrected copy of `libc.a`"): `sub ax,ax`
+  Corrected in the copy of `libc.a` that the corrected mode links (`docs/RULES.md`, "The corrected copy of `libc.a`"): `sub ax,ax`
   before the store loop (`src/libc_fixed/fixed/convert.s`) - each of the
   65,536 ints converts exactly. In the corrected mode `mutos_c1` folds as
   the copy converts (its rule L-01, `src/mutos_cc/c1rules/l_01.c`;
@@ -1363,7 +1344,7 @@ integers of every length). L-08 to L-14 were found with it.
   bytes.
 - **This project.** `mutos_c1` refuses an LTOF of a constant 0 ("ltof of
   0"; 22 of 6,000 fuzz programs). Not corrected in the copy of `libc.a`
-  (decided by the project owner, 2026-11-09): no value changes. Its
+  (the project owner's decision): no value changes. Its
   `lconvert.o` is replaced for L-11 and keeps this.
 - **Fix idea.** Clear all eight bytes.
 
@@ -1384,7 +1365,7 @@ integers of every length). L-08 to L-14 were found with it.
   -32768`).
 - **This project.** `mutos_c1` refuses the conversion of such a
   constant. Corrected in the copy of `libc.a` that the corrected mode
-  links (step F3b; `docs/RULES.md`, "The corrected copy of `libc.a`"):
+  links (`docs/RULES.md`, "The corrected copy of `libc.a`"):
   the immediate 0x8000, and the test of the first fraction bit that
   followed it left out, so that -32768 to -32768.99... truncate to
   -32768 and every other value from 2\*\*15 raises SIGFPE
@@ -1431,7 +1412,7 @@ integers of every length). L-08 to L-14 were found with it.
   arguments.
 - **Evidence.** Emulator: `c1fuzz.py --gen lconst` (long constants at the
   edges of both paths) - a port with C's division differed on 232 of 300
-  programs; `tests/libc_runtime/rtcheck.py` (2026-11-09: all four
+  programs; `tests/libc_runtime/rtcheck.py` (all four
   routines, every case what the model predicts; `show ldiv 99999
   100000`).
 - **This project.** `mutos_c1` re-enacts `aldiv` and `alrem` on 16-bit
@@ -1441,12 +1422,12 @@ integers of every length). L-08 to L-14 were found with it.
   compiled program's `l / m` at run time is not modelled there. The
   MUTOS kernel links its own `conf/arith.a`, whose long helpers give
   every result of `rtcheck.py --archive arith.a long` as `libc.a`'s do
-  (measured by the project owner, 2026-11-09): the kernel has L-04 and
+  (measured by the project owner): the kernel has L-04 and
   L-08 too. Corrected in the copy of `libc.a` that the corrected mode
-  links (step F3b; `docs/RULES.md`, "The corrected copy of `libc.a`";
+  links (`docs/RULES.md`, "The corrected copy of `libc.a`";
   `src/libc_fixed/fixed/aldiv.s`, `ldiv.s`, `alrem.s`, `lrem.s`), and
-  from the same sources in a copy of `arith.a` (`fix_archive.py`,
-  decided 2026-11-09; `src/libc_fixed/arith.a` from the owner's
+  from the same sources in a copy of `arith.a` (`fix_archive.py`;
+  `src/libc_fixed/arith.a` from the owner's
   `tests/mutos1700_arith/`, whose long helpers are `libc.a`'s byte for
   byte): the divisions' short path only for a divisor of
   0 to 32767; every other divisor below 2\*\*16 in magnitude - the
@@ -1487,7 +1468,7 @@ integers of every length). L-08 to L-14 were found with it.
 - **This project.** `mutos_as`'s `fltconst.c` (also in `mutos_c1`)
   re-enacts that product (`RM_LIBC_MUL`); programs get the original
   `dmul` in the original mode. Corrected in the copy of `libc.a` that the
-  corrected mode links (step F3b; `docs/RULES.md`, "The corrected copy
+  corrected mode links (`docs/RULES.md`, "The corrected copy
   of `libc.a`"): `mov dx,4.(di)` (`src/libc_fixed/fixed/dmath.s`) -
   `rtcheck.py`'s products of `dmul`, `fmul`, `fmuld` and `fmuls` all
   correctly rounded. In the corrected mode `mutos_c1` and `mutos_as`
@@ -1553,8 +1534,7 @@ integers of every length). L-08 to L-14 were found with it.
   `cc -S` of `i = (l %= m);` gives `call alrem` / `add sp,*6.` / `mov
   _i,ax`. The kernel's `arith.a` has it too (see L-04).
 - **This project.** The original mode links it unchanged. Corrected in
-  the copy of `libc.a` that the corrected mode links (step F3b;
-  `docs/RULES.md`, "The corrected copy of `libc.a`"): `mov dx,ax` / `mov
+  the copy of `libc.a` that the corrected mode links (`docs/RULES.md`, "The corrected copy of `libc.a`"): `mov dx,ax` / `mov
   ax,di` after the stores (`src/libc_fixed/fixed/alrem.s`).
 - **Fix idea.** `mov dx,ax` / `mov ax,di` before the return, as `lrem`
   does.
@@ -1575,7 +1555,7 @@ integers of every length). L-08 to L-14 were found with it.
 - **Evidence.** Emulator (`rtcheck.py`: every case what the model
   predicts).
 - **This project.** Linked unchanged. Not corrected in the copy of
-  `libc.a` (decided by the project owner, 2026-11-09): compiled code does
+  `libc.a` (the project owner's decision): compiled code does
   not call it.
 - **Fix idea.** `mov si,di` (the same length).
 
@@ -1594,8 +1574,7 @@ integers of every length). L-08 to L-14 were found with it.
 - **Evidence.** Emulator (`rtcheck.py`: in its edge cases; `show fcmp
   1e38 -1e38`).
 - **This project.** The original mode links it unchanged. Corrected in
-  the copy of `libc.a` that the corrected mode links (step F3b;
-  `docs/RULES.md`, "The corrected copy of `libc.a`"): the fix idea below,
+  the copy of `libc.a` that the corrected mode links (`docs/RULES.md`, "The corrected copy of `libc.a`"): the fix idea below,
   the flags and AH set as before (`src/libc_fixed/fixed/stkmath.s`) -
   measured on `rtcheck.py`'s cases (seeds 1 to 3, up to 46,000 pairs) and
   on 120,032 pairs that differ in one bit, of both signs, and zeros of
@@ -1618,8 +1597,7 @@ integers of every length). L-08 to L-14 were found with it.
 - **Evidence.** Emulator (`rtcheck.py`, `show ftol 1.5e9`).
 - **This project.** `mutos_c1` refuses such a constant (`c1_ftol()`);
   programs get the original `ftol` in the original mode. Corrected in the
-  copy of `libc.a` that the corrected mode links (step F3b;
-  `docs/RULES.md`, "The corrected copy of `libc.a`"): no shift for a
+  copy of `libc.a` that the corrected mode links (`docs/RULES.md`, "The corrected copy of `libc.a`"): no shift for a
   count of 0, an overflow from e = 32 but for -2\*\*31 to
   -2\*\*31-0.99... (`src/libc_fixed/fixed/lconvert.s`) - measured on
   20,072 doubles (exponents 1 to 40, and around 2\*\*29, 2\*\*30,
@@ -1647,8 +1625,7 @@ integers of every length). L-08 to L-14 were found with it.
   with up to 36K of data before `fpstk`, placing it from 0x7e00 to
   0x9000: right below 0x7fc0 and from 0x8010).
 - **This project.** The original mode links it unchanged. Corrected in
-  the copy of `libc.a` that the corrected mode links (step F3b;
-  `docs/RULES.md`, "The corrected copy of `libc.a`"): `jae` and `jb`
+  the copy of `libc.a` that the corrected mode links (`docs/RULES.md`, "The corrected copy of `libc.a`"): `jae` and `jb`
   (`src/libc_fixed/fixed/stacks.s`).
 - **Fix idea.** `jae` and `jb` (the same lengths).
 
@@ -1667,7 +1644,7 @@ integers of every length). L-08 to L-14 were found with it.
 - **Evidence.** Emulator (`rtcheck.py`, where `mutosemu.py` grants every
   stack request).
 - **This project.** Linked unchanged. Not corrected in the copy of
-  `libc.a` (decided by the project owner, 2026-11-09): a program that meets
+  `libc.a` (the project owner's decision): a program that meets
   it is out of stack either way.
 - **Fix idea.** A `jb` to the request after the `sub` as well.
 
@@ -1688,8 +1665,7 @@ integers of every length). L-08 to L-14 were found with it.
 - **Evidence.** Emulator (`rtcheck.py`: found by its edge cases, whose
   pairs include powers of two and operands 55 to 59 binary orders below).
 - **This project.** The original mode links it unchanged. Corrected in
-  the copy of `libc.a` that the corrected mode links (step F3b;
-  `docs/RULES.md`, "The corrected copy of `libc.a`"): `cmp ah,*/39`
+  the copy of `libc.a` that the corrected mode links (`docs/RULES.md`, "The corrected copy of `libc.a`"): `cmp ah,*/39`
   (`src/libc_fixed/fixed/dmath.s`). Measured: for exponent differences
   of 50 to 65, a larger operand a power of two or not, both signs and
   orders, 6,000 additions and subtractions each, every result of the
@@ -1710,11 +1686,10 @@ integers of every length). L-08 to L-14 were found with it.
   (`mutos/mutos_man/as.1.d`, 3/89) has `-L` and `-W` (`as [-LW] [-o
   output] file ...`). The binary instead knows `-e`, `-g`, `-C` and `-l`,
   none of them in either manual. Options are read letter by letter.
-  What they do (measured 2026-10-25 on the 216 runs of the corpus
+  What they do (measured on the 216 runs of the corpus
   and the compiler's goldens, `tests/realbin/ascmp.py options`):
   `-g` nothing - it is on from the start: its flag is a byte of the
-  binary's data initialized to 1 (data 6066, read 2026-12-06 for the
-  manual pages), and a letter `n` before `e`, `g` or `l` turns that option
+  binary's data initialized to 1 (data 6066), and a letter `n` before `e`, `g` or `l` turns that option
   off; with `-ng` a name that is used and defined nowhere is the error
   "Undefined symbol" in pass 2; `-C` leaves out of the symbol table every symbol that is
   defined, not `.globl` and whose name starts with a capital `L` (the
@@ -1726,48 +1701,45 @@ integers of every length). L-08 to L-14 were found with it.
   external symbols; `-l` writes a listing (line number, address, bytes,
   source line) to the output's name with its last character replaced by
   `L` (`x.s` -> `x.o` -> `x.L`; `-o y.o x.s` -> `y.L`).
-- **Evidence.** Real hardware for `-L` (`docs/DEVLOG.md`, the `-L`
-  experiment); emulator for the others (2026-10-20 and 2026-10-25,
-  `docs/devlog/originals_and_ports.md`).
-- **This project.** Reproduced since step AS (2026-12-02): `mutos_as` is
+- **Evidence.** Real hardware for `-L` (`as -L -o v30ide.oL v30ide.s`
+  prints "Unknown option L ignored." and assembles as without it;
+  `tests/mutos_as/README.md`); emulator for the others
+  (`tests/realbin/ascmp.py options`).
+- **This project.** Reproduced: `mutos_as` is
   the port of the original and reads the options as it does - `-e`, `-g`,
   `-C`, `-l`, and "Unknown option ... ignored." for every other letter -,
   but for its own three (`docs/TOOLCHAIN_PLAN.md`, section 7): `-1` (the
-  80186/V30 instructions), `-F` and `-H` (the mode). Until then `mutos_as`,
-  a re-implementation, had `-W` as the manual describes it and no `-e`
-  or `-l`.
+  80186/V30 instructions), `-F` and `-H` (the mode).
 - **Fix idea.** Implement the manual's options, or correct the manual.
-  **Not to be corrected** (the owner, 2026-12-02, `docs/TOOLCHAIN_PLAN.md`,
-  step F4b): the manual pages, written at the end of the project, describe
-  the binary's options - so `man/mutos_as.1` does since 2026-12-06.
+  **Not to be corrected** (the owner's decision, `docs/TOOLCHAIN_PLAN.md`,
+  section 7.3): the manual pages describe the binary's options - so
+  `man/mutos_as.1` does.
 
 ### AS-02 Unknown mnemonics become undefined symbols
 
 - **Symptom.** `insw` and `outsw` (80186) assemble, without a message,
   as one-word references to undefined external symbols `insw` and
   `outsw` - and so does every identifier the original does not know as an
-  instruction at the start of a statement (`pusha`, `enter`, 2026-10-20):
+  instruction at the start of a statement (`pusha`, `enter`):
   it is read as an expression. The link then fails with "Undefined".
   The same holds for the 8086 spellings the original's table lacks
-  (`inb`, `outb`, `movsw`, `scas`, `scasb`, `repe`, `repne`, 2026-10-25;
+  (`inb`, `outb`, `movsw`, `scas`, `scasb`, `repe`, `repne`;
   it has `scab`, `scaw`, `repz`, `repnz`).
 - **Evidence.** Emulator (`tests/mutos_as/kernel_opt/mch_insw_outsw`,
-  `check_real.py` lists it apart; the other mnemonics 2026-10-20 and
-  2026-10-25, `tests/realbin/asfuzz.py --words`).
-- **This project.** Reproduced (since step AS, the port of `as`): without
+  `check_real.py` lists it apart; the other mnemonics
+  `tests/realbin/asfuzz.py --words`).
+- **This project.** Reproduced (the port of `as`): without
   `-1` every word above is an expression, the 80186 forms of `push`,
   `imul` and the shifts are the original's errors ("Value error" for a
   count other than 1 or `cl`). With `-1` - `mutos_as`'s extension,
   `src/mutos_as/v30/` - the 80186/V30 words are instructions and the forms
-  assemble. The eight 8086 spellings of the re-implementation (`inb`,
-  `outb`, `movsw`, `scas`, `scasb`, `repe`, `repne`, `bloss`) were
-  instructions without `-1` until step AS and with it until step F4b
-  (2026-12-03); since then they are names with `-1` too.
+  assemble. The 8086 spellings the original lacks (`inb`, `outb`, `movsw`,
+  `scas`, `scasb`, `repe`, `repne`, `bloss`) are names with `-1` too.
 - **Fix idea.** Report an unknown mnemonic in operator position - but a
   name alone is a statement of the language: `c1` writes `_esc30` and
   `L10004` alone as data words (a table of functions, a switch's table), so
   an error would refuse the compiler's own output. **Not to be corrected**
-  (the owner, 2026-12-02, `docs/TOOLCHAIN_PLAN.md`, step F4b).
+  (the owner's decision, `docs/TOOLCHAIN_PLAN.md`, section 7.3).
 
 ### AS-03 Garbage in the floating-overflow message
 
@@ -1790,9 +1762,9 @@ integers of every length). L-08 to L-14 were found with it.
   argument, and above them the part of `do_float()`'s frame below its
   double.
 - **Evidence.** Real hardware (`fltsig.s`, transcript in
-  `docs/DEVLOG.md`); emulator (2026-12-02): SI traced at `__ovfl`, the
+  `tests/mutos_as/float_open/README.md`); emulator: SI traced at `__ovfl`, the
   frame read; `ascmp.py cases` ("floating overflow: ...").
-- **This project.** Reproduced since step AS: `fltconst.c`'s model of
+- **This project.** Reproduced: `fltconst.c`'s model of
   `atof()` says which multiplication overflowed and what the three doubles
   hold (`FltFault`), `src/mutos_as/aslib.c` (`atof_range()`) lays the
   frame out where the original's stands (always at the same depth below
@@ -1800,9 +1772,7 @@ integers of every length). L-08 to L-14 were found with it.
   `atof()`'s argument into `do_float()`'s frame, which holds what earlier
   calls left there (a constant whose doubles have no 0 byte: 17
   significant digits and more), and for an overflow anywhere else (none
-  is known). Until step AS `mutos_as` printed its own message and exited
-  with 1, not 4. **Corrected** in the corrected mode since step F4b
-  (2026-12-03; the rule AS-03, `docs/RULES.md`): the message with an empty
+  is known). **Corrected** in the corrected mode (the rule AS-03, `docs/RULES.md`): the message with an empty
   second string, as `error(msg, "")` prints it - the original's text, its
   linefeed, then `, line n` -, exit status 4 as before; nothing is refused.
 - **Fix idea.** Pass the message alone (`error(msg, "")`).
@@ -1812,12 +1782,11 @@ integers of every length). L-08 to L-14 were found with it.
 - **Symptom.** `aam` gives the bytes `D6 0A`; the 8086's AAM is `D4 0A`
   (`D6` is not an 8086 instruction; the V30 reads it as SALC). `aad` is
   right (`D5 0A`).
-- **Evidence.** Emulator (`asfuzz.py --words`, 2026-10-25: the one word
-  of the 8086 set whose object differs from `mutos_as`'s, which writes
-  `D4 0A`).
-- **This project.** Reproduced since step AS (the table is the
+- **Evidence.** Emulator (`asfuzz.py --words`: the one word of the 8086
+  set whose object differs from an encoder that writes `D4 0A`).
+- **This project.** Reproduced (the table is the
   original's); nothing in the corpus uses `aam`. **Corrected** in the
-  corrected mode since step F4b (2026-12-03; the rule AS-04,
+  corrected mode (the rule AS-04,
   `docs/RULES.md`): `aam` is `D4 0A`; the table stays the original's, the
   opcode is changed where rule 38 writes it.
 - **Fix idea.** Correct the table entry's opcode byte.
@@ -1834,11 +1803,11 @@ integers of every length). L-08 to L-14 were found with it.
   `fcoms`, `fstsp` before `fstpt`. A word that is out of place is not
   found where the bisection's path does not pass it: `hlt` and `fcomsp`
   are missed, `fstsp` and `fstpt` are found.
-- **Evidence.** Emulator (`asfuzz.py --words`, 2026-10-25), the table read
-  from the binary's data segment.
-- **This project.** Reproduced since step AS (`lookop()` is the
-  original's on its table); until then `mutos_as` wrote `F4`. **Corrected**
-  in the corrected mode since step F4b (2026-12-03; the rule AS-05,
+- **Evidence.** Emulator (`asfuzz.py --words`), the table read from the
+  binary's data segment.
+- **This project.** Reproduced (`lookop()` is the original's on its
+  table). **Corrected**
+  in the corrected mode (the rule AS-05,
   `docs/RULES.md`): a word the search missed is looked for in the whole
   table, as if its entries stood in their places - `hlt` is `F4`, `fcomsp m`
   is `D8 /3`. The table stays the original's.
@@ -1861,16 +1830,15 @@ integers of every length). L-08 to L-14 were found with it.
   (`do_float()`, text 2abc) is the deepest frame `as` makes; its `chkstk`
   calls through the pointer and lands at the start of the program, which
   runs again on a stack in the middle of the old one.
-- **Evidence.** Emulator: found by `asfuzz.py --gen prog` (2026-10-25) in a
-  generated program, reduced to `sub (bp),cx` / `.float 1.0` and then to the
-  two lines above; the mechanism read in the port (step AS, 2026-12-02) and
-  checked with a value before the `(bp)`.
-- **This project.** Refused since step AS: `mutos_as` stops at the first
-  `atof()` when crt0's words 2 and 4 are not the pointer
-  (`src/mutos_as/aslib.c`, `c_atof()`). Until then it assembled the
-  source. Nothing in the corpus has `(bp)` without a displacement; the
-  compiler writes `*n.(bp)`. **Corrected** in the corrected mode since step
-  F4b (2026-12-03) with AS-10 (the rule AS-10, `docs/RULES.md`): `(bp)`'s
+- **Evidence.** Emulator: found by `asfuzz.py --gen prog` in a generated
+  program, reduced to `sub (bp),cx` / `.float 1.0` and then to the two
+  lines above; the mechanism read in the port and checked with a value
+  before the `(bp)`.
+- **This project.** Refused: `mutos_as` stops at the first `atof()` when
+  crt0's words 2 and 4 are not the pointer (`src/mutos_as/aslib.c`,
+  `c_atof()`). Nothing in the corpus has `(bp)` without a displacement; the
+  compiler writes `*n.(bp)`. **Corrected** in the corrected mode with AS-10
+  (the rule AS-10, `docs/RULES.md`): `(bp)`'s
   displacement is a value of its own, nothing outside the pool is written,
   and the `.float` assembles.
 - **Fix idea.** Give an operand without a displacement a value of its
@@ -1899,15 +1867,13 @@ integers of every length). L-08 to L-14 were found with it.
   written further on the object ends short. So an odd text with `.bss`
   last is short too when there is no data and no symbol (`nop` / `.bss`:
   17 bytes); an odd text before data or a symbol is written whole. (Read
-  in the port, step F4b, 2026-12-03.)
-- **Evidence.** Emulator: found by `asfuzz.py --gen prog` (2026-10-25),
+  in the port.)
+- **Evidence.** Emulator: found by `asfuzz.py --gen prog`,
   `ascmp.py cases` ("odd .data then .bss"). The compiler's output does not
   trigger it: the 1,284 programs of `asfuzz.py --gen cc` the original
   assembles give the same objects.
-- **This project.** Reproduced since step AS (`ascmp.py cases`, "odd .data
-  then .bss"); until then `mutos_as` wrote the padded data and the
-  complete relocation table. **Corrected** in the corrected mode since
-  step F4b (2026-12-03; the rule AS-07, `docs/RULES.md`): the pads are
+- **This project.** Reproduced (`ascmp.py cases`, "odd .data then
+  .bss"). **Corrected** in the corrected mode (the rule AS-07, `docs/RULES.md`): the pads are
   written whatever segment came last.
 - **Fix idea.** Pad the data segment and its relocation table when the
   segments are closed whatever segment was opened last.
@@ -1923,16 +1889,14 @@ integers of every length). L-08 to L-14 were found with it.
   value (5, or the address of `bar` plus 1); and `bar = 5` / `foo = bar` in
   this order is right too. No message.
 - **Evidence.** Emulator: found while measuring the assignments for
-  `asfuzz.py` (2026-10-25); the value is the same in every run.
+  `asfuzz.py`; the value is the same in every run.
 - **Why.** A plain name is a value of type 3 (undefined) whose value is
   the address of its symbol (rule 132), and `assign()` (rules 7 and 8)
   copies both into `name`: an undefined symbol with that address for a
   value, which pass 2 makes an external of `name`'s own. An expression -
-  `bar+0` - is kept as a node and evaluated in pass 2. (Read in the port,
-  step F4b; the value is the address of `bar`'s symbol on the heap.)
-- **This project.** Reproduced since step AS. Until then `mutos_as`
-  evaluated the assignment in both passes. **Corrected** in the corrected
-  mode since step F4b (2026-12-03; the rule AS-08, `docs/RULES.md`): the
+  `bar+0` - is kept as a node and evaluated in pass 2. (Read in the port;
+  the value is the address of `bar`'s symbol on the heap.)
+- **This project.** Reproduced. **Corrected** in the corrected mode (the rule AS-08, `docs/RULES.md`): the
   plain symbol is made `sym+0` by the original's `expr()` and evaluated in
   pass 2 - `name` gets `sym`'s value and type, and for a `sym` that stays
   undefined a reference to `name` is one to `sym`'s external (as `foo =
@@ -1948,13 +1912,11 @@ integers of every length). L-08 to L-14 were found with it.
   file. The 8086's `idiv` is used on 16-bit operands, so a quotient that does
   not fit (`-32768 / -1`) is the same trap as a zero divisor. On the hardware
   this would be a signal (a `SIGFPE`) and no output.
-- **Evidence.** Emulator: found by the expression probes of `asfuzz.py`
-  (2026-10-25); the two addresses are in the routines of `/` and `^`.
-- **This project.** Refused since step AS: `mutos_as` stops in `eval()`
+- **Evidence.** Emulator: found by the expression probes of `asfuzz.py`;
+  the two addresses are in the routines of `/` and `^`.
+- **This project.** Refused: `mutos_as` stops in `eval()`
   (`src/mutos_as/as2.c`) where the original's `idiv` faults, with exit
-  status 2; until then it printed `division by zero in an expression (the
-  original crashes)` and exited with 1. **Corrected** in the corrected mode
-  since step F4b (2026-12-03; the rule AS-09, `docs/RULES.md`): an error of
+  status 2. **Corrected** in the corrected mode (the rule AS-09, `docs/RULES.md`): an error of
   the expression, as an illegal relocatable one is - "Division by zero in
   an expression", "Division overflow in an expression (-32768 by -1)" -,
   the value 0: in pass 1 the statement is dropped, in pass 2 (a divisor
@@ -1985,13 +1947,13 @@ integers of every length). L-08 to L-14 were found with it.
   made one -, and the immediate `#16.`, the first value of this statement,
   is made in that slot: the displacement is the immediate. Before any
   value of the file the pointer is 0 (AS-06).
-- **Evidence.** Emulator: found by `asfuzz.py --gen insn` (2026-10-25: `lds`,
+- **Evidence.** Emulator: found by `asfuzz.py --gen insn` (`lds`,
   `xorb (bp),*189.`, `sub (bp),#16.` after a `call @*/a(bx)`), reduced by hand
   to the lines above.
-- **This project.** Reproduced since step AS (`ascmp.py cases`, "(bp) after a
-  displacement"); until then `mutos_as` wrote the 0. The compiler never
+- **This project.** Reproduced (`ascmp.py cases`, "(bp) after a
+  displacement"). The compiler never
   writes `(bp)` without a displacement (`*n.(bp)`). **Corrected** in the
-  corrected mode since step F4b (2026-12-03; the rule AS-10,
+  corrected mode (the rule AS-10,
   `docs/RULES.md`, at rule 117): for `(bp)` alone the displacement 0 is put
   into a value of its own from the pool, as rule 129 makes one - which ends
   AS-06 too.
@@ -2008,11 +1970,11 @@ integers of every length). L-08 to L-14 were found with it.
   relocation). The skip distance (the jump over the following bytes) is right.
   `EA` is the 8086's far jump to an immediate address, so the CPU takes the
   ModRM byte and the bytes after it for an offset and a segment.
-- **Evidence.** Emulator: `asfuzz.py --gen insn` (2026-10-25: `ble @cx`,
+- **Evidence.** Emulator: `asfuzz.py --gen insn` (`ble @cx`,
   `bgt @*1000.(bx)`, `blo @cx`, `bhis @bx`), then by hand over the branch words.
-- **This project.** Reproduced since step AS; until then `mutos_as` refused
-  the form. Nothing in the corpus or in the compiler's output has one.
-  **Corrected** in the corrected mode since step F4b (2026-12-03; the rule
+- **This project.** Reproduced. Nothing in the corpus or in the compiler's
+  output has one.
+  **Corrected** in the corrected mode (the rule
   AS-11, `docs/RULES.md`): the three actions (rules 69 to 71: `@m`, `@reg`,
   `reg`) write the `jmp` as `FF` with its ModRM byte (`ble @cx` is `7F 02 FF
   E1`).
@@ -2029,7 +1991,7 @@ integers of every length). L-08 to L-14 were found with it.
   would be read from byte 5, and after a `calli` the CPU, back from the call, would
   execute the two zero bytes `00 00` (`add [bx+si],al`) before the next instruction.
   (The segment word the CPU takes is the first two of the four zero bytes: 0.)
-- **Evidence.** Emulator: `asfuzz.py --gen prog` (2026-10-25, `jmpi L2`), then by hand
+- **Evidence.** Emulator: `asfuzz.py --gen prog` (`jmpi L2`), then by hand
   with a `nop` after the instruction to see where the next one starts;
   `ascmp_cases.txt` pins `jmpi of an address` and `calli of an address`.
 - **The form with a segment.** The grammar has one more rule for `jmpi`
@@ -2037,17 +1999,16 @@ integers of every length). L-08 to L-14 were found with it.
   as an immediate - `jmpi /20,#/fffb` is `EA 20 00 FB FF`, the jump to
   FFFB:0020 that Robotron's `mch.s` writes as five `.byte`s, and `calli
   _f,*0` is `9A`, the relocated address, `00 00`. Both are right: five
-  bytes (measured under the emulator, step F4b, 2026-12-03). An earlier
-  note here called the plain expression the only direct form.
-- **This project.** Reproduced since step AS; until then `mutos_as` refused
-  the form. Nothing in the corpus or in the compiler's output has it.
-  **Corrected** in the corrected mode since step F4b (2026-12-03; the rule
+  bytes (measured under the emulator).
+- **This project.** Reproduced. Nothing in the corpus or in the compiler's
+  output has it.
+  **Corrected** in the corrected mode (the rule
   AS-12, `docs/RULES.md`): `jmpi` and `calli` of a plain expression are an
   error ("Far jump or call without its segment (jmpi off,#seg)"), nothing is
   written; the form with the segment, the original's own, is unchanged.
 - **Fix idea.** If the form is ever wanted: emit `EA`/`9A`, the offset and a
   segment word of 0 (five bytes), and keep the relocation on the offset.
-  (Not wanted, the owner, 2026-12-02: an error; and the far jump has its
+  (Not wanted, the owner's decision: an error; and the far jump has its
   form, `jmpi off,#seg`.)
 
 ### AS-13 A line of 128 characters or more is cut, a comment too
@@ -2062,12 +2023,12 @@ integers of every length). L-08 to L-14 were found with it.
   such as `and some words` is a syntax error, one that is an instruction word is
   assembled. A line of 127 characters or fewer is read as it is written (the character
   count is that of the line before its linefeed, a tab is one character).
-- **Evidence.** Emulator: `asfuzz.py --gen cc --mutate 0.5 -s 21` (2026-10-25: a
+- **Evidence.** Emulator: `asfuzz.py --gen cc --mutate 0.5 -s 21` (a
   comment line of 213 characters whose tail made a symbol), then the lengths 124 to
   133 by hand, for a comment line and for a statement with a comment.
   `ascmp_cases.txt` pins `comment line of 128 characters` and `statement and comment of
-  128 characters`. (An earlier note in this project's records said that a comment
-  could be of any length; that was tried with tails that read as nothing.)
+  128 characters`. (A comment of any length only seems to work when its tail
+  reads as nothing.)
 - **Why.** `getch()` (text 3fa0) reads the source with `fgets()` into a
   buffer of 128 characters (data 6e48): a longer line comes in pieces, and
   each piece is a line to the lexer. The buffer holds 127 characters and
@@ -2078,17 +2039,15 @@ integers of every length). L-08 to L-14 were found with it.
   file is not assembled (the object has what came before). A *comment* of
   127 characters comes out right but counts as two lines (its linefeed is
   the next piece): the line numbers of later messages are one too high.
-  (Measured in the port and under the emulator, step F4b, 2026-12-03.)
-- **This project.** Reproduced since step AS; until then `mutos_as` read the
-  whole line. Nothing in the corpus (no line of the kernel sources,
+  (Measured in the port and under the emulator.)
+- **This project.** Reproduced. Nothing in the corpus (no line of the kernel sources,
   `libc_recon` or the compiler's output has more than 125 characters) has
-  the problem. **Corrected** in the corrected mode since step F4b
-  (2026-12-03; the rule AS-13, `docs/RULES.md`): a line longer than the
+  the problem. **Corrected** in the corrected mode (the rule AS-13, `docs/RULES.md`): a line longer than the
   buffer holds - more than 126 characters, the comment of 127 too - is an
   error ("Line too long (more than 126 characters)"); its rest is read and
   dropped and the statement ends where the buffer ends, so that the next
-  line is the file's next line. (The plan said "longer than 127"; the
-  limit is the buffer's.)
+  line is the file's next line. (The limit is the buffer's: 126, not
+  127.)
 - **Fix idea.** Read the rest of a long line and report it (or skip a
   comment's rest).
 
@@ -2104,10 +2063,9 @@ integers of every length). L-08 to L-14 were found with it.
   `ab<0377>cd` the name ends at the byte (symbol `ab`, then a syntax error). In a
   comment (`| caf<0351>`) or a string (`.asciz *caf<0351>*`) the byte is an
   ordinary character (checked: the same object from `mutos_as`).
-- **Evidence.** Emulator: `asfuzz.py --gen mix --mutate 0.5` (2026-10-25: `<0377>    std`
+- **Evidence.** Emulator: `asfuzz.py --gen mix --mutate 0.5` (`<0377>    std`
   accepted), then by hand over the 128 values. `ascmp_cases.txt` pins `byte 0200`,
-  `byte 0247` and `byte 0351`. The mechanism was not analysed; a character
-  table indexed with a signed `char` would explain a value-dependent result.
+  `byte 0247` and `byte 0351`.
 - **Why.** `yylex()` (text 3a1c) classes a character by its low seven
   bits (`cclass[c & 0177]`, data 4e8a), so a byte of 0200 or more is
   taken for the character 0200 below it, while the reading of a name or a
@@ -2118,14 +2076,12 @@ integers of every length). L-08 to L-14 were found with it.
   words below the table; the new symbol's address becomes the count, and
   appending the symbol to the list writes through `symtail`, still 0,
   into word 8 - crt0's far pointer, through which the system calls go.
-- **This project.** Reproduced since step AS but for `0351`, which is
-  refused at the first system call through the far pointer written over
-  (`src/mutos_as/aslib.c`); until then `mutos_as` refused every such byte
-  in code. Nothing in the corpus has one. (`0200` empties the object
+- **This project.** Reproduced but for `0351`, which is refused at the
+  first system call through the far pointer written over
+  (`src/mutos_as/aslib.c`). Nothing in the corpus has one. (`0200` empties the object
   because its class is NUL's, whose token is 0, the end of the input: the
   parse stops in the middle of the file, before the size of `.text` is
-  kept.) **Corrected** in the corrected mode since step F4b (2026-12-03;
-  the rule AS-14, `docs/RULES.md`, where a token starts): such a byte where
+  kept.) **Corrected** in the corrected mode (the rule AS-14, `docs/RULES.md`, where a token starts): such a byte where
   a token starts, or in the name or number the token is, is an error
   ("Illegal character (0200 or more) in code"), once for each run of them;
   where a token starts it is skipped, in a name or a number it is made a
@@ -2147,8 +2103,8 @@ integers of every length). L-08 to L-14 were found with it.
   from -418 to -1 is one of the 418 words before the table. Some of them
   point below the original's deepest frame, where the segment holds
   zeros: an empty name, a next pointer of 0.
-- **Evidence.** Emulator: `asfuzz.py --mutate` (2026-12-02, the port of
-  `as`: names of 42 characters made by the mutator); `ascmp.py cases`
+- **Evidence.** Emulator: `asfuzz.py --mutate` (names of 42 characters
+  made by the mutator); `ascmp.py cases`
   ("a name hashed below the table", "names hashed below the table").
 - **This project.** Reproduced: the port hashes as the original does and
   writes the word; the segment between the break and the port's own data
@@ -2159,8 +2115,8 @@ integers of every length). L-08 to L-14 were found with it.
   the line number (`z` and 25 `s`: a later message says "line 30857"), -25
   over the location counter (`_` and 27 `t` in `.bss`: a `.bss` of 30,816
   bytes), -23 over the count of symbols (AS-14's crash); the word of -2,
-  `.`'s name, does no harm (step F4b, 2026-12-03). **Corrected** in the
-  corrected mode since step F4b (the rule AS-15, `docs/RULES.md`): the sum
+  `.`'s name, does no harm. **Corrected** in the
+  corrected mode (the rule AS-15, `docs/RULES.md`): the sum
   is taken unsigned, every bucket is one of the table's; a name whose sum
   is not negative keeps its bucket.
 - **Fix idea.** Hash with an `unsigned` sum.
@@ -2173,11 +2129,10 @@ integers of every length). L-08 to L-14 were found with it.
   buffer of two bytes on its stack and makes its value from the first one
   - for `''`, a byte no character was written to, which the calls before
   left there.
-- **Evidence.** Code reading (the port, step AS, 2026-12-02); `ascmp.py
-  cases` ("character constant, empty") pins the refusal.
+- **Evidence.** Code reading (the port); `ascmp.py cases` ("character
+  constant, empty") pins the refusal.
 - **This project.** Refused: `mutos_as` does not model the stack's
-  leftovers. **Corrected** in the corrected mode since step F4b
-  (2026-12-03; the rule AS-16, `docs/RULES.md`): an error, "Empty character
+  leftovers. **Corrected** in the corrected mode (the rule AS-16, `docs/RULES.md`): an error, "Empty character
   constant", and the value 0.
 - **Fix idea.** Report an empty character constant.
 
@@ -2192,11 +2147,9 @@ integers of every length). L-08 to L-14 were found with it.
   `pass2()`'s locals are (with `1000`, the code segment, for the value).
 - **Why.** `eval()` (text 3640) writes the value and jumps to the error
   without writing the type: `pass2()`'s local keeps what it held.
-- **Evidence.** Code reading (the port, step AS, 2026-12-02); the objects
-  of such cases compared with the original's under the emulator.
+- **Evidence.** Code reading (the port); the objects of such cases compared with the original's under the emulator.
 - **This project.** Reproduced (`src/mutos_as/as2.c`, `pass2()`: the two
-  words set as the stack held them). **Corrected** in the corrected mode
-  since step F4b (2026-12-03; the rule AS-17, `docs/RULES.md`) the way the
+  words set as the stack held them). **Corrected** in the corrected mode (the rule AS-17, `docs/RULES.md`) the way the
   owner chose: no object is left after an error - the output is removed
   after pass 2 when an error was reported, so that nothing (`make`) takes
   it for current, and the stale type reaches no file. The listing of `-l`
@@ -2219,23 +2172,22 @@ integers of every length). L-08 to L-14 were found with it.
 - **Why.** `emit_vbyte()` (text 25b4) writes the low byte of an absolute
   value - or, for a value known only in pass 2, pass 2 does - without a
   check.
-- **Evidence.** Emulator (2026-12-02, while choosing what `-1` should do with
-  a constant out of range). Nothing in the tree meets it with `*n`: the
+- **Evidence.** Emulator (found while choosing what `-1` should do with a
+  constant out of range). Nothing in the tree meets it with `*n`: the
   values of `*n` outside -128..127 in the kernel's and the compiler's
   sources are displacements (whose size `as` chooses by the value) or bytes
   of a byte register (`movb al,*/84`). A constant `#n` in a byte form is cut
-  the same way, and there the compiler relies on it (step F4b, 2026-12-03,
-  every source of the tree assembled with the correction): `c1` writes the
+  the same way, and there the compiler relies on it (every source of the
+  tree assembled with the correction): `c1` writes the
   int value of a C expression assigned to a char, and the low byte is what
   C's conversion gives - `parm |= 040000` of the char `parm` in the
   kernel's `amx.c` is `orb *23.(bx),#16384.` (the low byte 0: nothing
-  happens, as in C), `&= ~0200` of a char in `dlock.c` and `slp.c` is
+  happens, as in C - a slip of the Robotron source), `&= ~0200` of a char in `dlock.c` and `slp.c` is
   `andb *7.(bx),#-129.` (the low byte `7F`).
 - **This project.** Reproduced (the port of `as`). `-1`'s `push *n` and
-  `imul ...,*n` - forms the original does not have - are checked since
-  2026-11-14 ("Value out of range for a byte constant *n (-128 to 127)", an
-  error). **Corrected** in the corrected mode since step F4b (2026-12-03;
-  the rule AS-18, `docs/RULES.md`): a byte constant `*n` of the five forms
+  `imul ...,*n` - forms the original does not have - are checked ("Value
+  out of range for a byte constant *n (-128 to 127)", an
+  error). **Corrected** in the corrected mode (the rule AS-18, `docs/RULES.md`): a byte constant `*n` of the five forms
   that write an immediate as a byte (`mov` of a byte, rules 17 and 21; the
   arithmetic and `test`, rules 42 and 44; `int`, rule 72) is checked
   against the form's range - -128..127 where it is sign-extended into a
@@ -2259,22 +2211,22 @@ integers of every length). L-08 to L-14 were found with it.
   output's name is then made from no name, and is empty. And so it does
   after a floating constant that `atof()` cannot convert (L-07, AS-03:
   `.float 1e300`, "floating point over/under flow- assembly aborted",
-  status 4; found 2026-12-13, emulator: `ascmp.py`'s `tmp`).
+  status 4; emulator: `ascmp.py`'s `tmp`).
 - **Why.** `pass2()` (text 2f88) opens the output four times; when one of
   the first two fails it prints the message and calls `exit(4)` - unlike
   `onintr()` and `fatal()`, which close and remove the intermediate file
   first. `onfpe()` (text 2056) calls `exit(4)` after its message the same
   way.
-- **Evidence.** Emulator (2026-12-06, writing the manual pages: a run left
-  `tmp/AS010995` in the emulator's root); the port does the same.
+- **Evidence.** Emulator (a run left `tmp/AS010995` in the emulator's
+  root); the port does the same.
 - **This project.** Reproduced: `mutos_as` leaves the file in the MUTOS
   root's `tmp` (in an installed root, `/tmp`). **Corrected** in the
-  corrected mode since step F6 (2026-12-13, decision 19; the rule AS-19,
+  corrected mode (decision 19; the rule AS-19,
   `docs/RULES.md`): on every way out an intermediate file that is still
   there is closed and removed. The assembler's object, messages and exit
   status do not change.
 - **Fix idea.** Close and remove the intermediate file before `exit(4)`.
-- **Hook** (2026-12-13, [docs/RULES.md](RULES.md)): `rule_as_19()` in
+- **Hook** ([docs/RULES.md](RULES.md)): `rule_as_19()` in
   `as_exit()` (`libc.a`'s `exit()`), which every way out passes.
   `tests/rules/check_corrected.py` assembles two triggers in every mode,
   pinning the files left in the root's `tmp/` (the overflow is the tree's
@@ -2296,7 +2248,7 @@ integers of every length). L-08 to L-14 were found with it.
   twelve branch words but two. For `bc` it holds `72` and for `bnc` `73` -
   the opcodes of `jc` and `jnc` themselves, not of their opposites.
 - **Evidence.** Code reading of the table (`tests/realbin/astables.py
-  --optab`, found 2026-12-06 writing the manual pages), the bytes under the
+  --optab`), the bytes under the
   emulator (`tests/realbin/ascmp.py`'s case "bc and bnc"; the triggers of
   `tests/rules/check_corrected.py`). Whether it is meant is not known, and
   the manual cannot tell: its table of branches
@@ -2310,8 +2262,8 @@ integers of every length). L-08 to L-14 were found with it.
   no assembler source of the tree (the kernel's `mch.s` among them) uses
   one.
 - **This project.** Reproduced: `mutos_as` is the port and has the table.
-  **Corrected** in the corrected mode since 2026-12-13 (the owner's choice
-  of that day; the rule AS-20, `docs/RULES.md`): `bc` and `bnc` are an
+  **Corrected** in the corrected mode (the owner's choice; the rule AS-20,
+  `docs/RULES.md`): `bc` and `bnc` are an
   error - "bc would branch when the carry is clear (blo: when set, bhis:
   when clear)", "bnc would branch when the carry is set (bhis: when clear,
   blo: when set)" -, nothing is written, and no object is left (AS-17).
@@ -2321,8 +2273,8 @@ integers of every length). L-08 to L-14 were found with it.
   takes branches as it does under the original. `blo` and `bhis` are the
   same bytes in either mode, `jc` and `jnc` the short jumps.
 - **Fix idea.** `73` for `bc` and `72` for `bnc` in the table - if the words
-  are ever wanted with the 8086's meaning (not wanted, the owner,
-  2026-12-13: an error, `blo` and `bhis` are there).
+  are ever wanted with the 8086's meaning (not wanted, the owner's
+  decision: an error, `blo` and `bhis` are there).
 
 ## `c0`
 
@@ -2339,13 +2291,12 @@ integers of every length). L-08 to L-14 were found with it.
   divisor of 0 before `cwd` / `idiv`. The 8086 faults whenever the
   quotient's absolute value exceeds 7FFFH (the AP-186 note), the V30
   below -32,767 (its manual) - so -32768 / 1 too, which the 80186 and the
-  80386 allow (Unicorn, the emulator, did not fault there until
-  `mutosemu.py` modelled it, 2026-10-18). On the PDP-11 an overflowing
+  80386 allow (Unicorn, the emulator, does not fault there by itself;
+  `mutosemu.py` models the 8086's division). On the PDP-11 an overflowing
   `div` sets the V bit and does not trap; on the 8086 it is interrupt 0.
 - **Evidence.** Emulator (`c1fuzz.py --gen lconst`'s programs; the
   triggers above, -32768 / 1 with `mutosemu.py`'s 8086 division).
-- **This project.** Refused since `mutos_c0` is the port (2026-10-18;
-  the earlier front end folded it with 16-bit truncation).
+- **This project.** Refused (`mutos_c0`, the port of `c0`).
 - **Fix idea.** Do not fold a division of -32768 by -1 or 1 (or fold it
   by hand: -32768 / 1 is -32768, -32768 % +-1 is 0).
 
@@ -2495,23 +2446,22 @@ integers of every length). L-08 to L-14 were found with it.
   or more, common on a host, is enough: `cc -c
   /tmp/ggg...g/01_floatbas.c` (60 `g`s, 79 characters; the corpus's
   `08_float/01_floatbas.c`, valid C) says `/tmp/ggg...gmain:9: Symbol table
-  overflow` and exits with status 1, no object (2026-12-13).
+  overflow` and exits with status 1, no object.
 - **Mechanism.** `symbol()`'s `#` case (text 0440) copies the name into
   `filename[64]` (data 0b40) without a bound; after it lie `symbuf`,
   `hshused` and the first entries of `hshtab`. v7 too.
 - **Evidence.** Emulator (the trigger; and `cccmp.py files --run -c
-  <the 79 characters>`, the emulated original passes run: `same`,
-  2026-12-13). Found that day as a failure of `make test`:
-  `tests/install/check_install.py` compiled `01_floatbas.c` by its whole
-  path, which in a checkout under `/home/<user>/` has more than 63
-  characters (since 2026-12-13 it compiles it by its short name).
-- **This project.** Reproduced. **Corrected** in the corrected mode since
-  step F6 (2026-12-13, decision 19; the rule C0-09, `docs/RULES.md`) - the
+  <the 79 characters>`, the emulated original passes run: `same`). Found
+  as a failure of `make test`: `tests/install/check_install.py` compiled
+  `01_floatbas.c` by its whole path, which in a checkout under
+  `/home/<user>/` has more than 63 characters (it compiles it by its short
+  name).
+- **This project.** Reproduced. **Corrected** in the corrected mode (decision 19; the rule C0-09, `docs/RULES.md`) - the
   first rule of `c0`: the name stops at its 63rd character, where its 0
   goes, the rest of it read and dropped; messages name the source by those
   63 characters.
 - **Fix idea.** Stop at `filename + 63`.
-- **Hook** (2026-12-13, [docs/RULES.md](RULES.md)): `rule_c0_09()` in the
+- **Hook** ([docs/RULES.md](RULES.md)): `rule_c0_09()` in the
   loop that copies the name (`c0rules/`, new with it).
   `tests/rules/check_corrected.py` compiles two triggers in every mode: a
   valid source by a path of 77 characters ("Symbol table overflow" in the
@@ -2562,7 +2512,7 @@ integers of every length). L-08 to L-14 were found with it.
 
 ## `cpp`
 
-Read in full on 2026-10-22 for its port (`src/mutos_cpp/`,
+Read in full for its port (`src/mutos_cpp/`,
 `tests/realbin/cppmap.txt`); every entry was run under the emulator with
 the trigger given, and the port does the same. v7's `cpp` shares all but
 CPP-01 (a fault of the MUTOS compiler's code, not of the source) and the
@@ -2765,20 +2715,20 @@ consequences of the MUTOS deltas in CPP-10 and CPP-11.
   (text 0c99..0ca2, the call to `pperror()` at 0bd7) reports with
   `lineno[ifno]` as it is. v7's source steps it back for its other
   messages after a line (`missing )`, `redefined`). v7 too.
-- **Evidence.** Emulator (both triggers; found 2026-10-25 while checking
-  the headers in the MUTOS root).
+- **Evidence.** Emulator (both triggers; found while checking the headers
+  in the MUTOS root).
 - **This project.** Reproduced.
 - **Fix idea.** `--lineno[ifno]` around the message, as `dodef()` does
   for `redefined`.
 
 ## `ld`
 
-Read in full on 2026-10-22 for its port (`src/mutos_ld/`,
+Read in full for its port (`src/mutos_ld/`,
 `tests/realbin/ldmap.txt`); every entry with a trigger was run under the
 emulator - most are cases of `tests/realbin/ldcmp.py cases` -, and the
 port does the same. All but LD-04 and LD-08 (the MUTOS deltas
 `bytrel()` and the six bytes of "jmp $") are v7's own. LD-09 to LD-11
-were found on 2026-11-09, with step F2 of the plan. Not bugs: `-r` and
+were found by the test of how a link must end (`docs/RULES.md`). Not bugs: `-r` and
 `-d` refused ("-r and -d flags not supported", exit status 4) - a limit,
 which `mutos_ld` lifts as an extension -, and `-n` making a 0411 output
 like `-i`.
@@ -2877,14 +2827,14 @@ like `-i`.
   the warning's n = 0.
 - **Evidence.** Emulator (`ldcmp.py cases`: `a warning clears an error`).
 - **This project.** Reproduced; corrected in the corrected mode (`-F`,
-  `MUTOS_MODE=corrected`; step F2, 2026-11-09): `errlev` is raised, never
+  `MUTOS_MODE=corrected`): `errlev` is raised, never
   lowered - the case above ends with exit status 1 and the output not
   executable, its bytes the same. A message after such a warning no longer
   starts with `ld:` (`error()` writes it only while `errlev` is 0), as a
   message after an error never does.
 - **Fix idea.** Raise `errlev`, never lower it.
-- **Hook** (2026-11-08, [docs/RULES.md](RULES.md)): `rule_ld_06()`, at the
-  level set; diagnostic with step F0, active since step F2.
+- **Hook** ([docs/RULES.md](RULES.md)): `rule_ld_06()`, at the
+  level set.
   `tests/rules/check_accounting.py` links the case above in every mode,
   `tests/rules/check_corrected.py` five triggers.
 
@@ -2914,16 +2864,15 @@ like `-i`.
   that `finishout()` writes to `tsize` without `add()`'s check.
 - **Evidence.** Emulator (`ldcmp.py cases`: `text 65530 (6 bytes wrap)`).
 - **This project.** Reproduced; corrected in the corrected mode (`-F`,
-  `MUTOS_MODE=corrected`; step F2, 2026-11-09): the six bytes are added by
+  `MUTOS_MODE=corrected`): the six bytes are added by
   `add()`, which says `ld:text overflow` at level 1 - the case above ends
   with exit status 1 and the output not executable, its bytes the same
   (the header still says the wrapped size, as after an overflow of pass
   1). With `-i` or `-n` a text of 65,468 to 65,529 bytes wraps in the
   rounding after it - LD-09, corrected with it.
 - **Fix idea.** `tsize = add(tsize, 6, "text overflow")`.
-- **Hook** (2026-11-08, [docs/RULES.md](RULES.md)): `rule_ld_08()`, where
-  the six bytes are added; diagnostic with step F0, active since step F2
-  (`middle()` hands it `add()`). `tests/rules/check_accounting.py` links
+- **Hook** ([docs/RULES.md](RULES.md)): `rule_ld_08()`, where
+  the six bytes are added (`middle()` hands it `add()`). `tests/rules/check_accounting.py` links
   the case above in every mode, `tests/rules/check_corrected.py` five
   triggers.
 
@@ -2940,15 +2889,15 @@ like `-i`.
   (65,467 before the six bytes, 65,468 since the objects' texts are even)
   the sum passes 65,535. v7's own line (its `nflag` and `iflag`).
 - **Evidence.** Emulator (`ldcmp.py cases`: `text 65528 -i (the rounding
-  wraps)`, `texts of 65468 -n (the rounding wraps)`; found 2026-11-09 while
+  wraps)`, `texts of 65468 -n (the rounding wraps)`; found while
   measuring LD-08's limits: 65,466 bytes with `-i` give 65,472).
 - **This project.** Reproduced; corrected in the corrected mode (`-F`,
-  `MUTOS_MODE=corrected`; step F2, 2026-11-09): the 077 of the rounding is
+  `MUTOS_MODE=corrected`): the 077 of the rounding is
   added by `add()`, which says `ld:text overflow` at level 1 - the two
   cases above end with exit status 1 and the output not executable, their
   bytes the same.
 - **Fix idea.** `tsize = add(tsize, 077, "text overflow") & ~077`.
-- **Hook** (2026-11-09, [docs/RULES.md](RULES.md)): `rule_ld_09()`, where
+- **Hook** ([docs/RULES.md](RULES.md)): `rule_ld_09()`, where
   the text is rounded (`middle()` hands it `add()`, as to LD-08's).
   `tests/rules/check_accounting.py` links `ld -i` with 65,528 bytes in
   every mode, `tests/rules/check_corrected.py` three triggers.
@@ -2973,19 +2922,18 @@ like `-i`.
   (`ld(1)`: the number "sets the size of the data segment") mean the
   size.
 - **Evidence.** Emulator (`ldcmp.py cases`: `-D` - the original's
-  "Multiply defined" -, `-D after the files`, `-D -i`); found 2026-11-09
-  when step F2's test of how a link must end (an executable as long as its
-  header says, `tests/rules/check_corrected.py`) was tried on `ldfuzz.py`'s
-  links (`ld z.a -D 4000`).
-- **This project.** Reproduced. **Corrected** in the corrected mode since
-  step F6 (2026-12-13, decision 19; the rule LD-10, `docs/RULES.md`): pass
+  "Multiply defined" -, `-D after the files`, `-D -i`); found when the test
+  of how a link must end (an executable as long as its header says,
+  `tests/rules/check_corrected.py`) was tried on `ldfuzz.py`'s links (`ld
+  z.a -D 4000`).
+- **This project.** Reproduced. **Corrected** in the corrected mode (decision 19; the rule LD-10, `docs/RULES.md`): pass
   2 pads until the data so far - `dorigin` less the data's origin, as
   `middle()` set it - reaches the number, compared unsigned; the data after
   `-D` and its symbols are where pass 1 put them, and the output is as long
   as its header says.
 - **Fix idea.** Pad while `dorigin` is below the data's origin plus the
   number (`iflag ? 0 : tsize`, as `middle()` set it).
-- **Hook** (2026-12-13, [docs/RULES.md](RULES.md)): `rule_ld_10()`, which
+- **Hook** ([docs/RULES.md](RULES.md)): `rule_ld_10()`, which
   gives `endload()` the end of the pad (in the original mode worked out the
   original's way). `tests/rules/check_corrected.py` links three triggers,
   `tests/rules/check_accounting.py` one; the rule log's `bytes=1` says that
@@ -3009,10 +2957,9 @@ like `-i`.
   `load2()` and `load2td()` then read nothing. `get()` says "Premature EOF"
   only when a stream runs out after it began. v7's own code.
 - **Evidence.** Emulator (`ldcmp.py cases`: `an object of its header
-  only`); found 2026-11-09 by the same test as LD-10, on a damaged
+  only`); found by the same test as LD-10, on a damaged
   object of `ldfuzz.py --mutate 0.5` (seed 3).
-- **This project.** Reproduced. **Corrected** in the corrected mode since
-  step F6 (2026-12-13, decision 19; the rule LD-11, `docs/RULES.md`):
+- **This project.** Reproduced. **Corrected** in the corrected mode (decision 19; the rule LD-11, `docs/RULES.md`):
   `readhdr()` compares where each part of a size other than 0 starts - at
   the places `load2()` reads them, the relocation only where the header
   does not say there is none - with the file's length in words; one that
@@ -3024,20 +2971,20 @@ like `-i`.
   (`fstat()`) in `readhdr()`, or let `dseek()` report a part it cannot
   reach. (`dseek()` may not report it itself: `ld` finds the end of an
   archive, and a file without a word, that way.)
-- **Hook** (2026-12-13, [docs/RULES.md](RULES.md)): `rule_ld_11()` in
+- **Hook** ([docs/RULES.md](RULES.md)): `rule_ld_11()` in
   `readhdr()`, once the header is read. `tests/rules/check_corrected.py`
   links four triggers, `tests/rules/check_accounting.py` one.
 
 ## `cc`
 
-Read in full on 2026-10-24 for its port (`src/mutos_cc/ccport/`,
+Read in full for its port (`src/mutos_cc/ccport/`,
 `tests/realbin/ccmap.txt`); every entry was run under the emulator with
 `fork` and `exece` faked - each is a case of `tests/realbin/cccmp.py
 cases` -, and the port does the same. CC-01, CC-02, CC-04 and CC-06 are
 v7's own (`v7/cc/cc.c` has the same code); CC-03 and CC-05 come with the
 MUTOS deltas (`-K`, the new `-o`). CC-07 is v7's too, met only on a host.
 
-Not a bug (decided 2026-12-13, out of "Suspect"): `-o` with a `.c` or `.o`
+Not a bug (decided after study): `-o` with a `.c` or `.o`
 name, or with a name that starts with `-`. That is the MUTOS delta that
 replaced v7's refusal ("Would overwrite", exit status 8): the name is read
 again as an argument, and the program is named after the first object that
@@ -3049,8 +2996,8 @@ where it surprises: with `-c` (or `-S`, `-P`, `-E`) nothing is linked, so
 such a name names no file - `cc -c -o obj/x.o x.c` writes `x.o` into the
 current directory and ends with exit status 0 -, and `cc -o dir/p.o x.o`
 links the program `p` in the current directory. Traced under the emulator
-on 2026-10-20, read in the binary for the port on 2026-10-24; `mutos_cc`
-does the same in both modes.
+and read in the binary for the port; `mutos_cc` does the same in both
+modes.
 
 ### CC-01 A source's name runs past `ts[]` or its `malloc()` block
 
@@ -3074,7 +3021,7 @@ does the same in both modes.
 - **This project.** Reproduced in `ts[]`, `av[]` and the blocks; refused
   where a pointer leads past the break (memory the original has not
   allocated: what MUTOS has there is not known). **Corrected** in the
-  corrected mode since step F6 (2026-12-13, decision 19; the rule CC-01,
+  corrected mode (decision 19; the rule CC-01,
   `docs/RULES.md`) - on a host, long paths are common: a name that would
   not fit into what is left of its buffer, its 0 included, gets a new block
   before the copy (1050 bytes as the original's, or the name's length if it
@@ -3082,7 +3029,7 @@ does the same in both modes.
   takes its blocks as the original does wherever no name runs past one.
 - **Fix idea.** Check before the copy (`if (tsp + strlen(as) + 1 > tsa +
   CHSPACE + 50)`), or `malloc()` each name.
-- **Hook** (2026-12-13, [docs/RULES.md](RULES.md)): `rule_cc_01()` at the
+- **Hook** ([docs/RULES.md](RULES.md)): `rule_cc_01()` at the
   start of `copy()` - `cc`'s first rule, with `ccrules/` and its mode, found
   before the original's `main()` reads the arguments.
   `tests/rules/check_corrected.py` runs two triggers in every mode, the
@@ -3187,9 +3134,8 @@ does the same in both modes.
   whole name.
 - **Evidence.** Emulator (`cccmp.py files -c a_rather_long_name.c`: no
   pass run, exit status 0; `cccmp.py files a_rather_long_name.c`: the name
-  given to `ld`, the port the same - 2026-12-13); code reading.
-- **This project.** Reproduced until 2026-12-13; since step F6 (decision
-  19) refused in both modes, as `mutos_make` refuses a path component of
+  given to `ld`, the port the same); code reading.
+- **This project.** Refused in both modes (decision 19), as `mutos_make` refuses a path component of
   more than 14 characters (MK-12): a name that ends in `.c` or `.s` with
   more than 14 characters after its last `/` - one that would be a source
   if it were shorter - ends `mutos_cc` in `getsuf()` (exit status 2, "a
@@ -3201,7 +3147,7 @@ does the same in both modes.
 
 ## `c2`
 
-Read in full on 2026-10-25 for its port (`src/mutos_cc/c2port/`,
+Read in full for its port (`src/mutos_cc/c2port/`,
 `tests/realbin/c2map.txt`, `c2dis.py`); every entry was run under the
 emulator - each is a case of `tests/realbin/c2cmp.py cases` -, and the
 port does the same. None needs input that `c1` writes: `c1` puts no label
@@ -3371,7 +3317,7 @@ come with the MUTOS deltas.
 
 ## `ar`
 
-Read in full on 2026-10-26 for its port (`src/mutos_ar/`,
+Read in full for its port (`src/mutos_ar/`,
 `tests/realbin/armap.txt`): none of the 33 functions of `ar.o` differs
 from v7's `ar.c` in what it does, so these are v7's own. Every entry with a
 trigger was run under the emulator - most are cases of
@@ -3394,9 +3340,8 @@ time of the extraction.
   stored under is the last component cut at 14 characters (`DIRSIZ`).
 - **Evidence.** Emulator (`arcmp.py cases`: `long names added twice`, `d a
   long name`, `ra with a long position name`).
-- **This project.** Reproduced until 2026-12-13; since step F6 (decision
-  19) refused - in both modes, though `mutos_ar` has only the original one
-  -, as `mutos_make` refuses a path component that long (MK-12): on MUTOS
+- **This project.** Refused (decision 19) - in both modes, though
+  `mutos_ar` has only the original one -, as `mutos_make` refuses a path component that long (MK-12): on MUTOS
   the kernel cuts such a name to 14 characters, the host's file system does
   not. A name of more than 14 characters after its last `/` (trailing
   slashes left out) - a file to put in, a member to look for, the position
@@ -3463,7 +3408,7 @@ time of the extraction.
 
 ## `ranlib`
 
-Read in full on 2026-10-26 for its port (`src/mutos_ranlib/`,
+Read in full for its port (`src/mutos_ranlib/`,
 `tests/realbin/ranlibmap.txt`): none of the five functions of `ranlib.o`
 differs from v7's `ranlib.c` in what it does, so these are v7's own (that
 file is `nm`'s code; its messages begin with `nm:`). Every entry with a
@@ -3569,7 +3514,7 @@ trigger was run under the emulator - most are cases of
 
 ## `make`
 
-Read in full on 2026-11-02 for its port (`src/mutos_make/`,
+Read in full for its port (`src/mutos_make/`,
 `tests/realbin/makemap.txt`): 49 of the 50 functions of `make.o` are v7's
 (they compile with this project's own `cc -O -Dunix` to the original's bytes,
 given the three header differences listed in `src/mutos_make/make.h`), the
@@ -3779,7 +3724,7 @@ refuses (`mutos_make`: exit status 125, the last line of the messages ends in
 
 ## `size`
 
-Read in full on 2026-11-02 for its port (`src/mutos_size/`,
+Read in full for its port (`src/mutos_size/`,
 `tests/realbin/sizemap.txt`): its one function, `main()` (text 00b6), does
 what v7's `size.c` does. Both entries were run under the emulator - cases of
 `tests/realbin/utilcmp.py cases size` - and the port does the same.
@@ -3814,7 +3759,7 @@ what v7's `size.c` does. Both entries were run under the emulator - cases of
 
 ## `strip`
 
-Read in full on 2026-11-02 for its port (`src/mutos_strip/`,
+Read in full for its port (`src/mutos_strip/`,
 `tests/realbin/stripmap.txt`): none of the three functions differs from v7's
 `strip.c` in what it does. Every entry with a trigger was run under the
 emulator - cases of `tests/realbin/utilcmp.py cases strip` - and the port does
@@ -3877,7 +3822,7 @@ the same.
 
 ## `nm`
 
-Read in full on 2026-11-02 for its port (`src/mutos_nm/`,
+Read in full for its port (`src/mutos_nm/`,
 `tests/realbin/nmmap.txt`): none of the three functions of `nm.o` differs
 from v7's `nm.c` in what it does (it is the code of `ranlib` with another
 `main()`, whose RL-01 .. RL-03 and RL-06 come again here). Every entry with
@@ -3984,7 +3929,7 @@ a trigger was run under the emulator - cases of
 
 ## `tsort`
 
-Read in full on 2026-11-02 for its port (`src/mutos_tsort/`,
+Read in full for its port (`src/mutos_tsort/`,
 `tests/realbin/tsortmap.txt`): none of the eight functions differs from v7's
 `tsort.c` in what it does. Every entry with a trigger was run under the
 emulator - cases of `tests/realbin/utilcmp.py cases tsort` - and the port
@@ -4053,8 +3998,8 @@ does the same.
 
 ## `lorder`
 
-The script (`mutos/mutos_bin/lorder.golden.base64.txt`) read on 2026-11-02
-for `src/mutos_lorder/`; the project runs it, so every entry is the
+The script (`mutos/mutos_bin/lorder.golden.base64.txt`) read for
+`src/mutos_lorder/`; the project runs it, so every entry is the
 script's, reproduced.
 
 ### LO-01 Only `T` and `D` are definitions
@@ -4095,7 +4040,7 @@ script's, reproduced.
 
 ## `ed`
 
-The binary (`mutos/mutos_bin/ed.golden.base64.txt`) read on 2026-11-02 for
+The binary (`mutos/mutos_bin/ed.golden.base64.txt`) read for
 `src/mutos_ed/`: v7's `ed.c` with two changes (`j` with one address, `m`
 onto itself), rebuilt byte for byte by this project's `cc -O -s`; the
 offsets are `tests/realbin/edmap.txt`'s. The bugs are v7's - the two
@@ -4202,7 +4147,7 @@ changes add none.
 ## `em`
 
 The binary (`mutos/mutos_bin/em.golden.base64.txt`), for which no source
-is known, read on 2026-11-02 for `src/mutos_em/`: the original ed with a new
+is known, read for `src/mutos_em/`: the original ed with a new
 `main()` and `commands()` and functions of its own
 (`tests/realbin/emmap.txt`). Its commands are those of George Coulouris's
 `em`, the "editor for mortals" of Queen Mary College, London (1975-76),
@@ -4369,5 +4314,5 @@ arrays are em's) and these.
   traces print a leftover word. Only in the traces.
 - **`tsort`, `findloop()`'s "error 1" and "error 2"** cannot happen when the
   lists are what `index()` makes of them; v7's call for "error 2" passes one
-  argument where `error()` takes two (code reading, 2026-11-02;
-  `mutos_tsort` refuses the case).
+  argument where `error()` takes two (code reading; `mutos_tsort`
+  refuses the case).

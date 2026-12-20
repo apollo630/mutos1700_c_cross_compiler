@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""v30bus.py - the timing programs of step V4's kit (v30kit.py) under a
+"""v30bus.py - the timing programs of the V30 kit (v30kit.py) under a
 model of the bus, beside the times measured on the owner's A7100.
 
-The kit of 2026-11-21 predicted the run times by the NEC manual's clocks
-alone, at the A7100's original 4.9152 MHz (x86sim.py counts them; the kit
-takes 15 MHz since 2026-11-28). The machine they ran
-on (2026-11-21, tests/rules/hwlog_2026-11-21.txt) has its NEC V30 at
+The kit that ran (tests/rules/hwlog_2026-11-21.txt) predicted the run
+times by the NEC manual's clocks alone, at the A7100's original 4.9152
+MHz (x86sim.py counts them; v30kit.py takes 15 MHz by default). The
+machine they ran on has its NEC V30 at
 15 MHz and its memory with 3 or 4 wait states (the owner): a bus cycle
 takes 7 or 8 clocks instead of 4, and short instructions wait for the
 queue rather than for the execution unit. This tool runs one turn of each
@@ -27,7 +27,7 @@ seconds by the manual's clocks alone, by the model, and as measured (the
 user time MUTOS's time printed), and the gains. A multiplication's clocks
 depend on the data; the model gives the manual's lowest and highest.
 
-With --measured the EU counts what step V4b's timing kit measured on the
+With --measured the EU counts what the timing kit measured on the
 owner's V30 (v30time.py, tests/rules/hwlog_v4b_2026-11-21.txt) where it
 differs from the manual (A7100 below): "imul r,r,imm" 40 clocks, 44 when
 the product is negative, with a byte as with a word (the manual: 28-34,
@@ -73,9 +73,9 @@ import v30kit  # noqa: E402
 CC = os.path.join(ROOT, 'mutos_root', 'bin', 'cc')
 QUEUE = 6
 WARM = 300          # instructions run before the turn, to fill the queue
-# the turns of the kit that ran (v30kit.py, --seconds 40, then at 4.9152
-# MHz - since 2026-11-28 the kit has 3.05 times as many) and the user
-# times of MUTOS's time on the A7100, 2026-11-21 (hwlog_2026-11-21.txt)
+# the turns of the kit that ran (v30kit.py, --seconds 40, at 4.9152 MHz -
+# at the default 15 MHz the kit has 3.05 times as many) and the user
+# times of MUTOS's time on the A7100 (hwlog_2026-11-21.txt)
 TURNS = {'bpush': 304, 'bshift': 878, 'bimul': 702}
 MEASURED = {('bpush', '8'): 23.0, ('bpush', 'v'): 22.4,
             ('bshift', '8'): 21.1, ('bshift', 'v'): 18.0,
@@ -84,7 +84,7 @@ REGS = set('ax bx cx dx si di sp bp al ah bl bh cl ch dl dh'.split())
 BRANCHES = set('jo jno jb jae je jne jbe ja js jns jp jnp jl jge jle jg '
                'jcxz loop'.split())
 SHIFTS = ('shl', 'sal', 'shr', 'sar', 'rol', 'ror', 'rcl', 'rcr')
-# the clocks step V4b measured on the owner's V30 where they differ from
+# the clocks the timing kit measured on the owner's V30 where they differ from
 # the manual (hwlog_v4b_2026-11-21.txt; docs/CPU_REFERENCE.md): the
 # lowest and the highest (a negative product) of "imul r,r,imm" with a
 # register source, a byte or a word alike; what a register shift by CL or
@@ -314,7 +314,7 @@ def main(argv):
     hz = mhz * 1e6
     print('v30bus: one turn of each timing program, at %g MHz, %d wait states%s%s'
           % (mhz, wait, ', imul r,r,imm +%d clocks' % imul3 if imul3 else '',
-             ', the clocks measured on the V30 (step V4b)' if measured else ''))
+             ', the clocks measured on the V30 (v30time.py)' if measured else ''))
     print('    program  %-16s bus model        measured' % (
         'EU alone' if measured else 'manual\'s clocks'))
     got = {}

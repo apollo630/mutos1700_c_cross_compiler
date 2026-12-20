@@ -2,7 +2,6 @@
 
 `mutos_ed` is a port of the original MUTOS 1700 `ed`
 (`mutos/mutos_bin/ed.golden.base64.txt`): Unix V7's `ed.c` with two changes.
-Added on 2026-11-02 (`docs/TOOLCHAIN_PLAN.md`, step 9).
 
 The binary was read beside `v7/ed/ed.c` - the binary is the specification,
 v7's source the skeleton - and turned out to be that source with two changes:

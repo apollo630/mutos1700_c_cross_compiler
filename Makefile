@@ -213,7 +213,7 @@ ed:
 em:
 	$(SUBMAKE) -C src/mutos_em
 
-# The corrected copy of libc.a (docs/TOOLCHAIN_PLAN.md, step F3b): the
+# The corrected copy of libc.a (docs/TOOLCHAIN_PLAN.md, decision 14): the
 # original archive with the members of src/libc_fixed/fixed/ replaced
 # (src/libc_fixed/README.md); needs mutos_as, mutos_ar and mutos_ranlib.
 libc_fixed: as ar ranlib
@@ -249,11 +249,10 @@ clean:
 
 # Runs every component's own golden-diff test suite. Each suite is
 # independently authoritative about what "pass" means for that
-# component at its current stage of completeness (see each
-# component's own STATUS.md entry) - this target just runs them all
+# component (see its entry in STATUS.md) - this target just runs them all
 # from one place rather than re-implementing any of their logic.
-# Since step F5 of docs/TOOLCHAIN_PLAN.md (2026-12-03) the tools'
-# default is the corrected mode: every check against the goldens or the
+# The tools' default is the corrected mode (docs/TOOLCHAIN_PLAN.md,
+# decision 13): every check against the goldens or the
 # emulated originals runs them in the original mode itself
 # (MUTOS_MODE=original or -H, whatever the default), and those that test
 # the default compare a run without a switch with the run of the mode
@@ -284,8 +283,7 @@ clean:
 # "out of date". tests/mutos_cc/check_driver.py runs the driver mutos_cc
 # with the ported passes through mutos_root/ - "cc -S", "cc -P" against
 # the goldens, "cc -O -S" (mutos_c2) against the kernel_opt sources,
-# "cc -o" and "cc -O -o" on the construct corpus, and (since 2026-12-13)
-# "cc -O -c" on libc_recon/'s sources against libc.a's atof.o and ecvt.o.
+# "cc -o" and "cc -O -o" on the construct corpus, and "cc -O -c" on libc_recon/'s sources against libc.a's atof.o and ecvt.o.
 # tests/mutos_ar/
 # check_libc.py rebuilds libc.a from its 167 objects with mutos_ar and
 # mutos_ranlib (the same bytes but for __.SYMDEF's time, group and mode),
@@ -330,26 +328,26 @@ clean:
 # calls, of shifts, of products and of fuzz_c.py, c1's and c2's code under
 # x86sim.py, and the lengths c2 counts for the forms (V30_ARGS passes
 # options, e.g. "--calls 3000 --shifts 3000 --products 3000 --fuzz 3000
-# --seed 2") - in the original mode, and since step F5 also, with fewer
-# programs (V30_CORRECTED_ARGS), in the corrected mode, the default with
-# which -1 now builds.
+# --seed 2") - in the original mode, and also, with fewer programs
+# (V30_CORRECTED_ARGS), in the corrected mode, the default with which -1
+# builds.
 # tests/rules/check_v30report.py builds four real kernel sources through
 # the kernel's makefile with CFLAGS="-c -O -K1024 -1" on mutos_make's
 # command line (docs/KERNEL_BUILD_V30.md) and checks scripts/v30report.py
 # on the log: the sum of as's reports, and --forms - each source compiled
 # again with -S has as many 80186/V30 instructions as its report, each a
-# form step V4's kit ran on the V30.
-# tests/rules/check_kernel_mode.py (since step F5) builds five real kernel
+# form the V30 kit (tests/rules/v30kit.py) ran on the V30.
+# tests/rules/check_kernel_mode.py builds five real kernel
 # sources and mch through the kernel's makefile with MUTOS_MODE=original,
 # =corrected and unset (the default's build), and checks that
 # scripts/kcmp.py -t -l accounts for every difference by the rule log
-# (amx.o by C1-03), the kernel's row with conf/arith.a included; since
-# 2026-12-05 also with CFLAGS="-c -O -K1024 -1" in both modes, where the
+# (amx.o by C1-03), the kernel's row with conf/arith.a included; also
+# with CFLAGS="-c -O -K1024 -1" in both modes, where the
 # V30 rules, which both builds have, account for nothing.
 # tests/mutos_cc/fuzz/check_x86sim_v30.py pins what
 # x86sim.py does with the three 80186/V30 forms (values, flags, V30
 # clocks), which mutos_as -1 must take.
-# tests/install/check_install.py (since 2026-12-05) runs scripts/install.sh
+# tests/install/check_install.py runs scripts/install.sh
 # into a temporary prefix, staged with DESTDIR and moved into place: the
 # files and links installed, the installed root compiled into the tools,
 # the installed tools - MUTOS_ROOT unset - giving the build tree's bytes
@@ -496,8 +494,7 @@ check-libcatof: as ld cc ar libc_fixed
 # hand-written cases (tests/realbin/c2cmp.py), and four fixed-seed
 # differential fuzz runs - the real compiler's output for random
 # programs, assembly made for c2's passes, both damaged
-# (tests/realbin/c2fuzz.py); then mutos_as (a re-implementation, not a
-# port): its runs on every golden source and hand-written case put into
+# (tests/realbin/c2fuzz.py); then mutos_as (the port of as): its runs on every golden source and hand-written case put into
 # classes against the emulated original and compared with the classes
 # pinned in tests/realbin/ascmp_goldens.txt and ascmp_cases.txt (a new
 # or a vanished difference fails), and a fuzz run in which the real
@@ -530,8 +527,8 @@ check-libcatof: as ld cc ar libc_fixed
 # and run under the emulator, with and without c2 (check_corrected.py
 # --realbin): C's value with -F, the original's in the original mode - and
 # the triggers of ld's and as's corrections through the emulated originals;
-# then the V30 rules' triggers linked and run, in the original and (since
-# step F5) the corrected mode (check_v30.py --realbin). The ported tools
+# then the V30 rules' triggers linked and run, in the original and the
+# corrected mode (check_v30.py --realbin). The ported tools
 # run in the original mode throughout, whatever the default. Separate
 # from "test" because it needs the Python module "unicorn" (pip install
 # unicorn). See tests/realbin/README.md.
@@ -547,8 +544,8 @@ REALBIN_RANLIBFUZZ_ARGS = -n 150 -s 1
 REALBIN_MAKEFUZZ_ARGS = -n 300 -s 1
 REALBIN_UTILFUZZ_ARGS = -n 300 -s 1
 REALBIN_EDFUZZ_ARGS = -n 400 -s 1
-# The runtime of libc.a that compiled code calls, measured (step F3 of
-# docs/TOOLCHAIN_PLAN.md, section 7.3; tests/libc_runtime/README.md).
+# The runtime of libc.a that compiled code calls, measured
+# (docs/TOOLCHAIN_PLAN.md, section 7.3; tests/libc_runtime/README.md).
 RUNTIME_ARGS =
 check-runtime: all
 	@python3 tests/libc_runtime/rtcheck.py $(RUNTIME_ARGS)

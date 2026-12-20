@@ -50,7 +50,7 @@ SYMDEF_TIME = 602282477
 sys.path.insert(0, os.path.join(REPO, 'tests', 'rules'))
 import modes  # noqa: E402
 # The tools in the original mode where the root's original files are
-# checked, whatever the default (docs/TOOLCHAIN_PLAN.md, step F5).
+# checked, whatever the default (docs/TOOLCHAIN_PLAN.md, decision 13).
 ORIGINAL_ENV = dict(os.environ, MUTOS_MODE='original')
 LINKS = (('lib/cpp', 'mutos_cpp/mutos_cpp'), ('lib/c0', 'mutos_cc/mutos_c0'),
          ('lib/c1', 'mutos_cc/mutos_c1'), ('lib/c2', 'mutos_cc/mutos_c2'),
@@ -122,7 +122,7 @@ def check_files(root):
         t = int(os.stat(libc).st_mtime)
         check(t == SYMDEF_TIME, "lib/libc.a's time is its __.SYMDEF time "
               '(%d, found %d)' % (SYMDEF_TIME, t))
-    # the corrected copy (step F3b): what src/libc_fixed/ built, with its
+    # the corrected copy (decision 14): what src/libc_fixed/ built, with its
     # time (that of its own __.SYMDEF)
     fixed = os.path.join(root, 'lib', 'fixed', 'libc.a')
     built = os.path.join(SRC, 'libc_fixed', 'libc.a')

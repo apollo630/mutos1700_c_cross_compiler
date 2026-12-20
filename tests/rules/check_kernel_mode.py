@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """check_kernel_mode.py - the kernel's real sources built through its
 makefile in each mode, and scripts/kcmp.py accounting for the differences
-(docs/TOOLCHAIN_PLAN.md, step F5; docs/KERNEL_BUILD.md, step 7).
+(docs/TOOLCHAIN_PLAN.md, decision 13; docs/KERNEL_BUILD.md, step 7).
 
 In a scratch kernel tree (tests/mutos_ed/check_editors.py's: the kernel's
 makefile, its headers, mch.c and fakeawk) with the real kernel sources of

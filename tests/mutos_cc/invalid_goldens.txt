@@ -24,9 +24,9 @@
 # statement and the rest of the function; lines 224 to 228 are its valid
 # start (the product, the unsigned loaded into AX), line 229 the first
 # garbage name. mutos_c1, the port of the real c1, writes everything up
-# to there and refuses at the register name (its rname()). See
-# docs/DEVLOG.md's "The round-5 fltprobe goldens". The real assembler
-# refuses it too (real hardware, 2026-10-07): "***ERROR*** syntax error,
+# to there and refuses at the register name (its rname();
+# docs/MUTOS_ORIGINAL_BUGS.md, C1-09). The real assembler refuses it too
+# (real hardware): "***ERROR*** syntax error,
 # line 229" (four times), "..., line 231" (twice), "p19_open3.s: 3
 # errors.", exit status 2, a 0-byte object - fltprobe/p19_as.log.
 fltprobe/p19_open3 228

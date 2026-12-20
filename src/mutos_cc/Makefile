@@ -22,7 +22,7 @@
 #
 # mutos_cc (the driver that runs cpp, c0, c1, c2, as and ld in sequence)
 # is a port of the original MUTOS 1700 cc - v7's cc with the MUTOS
-# deltas - read from its binary (ccport/, docs/TOOLCHAIN_PLAN.md, step 3)
+# deltas - read from its binary (ccport/, docs/TOOLCHAIN_PLAN.md, decision 6)
 # and checked against the original run under an 8086 emulator ("make
 # check-realbin", tests/realbin/cccmp.py). ccport/ccdata.c, the
 # original's initialized segment (text and data: cc is 0407), is
@@ -32,7 +32,7 @@
 # mutos_c2 (the optimizer that "cc -O" runs between c1 and as) is a port
 # of the original MUTOS 1700 c2 - v7's c2 rewritten for the 8086, with
 # passes of its own - read from its binary (c2port/, docs/TOOLCHAIN_PLAN.md,
-# step 4) and checked against the original run under an 8086 emulator
+# decision 7) and checked against the original run under an 8086 emulator
 # ("make check-realbin", tests/realbin/c2cmp.py). c2port/c2data.c, the
 # original's initialized data segment, is generated from the binary by
 # tests/realbin/c2tables.py --c and checked in.

@@ -1,17 +1,12 @@
-# `mutos_c0` as a port of the real `c0` — plan and result
+# `mutos_c0` as a port of the real `c0` — method and result
 
-Written 2026-10-14. `STATUS.md`'s "Next up" item 2 asked for `mutos_c0` to
-cover `tests/mutos_cc/11_kernel` (it refused eight of the nine real kernel
-files) "by the method that made `mutos_c1` exact": a port of the original
-binary, checked against the original running under the emulator
-(`docs/C1_PORT_PLAN.md`, section 7). This is that port.
-
-**Status (2026-10-18): done - `mutos_c0` is the port** (`src/mutos_cc/c0port/`);
-the old from-scratch front end (`c0_lex.c`, `c0_parser.c`, ...) is deleted
-(its last version is in the git history, commit `be26579`). All nine
-kernel files go through `mutos_cpp`, `mutos_c0` and `mutos_c1`
-byte-exact. The port was written on 2026-10-14 and checked, finished and
-switched on 2026-10-18 (section 5).
+`mutos_c0` is the original MUTOS 1700 `c0`, ported from its binary
+(`src/mutos_cc/c0port/`) by the method of `docs/C1_PORT_PLAN.md`: the binary
+the specification, v7's source the scaffold, the original running under the
+emulator the oracle. All nine kernel files of `tests/mutos_cc/11_kernel` go
+through `mutos_cpp`, `mutos_c0` and `mutos_c1` byte-exact. Its representation
+- an image of the original's data segment - became the model of every later
+port (`cpp`, `ld`, `cc`, `c2`, `as`, `make`, `ed`, ...).
 
 ## 1. What was ported
 
@@ -108,18 +103,18 @@ A refusal counts apart: the port must have written a prefix of what the
 original wrote - in each temp file and in the messages before its own
 (after a refusal in the stdio buffers, only the original's flushed 512-byte
 blocks) -, and where the original does not finish, the port must have
-refused. `mutosemu.py` got an `eof_limit`: the original `c0` reads past the
+refused. `mutosemu.py` has an `eof_limit`: the original `c0` reads past the
 end of the file for ever in three places, and each read is a system call
 in the emulator - a thousand reads of nothing stop it.
 
-And `mutosemu.py` got the 8086's shifts. Unicorn executes x86 code as an
+And `mutosemu.py` has the 8086's shifts. Unicorn executes x86 code as an
 80386 does, a shift or rotate by CL taking CL's low five bits; the 8086
 (and its clone K1810WM86, `docs/MUTOS1700_Assembler_as.pdf`) and the V30
 take all of CL (the
 V20/V30 manual: "temp <- CL, while temp != 0"; the 80186 masks, see
-`docs/DEVLOG.md`'s CPU reference). So `fold()` of `1 << 40` is 0 on the
+`docs/CPU_REFERENCE.md`). So `fold()` of `1 << 40` is 0 on the
 hardware and was 256 in the emulator. Every shift by CL in a binary's
-text that could run with CL >= 32 now gets a hook that does the 8086's
+text that could run with CL >= 32 gets a hook that does the 8086's
 shift (for a register operand; a memory operand with CL >= 32 stops the
 run, not modelled), and the port folds as the 8086 does (`c0port/c01.c`,
 as `c1port/c1.h`'s `shl16()`/`sar16()` already did). The same holds for
@@ -171,27 +166,19 @@ Every refusal and every kept case is a bug of the original, listed in
 
 ## 5. Result
 
-Numbers of the final build, 2026-10-18 (see `STATUS.md`):
-
 - **Goldens** (`c0cmp.py goldens`): all 137 `.i` inputs identical to the
   emulated original - `.1`, `.2`, messages and exit status -, the same
   with an ASan/UBSan build.
-- **`make test`**: 121 files byte-exact at all four stages (the 62-file
-  corpus, 50 `fltprobe` files, all nine `11_kernel` files - `02_prim` to
-  `09_amx` new), `p19_open3` and the ten files with the real `c1`'s
-  messages as before; `run_goldens.sh`'s categories 3 (`mutos_c0`
-  refused) and 10 (`mutos_c1` from the goldens alone) are empty.
-- **Differential fuzzing** (`c0fuzz.py`, the final build and emulator):
-  5,800 programs - 2,000 of its own generator, 2,000 of them mutated, 600
-  each of `c1fuzz.py`'s and `fuzz_c.py`'s, 600 of `c1fuzz.py`'s mutated -
-  5,723 identical, **none different**, 22 refused (each checked against
-  the original's prefix: 12 C0-04, 10 C0-06), 55 on which the original
-  does not finish (33 C0-02, 22 C0-03), all refused by the port; 1,000
-  more through an ASan/UBSan build, no report. Before the emulator's
-  division was fixed, 11,800 more, no difference (see `STATUS.md`).
-- **Changed after the first runs**: the port's refusal of a constant
-  shifted by 32 or more (56 of the first 2,000 programs), which rested on
-  the emulator's 80386 shifts and a wrong reading of the V30's - now both
-  shift as the 8086 does (section 3), and those programs are identical;
-  and `-32768 / 1`, which the 8086 refuses to divide and the emulator
-  did not (section 3). The first runs had found no difference otherwise.
+- **`make test`**: every file byte-exact at all four stages (the 62-file
+  corpus, the `fltprobe` files, all nine `11_kernel` files), `p19_open3` and
+  the ten files with the real `c1`'s messages as `invalid_goldens.txt` and
+  `c1_errors.txt` say; `run_goldens.sh`'s categories 3 (`mutos_c0` refused)
+  and 10 (`mutos_c1` from the goldens alone) are empty.
+- **Differential fuzzing** (`c0fuzz.py`): thousands of programs of its own
+  generator, mutated, and of `c1fuzz.py`'s and `fuzz_c.py`'s - none
+  different; the refusals each checked against the original's prefix (C0-04,
+  C0-06), the programs on which the original does not finish (C0-02, C0-03)
+  all refused by the port; an ASan/UBSan build without a report.
+- **The oracle corrected on the way**: a constant shifted by 32 or more, and
+  `-32768 / 1`, rested on the emulator's 80386 semantics - the emulator
+  shifts and divides as the 8086 does (section 3), and the port with it.

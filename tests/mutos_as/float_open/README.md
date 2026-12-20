@@ -1,22 +1,16 @@
-# `tests/mutos_as/float_open/` — floating-point probes `mutos_as` still refuses
+# `tests/mutos_as/float_open/` — floating-point probes without a golden
 
-This directory holds hand-written probes for the real MUTOS 1700 `as`
-whose constants the current `mutos_as` refuses on principle. Every
-constant in them is plain `atof` syntax, so the real `as` is expected to
-assemble them. Because `mutos_as` does not, `../run_goldens.sh` would
-put them in category 3 ("errors calling mutos_as") permanently, so this
-directory is deliberately **not** part of the top-level `make test`.
-Once `mutos_as` reproduces a probe's golden, the probe and its golden
-move to `../float_coverage/` and become regression goldens. That is what
-happened to four of the five probes written here so far: `fltopen.s`
-(2026-09-28), `fltmode.s`, `fltmul.s` and `fltovf.s` (2026-09-29) - see
-`../float_coverage/README.md`.
+The place for hand-written probes of the real MUTOS 1700 `as` whose
+constants `mutos_as` refuses: `../run_goldens.sh` would count them as errors
+permanently, so this directory is not part of `make test`. A probe whose
+golden `mutos_as` reproduces moves to `../float_coverage/` with its golden
+and becomes a regression golden - `fltopen.s`, `fltmode.s`, `fltmul.s` and
+`fltovf.s` were written here.
 
-**There is no open probe at the moment.** The fifth, `fltsig.s`, is
-kept here as evidence: the real `as` refuses it, so it has no golden and
-never will (below).
+There is no open probe. `fltsig.s` stays as evidence: the real `as` refuses
+it, so it has no golden (below).
 
-## `fltsig.s` - resolved without a golden: the real `as` aborts (2026-09-29)
+## `fltsig.s`: the real `as` aborts
 
 `fltovf.s` and `fltsig.s` were written together, for the two ways the
 conversion can leave the format's exponent range (`FLT_RANGE` in
@@ -27,9 +21,8 @@ conversion can leave the format's exponent range (`FLT_RANGE` in
   (`../libc_recon/ldexp.s`) adds the exponent to `fac`'s exponent byte as
   a 16-bit sum, checks only for a signed 16-bit overflow (`jo`) and
   stores the low byte. The real `as` wrote all nine predicted constants
-  byte for byte - wrapped exponent bytes, no diagnostic. `mutos_as`
-  writes them the same way now, and `fltovf.s` has moved to
-  `../float_coverage/`.
+  byte for byte - wrapped exponent bytes, no diagnostic
+  (`../float_coverage/fltovf.s`).
 - **`fltsig.s` - a step inside `atof` overflows**: `flexp` = 5\*\*k in
   the repeated squaring, from k = 55 on - the compiler's `%.17e` text
   from `e-38` down (`e-39` when `atof` drops the 18th digit), although
@@ -75,11 +68,10 @@ the overflowing `dmul`, then `__div0` when `atof` divides by the zero
 `flexp` that is left - and so does `S2`, while `S3` raises only `__ovfl`.
 Two signals at line 41, two messages.
 
-**Consequence for `mutos_as`.** Its refusal of these texts (`FLT_RANGE`:
-"a step of the real assembler's conversion overflows ...") is the
-faithful behaviour: neither assembler writes an object. `mutos_as`
-exits with status 1 on an error, the real `as` with 4 here; that
-difference is known and left as it is. `libcatof.py check` confirms,
+**`mutos_as`** aborts as the original does - exit status 4, no object
+(`fltconst.c` classes such a text as `FLT_RANGE`); the second line of the
+message is what `atof()`'s frame held, which the corrected mode leaves out
+(AS-03). `libcatof.py check` confirms,
 over thousands of random and compiler-shaped texts, that every text
 `fltmodel.py` and `fltconst.c` class as `RANGE` makes `libc.a`'s runtime
 raise `SIGFPE`, and that none of the texts they convert does (zeros
@@ -89,7 +81,7 @@ aside, which the emulator does not model).
 `make -f Makefile.mutos` in this directory is therefore **expected** to
 stop with `*** Error code 4`.
 
-## Also still open
+## Not known
 
 - **LOGHUGE after a dropped digit**: a text with more than 17 or so
   digits and a decimal exponent below -39 minus the digit count -
@@ -127,6 +119,5 @@ stop with `*** Error code 4`.
    and reports "MODEL CONTRADICTED" if a modelled constant fits no
    combination. Then update `fltconst.c` and `fltmodel.py`, move the
    probe and its golden to `../float_coverage/` (its `Makefile`/
-   `Makefile.mutos`), and update `STATUS.md`'s open item 7 and the
-   development log (`docs/devlog/m2_as_float.md`) in the same change
-   (Workflow Guideline 6).
+   `Makefile.mutos`), and add its constants to the tables of
+   `../float_coverage/README.md` in the same change.

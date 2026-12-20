@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""hwkit.py - the hardware check of step F3b: the corrected copy of
+"""hwkit.py - the hardware check of the corrected copy of
 libc.a linked by the original ld on the MUTOS 1700 hardware.
 
 docs/TOOLCHAIN_PLAN.md, F3b: "on the hardware, a program linked by hand
@@ -70,7 +70,7 @@ MAX_INSNS = 20000000
 LD_OPTIONS = ('-i',)     # "cc: ..." options of a trigger cc hands to ld
 
 SCRIPT = '''\
-: hwcheck.sh - step F3b of the cross toolchain, the hardware check of
+: hwcheck.sh - the MUTOS 1700 cross toolchain's hardware check of
 : the corrected copy of libc.a, fixlibc.a. For each trigger program N:
 : the original cc compiles N.c, the original ld links N.o once as cc
 : links it, with /lib/libc.a, into N.H and once with fixlibc.a alone
@@ -119,8 +119,8 @@ esac
 '''
 
 README = '''\
-The hardware check of step F3b of the MUTOS 1700 cross toolchain
-================================================================
+The hardware check of the corrected copy of libc.a (MUTOS 1700 cross toolchain)
+==============================================================================
 
 Made by tests/libc_runtime/hwkit.py. The corrected copy of libc.a -
 fixlibc.a here - linked by the ORIGINAL ld of MUTOS 1700 and run on the
@@ -244,7 +244,7 @@ def predict(trigs, work):
             f.write(copy)
         os.utime(os.path.join(d, 'fixlibc.a'), (t, t))
     # cc without -F: the original mode, whatever the default
-    # (docs/TOOLCHAIN_PLAN.md, step F5) - the kit was predicted so
+    # (docs/TOOLCHAIN_PLAN.md, decision 13) - the kit was predicted so
     env = dict(os.environ, MUTOS_ROOT=MUTOS_ROOT, MUTOS_MODE='original')
     env.pop('MUTOS_RULELOG', None)
     for name, text, exp, opts in trigs:

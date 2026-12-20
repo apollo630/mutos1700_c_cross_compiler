@@ -141,7 +141,7 @@ typedef enum {
 /* Whose runtime the conversion runs on (docs/RULES.md, L-05): libc.a's,
  * whose dmul forms the inexact product described above - what the real
  * assembler and the real c1 compute -, or the corrected copy of libc.a
- * that the corrected mode links (src/libc_fixed/, step F3b), whose dmul
+ * that the corrected mode links (src/libc_fixed/, decision 14), whose dmul
  * rounds the exact product to nearest, ties to even. Nothing else of the
  * conversion differs between them: the copy corrects neither ldexp()'s
  * wrapped exponent (L-06) nor the overflow of 5**k (L-07), and a zero is

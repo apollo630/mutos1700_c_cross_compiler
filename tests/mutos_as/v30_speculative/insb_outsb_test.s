@@ -1,8 +1,8 @@
 | ============================================================
 | insb_outsb_test.s
 |
-| Speculative-opcode test file for MUTOS mutos_as. Covers TWO
-| STATUS.md table rows together (same natural I/O pair, same
+| 80186/V30 test file for mutos_as -1. Covers TWO
+| instructions together (same natural I/O pair, same
 | pairing convention already used for INSW/OUTSW in
 | tests/mutos_as/kernel_opt/mch_insw_outsw.s):
 |

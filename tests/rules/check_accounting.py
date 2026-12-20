@@ -5,7 +5,7 @@ docs/TOOLCHAIN_PLAN.md, section 7.2).
 
 mutos_cc compiles each source once as the original does (no switch,
 MUTOS_MODE=original: the original mode whatever the default,
-docs/TOOLCHAIN_PLAN.md, step F5) and once with each of -H, -F, -H -1 and
+docs/TOOLCHAIN_PLAN.md, decision 13) and once with each of -H, -F, -H -1 and
 -F -1, the rule log on (MUTOS_RULELOG, src/h/mutos_mode.h), in four stages
 - "cc -S" (c1's .s), "cc -O -S" (c2's), "cc -O -c" (the object, through c2
 and as) and, for a program, "cc -o" (linked by ld) - and "cc -c" with
@@ -52,7 +52,8 @@ output's bytes are the same - where both leave an output, and but where
 the entry says that the rule moves them (bytes=1: LD-10, -D's pad).
 
 --report prints, from the runs in the original mode, which rules the code
-met (the diagnostic hooks of step F0): per rule, how often and where.
+met (the rules' hooks report it in either mode): per rule, how often and
+where.
 
 Usage:
     check_accounting.py [--cc PATH] [--fuzz N] [--calls N] [--seed S] [-j JOBS]

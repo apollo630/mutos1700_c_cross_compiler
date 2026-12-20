@@ -1,6 +1,6 @@
 /*
  * V30-IMUL in c2 - the length of "imul r,*n." when a branch is measured
- * (docs/TOOLCHAIN_PLAN.md, section 7.4, step V3; docs/RULES.md).
+ * (docs/TOOLCHAIN_PLAN.md, section 7.4; docs/RULES.md).
  *
  * The rule itself is c1's (c1rules/v30_imul.c): under -1, "mov cx,*n." /
  * "imul cx" is written as "imul ax,*n." (6B /r ib) or "imul ax,#n" (69 /r
@@ -13,8 +13,8 @@
  * finds a register in the first two characters, "ax" - 2 bytes. The
  * form has 3 or 4 (and with an operand in memory in the middle, which
  * c1 does not write, up to 6). A branch over enough of them that c2
- * makes short would not reach; mutos_as refuses such a branch (since
- * 2026-11-15), so that the compilation would fail. Under -1 the hook
+ * makes short would not reach; mutos_as refuses such a branch, so that
+ * the compilation would fail. Under -1 the hook
  * adds the bytes the original leaves out: the constant's (1 after "*",
  * else 2) and, for the form with three operands, the displacement of
  * the one in the middle.

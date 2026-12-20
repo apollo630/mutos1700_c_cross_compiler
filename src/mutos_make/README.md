@@ -5,11 +5,11 @@
 Every function of the binary was read instruction by instruction beside
 `v7/make/` - the binary is the specification, v7's source the skeleton - and
 the port does what the binary does, its quirks included
-(`docs/MUTOS_ORIGINAL_BUGS.md`, MK-01 ..). Added on 2026-11-02
-(`docs/TOOLCHAIN_PLAN.md`, step 7).
+(`docs/MUTOS_ORIGINAL_BUGS.md`, MK-01 ..).
 
 `tests/realbin/makemap.txt` maps every function to its text offset in the
-stripped binary and gives the data of the program; `tests/realbin/makedis.py`
+stripped binary (a 0411 a.out: text 16192, data 3288, bss 6430 bytes) and
+gives the data of the program; `tests/realbin/makedis.py`
 disassembles one function by name, `tests/realbin/maketables.py` prints and
 checks the data the port is generated from. The comments in the sources
 carry the offsets.
@@ -35,9 +35,9 @@ from a build for the host is the representation and the libc.a underneath:
 - but the number of the process a command runs in (v7's `waitpid`, the
   port's `waitpid_`) is the host's `pid_t`: a host's process numbers go
   above 32767 (Linux's `pid_max` is 4194304 on a 64-bit system with
-  systemd), MUTOS's do not. Kept in 16 bits until 2026-11-28, such a number
-  never was the one `wait()` returned, and make stopped after the first
-  command with `Make: bad wait code.  Stop.`;
+  systemd), MUTOS's do not. Kept in 16 bits, such a number would never be
+  the one `wait()` returns, and make would stop after the first command
+  with `Make: bad wait code.  Stop.` (`tests/mutos_make/check_pid.py`);
 - the structures are the originals' in what they hold (`nameblock` 12
   bytes, `lineblock` 6, `depblock` 4, `shblock` 4, `varblock` 8, `pattern`
   4, `opendir` 6, `chain` 4); the heap they live in is the host's but it is
@@ -188,7 +188,7 @@ and the emulator cannot signal it from outside), and the effect of a
 - A byte of 0x80 or more indexes `funny[]` below its start. The first fifty
   or so of those 128 bytes are the tail of libc's ctype table - static data,
   which the port could model -, the rest variables of libc.a that change in
-  a run; the port refuses all of them for now, which includes a German
+  a run; the port refuses all of them, which includes a German
   umlaut in a name or in a command that has no shell character.
 - The order of the directory is sorted, not the disk's; the 14-character
   policy and the empty path name are V7's, not measured on the hardware.

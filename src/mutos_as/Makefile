@@ -1,7 +1,7 @@
 # Makefile - MUTOS 1700 assembler (mutos_as)
 #
 # mutos_as is a port of the original MUTOS 1700 as, read from its binary
-# (mutos/mutos_bin/as.golden.base64.txt; docs/TOOLCHAIN_PLAN.md, step AS):
+# (mutos/mutos_bin/as.golden.base64.txt; docs/TOOLCHAIN_PLAN.md, decision 9):
 #
 #   as.h      the memory image and the layout of the original's data
 #   as1.c     yyparse() - v7's yaccpar on the binary's tables - and the

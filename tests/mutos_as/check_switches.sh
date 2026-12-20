@@ -9,9 +9,8 @@
 #
 #   1. With -1 each assembles, and to the object recorded in
 #      v30_speculative/v30_with_1.md5
-#      (the bytes of 2026-10-20, before the switch existed, checked against
-#      the build of the day before; independently decoded and cross-checked
-#      against NASM, see README.md).
+#      (independently decoded and cross-checked against NASM, see
+#      README.md).
 #   2. Without -1 the object is not that one: the mnemonics are words
 #      referring to undefined externals and the 80186 forms of push, imul
 #      and the shifts are refused, as the original does (AS-02 in
@@ -19,24 +18,22 @@
 #      two runs with the emulated original).
 #   3. With -1 the one line on the standard error that reports the
 #      80186/V30 instructions (docs/TOOLCHAIN_PLAN.md, decision 16) is the
-#      one in v30_speculative/v30_with_1.report - its counts checked on
-#      2026-11-08 against objdump -m i8086 on the objects' text, by opcode.
+#      one in v30_speculative/v30_with_1.report - its counts checked
+#      against objdump -m i8086 on the objects' text, by opcode.
 #
-# Since step F4b (2026-12-02) -1 has the 80186/V30's words alone (the eight
-# spellings of the re-implementation - inb, outb, movsw, scas, scasb, repe,
-# repne, bloss - are names, as in the original), and a shift count of -1
-# must be 0 to 31 and known in pass 1 (shift_rotate_imm_count_test.s lost
-# its count of 33, its recorded object and report with it).
+# -1 has the 80186/V30's words alone (other 8086 spellings - inb, outb,
+# movsw, scas, scasb, repe, repne, bloss - are names, as in the original),
+# and a shift count of -1 must be 0 to 31 and known in pass 1.
 #
-# -C (found 2026-10-25 by running the original, tests/realbin/ascmp.py): a
+# -C (found by running the original, tests/realbin/ascmp.py): a
 # symbol that is defined, not .globl and starts with a capital L is left out
 # of the symbol table; the others stay. The original's own runs are pinned by
 # make check-realbin (ascmp_goldens.txt); here, on the host only, a small
 # source: 4 symbols without -C (48 bytes), 2 with it (24 bytes).
 #
-# Besides the switches (since 2026-11-15): a short jump that does not reach
-# its target is an error, as in the original. Since the port of as (step AS)
-# the messages and exit statuses are the original's (an error: status 2).
+# Besides the switches: a short jump that does not reach its target is an
+# error, as in the original, with the original's messages and exit
+# statuses (an error: status 2).
 #
 # Usage: MUTOS_AS=../../src/mutos_as/mutos_as ./check_switches.sh
 # Exit status 0 if everything holds.
@@ -45,7 +42,7 @@ set -u
 
 # What is pinned here is the original's behaviour: as runs in the
 # original mode, whatever their default (src/h/mutos_mode.h; docs/TOOLCHAIN_PLAN.md,
-# step F5). A switch on a command line below still counts.
+# decision 13). A switch on a command line below still counts.
 MUTOS_MODE=original
 export MUTOS_MODE
 cd "$(dirname "$0")/v30_speculative"
@@ -129,8 +126,8 @@ if ! "$MUTOS_AS" -1 "$tmp/l.s" -o "$tmp/l.o" >"$tmp/log" 2>&1 || \
 fi
 # a count that is a symbol defined before: its value (the port, like the
 # original, knows it in pass 1); one defined after, or an expression of
-# one, is the original's "Value error", as without -1 (step F4b: the
-# length of the instruction is decided in pass 1)
+# one, is the original's "Value error", as without -1 (the length of the
+# instruction is decided in pass 1)
 printf 'N=3\n.text\n\tsal\tax,*N\n' > "$tmp/p.s"
 if ! "$MUTOS_AS" -1 "$tmp/p.s" -o "$tmp/p.o" >"$tmp/log" 2>&1 || \
    [ "$(od -An -tx1 -j16 -N3 "$tmp/p.o" | tr -d ' \n')" != "c1e003" ]; then
@@ -145,7 +142,7 @@ for c in 'sal ax,*N|N=1' 'sal ax,*N|N=3' 'shr (bx),*N+1|N=2' 'rol cl,*L1|L1: nop
         bad=$((bad + 1))
     fi
 done
-# the count 0 to 31 (step F4b): the range in which the 80186, which masks
+# the count 0 to 31: the range in which the 80186, which masks
 # the count to five bits, and the V30, which does not, give the same
 # result; any other count is an error, also behind a symbol defined before
 for c in 'sal ax,*0' 'sar bp,*31.' 'rolb (si),*/1f' 'N=31.|shl dx,*N'; do
@@ -165,8 +162,8 @@ for c in 'sal ax,*32.' 'sal ax,*33.' 'sal ax,*300.' 'shr bx,*-1' 'rcrb 4(bp),*/2
         bad=$((bad + 1))
     fi
 done
-# the eight spellings of the re-implementation are gone (step F4b): with
-# -1 too each is a name, as in the original (AS-02) - a word of data
+# other 8086 spellings are no words: with -1 too each is a name, as in the
+# original (AS-02) - a word of data
 for w in inb outb movsw scas scasb repe repne bloss; do
     printf '.text\n\t%s\n' "$w" > "$tmp/p.s"
     if ! "$MUTOS_AS" -1 "$tmp/p.s" -o "$tmp/p.o" >"$tmp/log" 2>&1 || \

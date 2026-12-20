@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """utilcmp.py - mutos_size, mutos_strip, mutos_nm, mutos_tsort and
-mutos_lorder (step 8), the ports of the real size, strip, nm, tsort and
+mutos_lorder, the ports of the real size, strip, nm, tsort and
 lorder, against the originals.
 
 The original MUTOS 1700 tools (mutos/mutos_bin/<tool>.golden.base64.txt) run

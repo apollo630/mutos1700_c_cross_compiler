@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""v30kit.py - the hardware check of step V4: the 80186/V30 code of -1
+"""v30kit.py - the hardware check of -1: the 80186/V30 code of -1
 run on the MUTOS 1700 hardware (the owner's A7100 with the NEC V30).
 
-docs/TOOLCHAIN_PLAN.md, section 7.4, step V4: "probes of each form with
+docs/TOOLCHAIN_PLAN.md, section 7.4: "probes of each form with
 edge values, a program per rule that prints its values, ... the gain
 measured". The hardware has no tool that knows -1 - its as has none of
 the 80186 instructions -, so everything is built here, by the cross
@@ -58,8 +58,8 @@ Usage:
 empty). --tar: also a tar file of the kit. --seconds: the time a timing
 program's 8086 code is to take by its V30 clocks at the processor clock
 (default 40). --mhz: the processor clock in MHz (default 15, the NEC V30
-in the owner's A7100; until 2026-11-28 the kit took the 4.9152 MHz of
-the A7100's original 8086). --check: the prediction only, no kit written
+in the owner's A7100; 4.9152 for the A7100's original 8086, as in the
+kit of hwlog_2026-11-21.txt). --check: the prediction only, no kit written
 (in "make check-realbin", with --seconds 2). Exit status 0 if the
 prediction holds, 1 otherwise. Requires the Python module "unicorn" and
 a built tree ("make").
@@ -94,7 +94,7 @@ CC = os.path.join(MUTOS_ROOT, 'bin', 'cc')
 AS = os.path.join(MUTOS_ROOT, 'bin', 'as')
 NM = os.path.join(MUTOS_ROOT, 'bin', 'nm')
 # the processor clock: the owner's A7100 has a NEC V30 at 15 MHz (a clock
-# of 67 ns) in the place of its original 8086 at 4.9152 MHz (2026-11-21)
+# of 67 ns) in the place of its original 8086 at 4.9152 MHz
 MHZ = 15.0
 MAX_INSNS = 400000000
 
@@ -1002,7 +1002,7 @@ def kernel_forms(work, bad):
 # ---- the kit ----------------------------------------------------------------
 
 SCRIPT = '''\
-: v30check.sh - step V4 of the cross toolchain, the check of the 80186
+: v30check.sh - the MUTOS 1700 cross toolchain's check of the 80186
 : and V30 code of the switch -1 on the hardware. It needs the NEC V30.
 : probe.v runs every form the rules of -1 write. Each program N prints
 : its values twice, as 8086 code N.8 and as V30 code N.v. All of it is
@@ -1063,8 +1063,8 @@ esac
 '''
 
 README = '''\
-The hardware check of step V4 of the MUTOS 1700 cross toolchain
-===============================================================
+The hardware check of -1 (MUTOS 1700 cross toolchain)
+=====================================================
 
 Made by tests/rules/v30kit.py. The 80186/V30 code that the switch -1
 of the cross toolchain makes (cc -1: push of a constant, a shift by a

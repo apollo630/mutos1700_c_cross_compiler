@@ -54,7 +54,7 @@ def run_orig(src, tmp):
 
 def run_port(src, tmp, port):
     t1, t2 = os.path.join(tmp, 'p.1'), os.path.join(tmp, 'p.2')
-    # the original mode, whatever the default (docs/TOOLCHAIN_PLAN.md, step F5)
+    # the original mode, whatever the default (docs/TOOLCHAIN_PLAN.md, decision 13)
     r = subprocess.run([port, src, t1, t2], capture_output=True, cwd=tmp,
                        timeout=120, env=dict(os.environ, MUTOS_MODE='original'))
     read = lambda p: open(p, 'rb').read() if os.path.exists(p) else b''

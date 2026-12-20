@@ -149,7 +149,7 @@ def port_trees(t1, t2, port):
     with tempfile.TemporaryDirectory() as tmp:
         dump = os.path.join(tmp, 'trees')
         # the original mode, whatever the default (docs/TOOLCHAIN_PLAN.md,
-        # step F5)
+        # decision 13)
         env = dict(os.environ, C1PORT_TREES=dump, MUTOS_MODE='original')
         p = subprocess.run([port, t1, t2, os.path.join(tmp, 'out.s')],
                            env=env, capture_output=True, timeout=120)

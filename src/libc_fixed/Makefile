@@ -1,5 +1,5 @@
 # src/libc_fixed/ - the corrected copy of libc.a (docs/TOOLCHAIN_PLAN.md,
-# section 7.3, step F3b; decision 14): the original archive with the
+# section 7.3, decision 14): the original archive with the
 # members whose corrected source is in fixed/ replaced in place
 # (fix_archive.py, with mutos_as, mutos_ar and mutos_ranlib). The MUTOS
 # root holds it as lib/fixed/libc.a (scripts/mutos_root.sh). The same for

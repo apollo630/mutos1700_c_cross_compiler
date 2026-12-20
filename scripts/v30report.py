@@ -24,7 +24,7 @@ scratch directory - the tree gets no file -, and checks the assembler
 text it gives: that its 80186/V30 instructions, by kind, are as many as
 the build's report of that source counted (mutos_as counts them from the
 bytes, so an instruction the text check would not see shows), and that
-each is one of the forms step V4's kit ran on the NEC V30
+each is one of the forms the V30 kit ran on the NEC V30
 (tests/rules/v30kit.py, which takes PROBED from here): "push" of "*n." or
 "#...", "sal"/"sar"/"shr" of AX, BX, CX, DX, SI or DI by 3 to 15, "imul
 ax," with "*n." or "#n". Run it in the environment the build ran in

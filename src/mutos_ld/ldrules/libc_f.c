@@ -1,7 +1,7 @@
 /*
  * LIBC-F - the corrected mode links the corrected copy of libc.a
  * (docs/RULES.md, "The corrected copy of libc.a"; docs/TOOLCHAIN_PLAN.md,
- * decision 14, step F3b).
+ * decision 14).
  *
  * Hook: getfile() (ld.c), where -lX's name has been written as
  * "/usr/lib/libX.a" and the original opens "/lib/libX.a" (the address
@@ -9,8 +9,8 @@
  *
  * The corrected mode: "/lib/fixed/libX.a" first - the MUTOS root's
  * lib/fixed/, where the build puts the corrected copy of libc.a
- * (src/libc_fixed/); the place was decided by the project owner on
- * 2026-11-09. Without such a file the original's lookup goes on. The
+ * (src/libc_fixed/); the place is the project owner's choice. Without
+ * such a file the original's lookup goes on. The
  * name the messages give stays the original's "/lib/libX.a" (the
  * copy's name is not in the original's image).
  *

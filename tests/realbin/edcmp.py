@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""edcmp.py - mutos_ed and mutos_em (step 9), the ports of the real ed and
+"""edcmp.py - mutos_ed and mutos_em, the ports of the real ed and
 em, against the originals.
 
 The original MUTOS 1700 editors (mutos/mutos_bin/ed.golden.base64.txt,

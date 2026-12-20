@@ -1,6 +1,6 @@
-Step V4, the kernel built with -1 (docs/KERNEL_BUILD_V30.md), on the owner's
+The kernel built with -1 (docs/KERNEL_BUILD_V30.md), on the owner's
 A7100 (NEC V30 at 15 MHz, memory with 3 or 4 wait states) under MUTOS 1700,
-reported 2026-11-28 (STATUS.md, "The kernel with -1"). Four parts, each as
+reported 2026-11-28 (STATUS.md, "The MUTOS kernel"). Four parts, each as
 the host or the machine printed it; the lines starting "#" are not theirs.
 
 # 1. On the host, step 5 of the guide: "v30report.py ../build.log --forms".
@@ -76,7 +76,7 @@ c_M7100.o                c              same
 ../sys/sysx.o            sysx           header: text 386 data 158 bss 0, reference 380 158 0
 mutos                    mutos          header: text 50496 data 8288 bss 44600, reference 49152 8288 44600
 
-# 3. Step 7.3: the kit of 2026-11-28 (tests/rules/v30kit.py, 15 MHz) run
+# 3. Step 7.3 of the guide: the V30 kit (tests/rules/v30kit.py, 15 MHz) run
 #    under the kernel with -1: the file log of "sh v30check.sh >log 2>&1",
 #    its last three lines the whole run under time. The ten files sent
 #    with it under expect/'s names (probe.out, probe.tw and the eight N.out)

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""v30time.py - the timing kit of step V4b: each 80186/V30 form of -1,
+"""v30time.py - the timing kit of -1: each 80186/V30 form of -1,
 and the 8086 sequence it replaces, timed alone on the owner's A7100 (NEC
 V30 at 15 MHz, memory with 3 or 4 wait states).
 
-Step V4's timing programs (v30kit.py), under the bus model of v30bus.py,
+The V30 kit's timing programs (v30kit.py), under the bus model of v30bus.py,
 came out as measured but for one: bimul.v, the loop of products as V30
 code, took 13.6 s where the NEC manual's 28-34 clocks for "imul r,r,imm"
 (36-42 with a word) give 10.8-12.2 s. This kit times the forms one by
@@ -42,7 +42,7 @@ Every routine returns AX; what the K1 and the K2 routine return is
 computed here (16-bit arithmetic) and must be what vtime.v prints - on
 the host under tests/realbin/mutosemu.py (times() is 0 there), with the
 iterations divided by --scale, and on the machine, in full. The kit is
-flat - no subdirectory: a copy of the kit onto the CF card left step V4's
+flat - no subdirectory: a copy of the V30 kit onto the CF card left its
 expect/ empty. Its script, v30time.sh, compares the values with cmp and
 copies the timings into the log.
 
@@ -60,7 +60,7 @@ checked, none written (in "make check-realbin"). --scale: the divisor of
 the iterations for the run under the emulator (default 500). --analyze:
 the clocks of each unit from a log (or vtime.tim) the machine wrote,
 beside the manual's, the bus model's, and the bus model's with the clocks
-step V4b measured (v30bus.A7100), then the clock and the bus, a shift, a
+this kit measured (v30bus.A7100), then the clock and the bus, a shift, a
 product as measured. Exit status 0 if the values
 hold, 1 otherwise. Requires the Python modules unicorn and capstone and a
 built tree ("make").
@@ -95,7 +95,7 @@ import v30kit  # noqa: E402
 CC, AS = v30kit.CC, v30kit.AS
 K1, K2 = 8, 72
 TICKS = 20              # MUTOS's HZ: times() counts in 1/20 s
-MHZ, WAIT = 15.0, 3     # the owner's V30 (2026-11-21)
+MHZ, WAIT = 15.0, 3     # the owner's V30
 X8 = (0, 1, 0x7f, 999, 0x1234, 0x7fff, 0x8000, 0xffff)
 N8 = (0, 1, 7, 10, 100, 127, -1, -7, -128)
 NW = (300, 1000, 12345, -300, -32768)
@@ -184,8 +184,8 @@ def units():
         Unit('sali15', 'clock', ['sal\tax,*15.'], repeat(lambda v: v << 15), reset=RESET_AX),
         Unit('sali3', 'clock', ['sal\tax,*3.'], repeat(lambda v: v << 3), reset=RESET_AX),
         # aam as its two bytes D4 0A, which the kit had when it ran: the
-        # original as - the port since step AS, in the original mode in
-        # which the kit is assembled - writes D6 0A for the word (AS-04)
+        # original as - and its port in the original mode, in which the
+        # kit is assembled - writes D6 0A for the word (AS-04)
         Unit('aam', 'clock', ['.byte\t/d4,/0a'], repeat(aam), reset=RESET_AX),
         Unit('mul', 'clock', ['mov\tax,bx', 'mul\tcx'], lambda x, m, k: u16(x * 10),
              pre=['mov\tcx,*10.']),
@@ -375,7 +375,7 @@ def data_cycles(mnem, ops):
 def turn_clocks(text, start, cl, wait, high, measured=False):
     """The bus model's clocks of a turn of the routine's loop (and the
     EU's alone), in the steady state: three turns less two; measured: the
-    EU's clocks as step V4b measured them (v30bus.A7100)."""
+    EU's clocks as this kit measured them (v30bus.A7100)."""
     ins = decode(text, start)
     jmp = [x for x in ins if x[1] == 'jmp'][-1]
     top = int(jmp[2], 0)
@@ -423,7 +423,7 @@ def plan_of(pred):
 
 # ---- the kit ----------------------------------------------------------------
 
-SCRIPT = ''': v30time.sh - step V4b of the cross toolchain: each 80186/V30 form
+SCRIPT = ''': v30time.sh - the MUTOS 1700 cross toolchain's timing kit: each 80186/V30 form
 : of -1, and the 8086 code it replaces, timed alone. It needs the NEC
 : V30. vtime.v prints its values to vtime.out, compared with vtime.exp,
 : and its timings to vtime.tim, copied into the log. Nothing outside
@@ -443,12 +443,12 @@ echo timings:
 cat vtime.tim
 '''
 
-README = '''The timing kit of step V4b of the MUTOS 1700 cross toolchain
-=============================================================
+README = '''The timing kit of -1 (MUTOS 1700 cross toolchain)
+==================================================
 
 Made by tests/rules/v30time.py. Each form the switch -1 writes, and the
 8086 code it replaces, timed alone on the NEC V30, so that its clocks are
-measured: step V4's loop of products was slower than the NEC manual's
+measured: the V30 kit's loop of products was slower than the NEC manual's
 clocks for "imul r,r,imm" allow.
 
 vtime.v NEEDS THE NEC V30 (or an 80186). Nothing outside this directory
@@ -473,7 +473,7 @@ sali15, sali3, aam, mul (the clock); i3bN "imul ax,bx,*N.", i3wN "imul
 ax,bx,#N", i1 "mov ax,bx" / "imul cx" with cx = m, i2b10 / i2w300 "mov
 ax,bx" / "imul ax,*10." (#300.) as c1 writes it, i8b10 / i8w300 "mov
 ax,bx" / "mov cx,*10." (#300.) / "imul cx", the 8086 code it replaces;
-body8, bodyv the body of step V4's bimul loop as 8086 and as V30 code.
+body8, bodyv the body of the V30 kit's bimul loop as 8086 and as V30 code.
 
 The sources are vtime.c and vt*.s, for reading; the script does not use
 them.

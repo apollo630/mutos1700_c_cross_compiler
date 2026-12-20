@@ -7,9 +7,9 @@
  *
  * THE MODE. A tool behaves either as the original MUTOS 1700 binary does,
  * its bugs included (the original mode), or with the bugs of
- * docs/RULES.md corrected (the corrected mode). Since step F5 of the plan
- * (2026-12-03) the corrected mode is the default; until then it was the
- * original mode, and the original's behaviour stays selectable. The mode
+ * docs/RULES.md corrected (the corrected mode). The corrected mode is the
+ * default (docs/TOOLCHAIN_PLAN.md, decision 13); the original's behaviour
+ * stays selectable. The mode
  * is chosen
  *   - by a switch on the command line of cc, as and ld: -F (the corrected
  *     mode, "fixed") or -H (the original's behaviour, "historic"); when
@@ -21,8 +21,8 @@
  *     error.
  * cc puts the mode a switch chose into the environment of the passes it
  * runs (c0, c1, as, ld): the passes need no new argument - c0, for one,
- * takes any fourth argument for -p's profiling. The names were confirmed
- * by the project owner on 2026-11-08.
+ * takes any fourth argument for -p's profiling. The names are the project
+ * owner's choice.
  *
  * THE RULE LOG. A developer aid: when the environment variable
  * MUTOS_RULELOG names a file, every rule hook a tool passes appends one
@@ -66,7 +66,7 @@
 #define MUTOS_ORIGINAL      0
 #define MUTOS_CORRECTED     1
 
-/* The default, since step F5 of the plan (decision 13): the corrected mode. */
+/* The default (decision 13): the corrected mode. */
 #define MUTOS_MODE_DEFAULT  MUTOS_CORRECTED
 
 /* The switch letters: -F the corrected mode, -H the original's. */

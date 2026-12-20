@@ -3,10 +3,8 @@
 Two members of the real MUTOS 1700 `libc.a` (`tests/mutos1700_libc/`) are
 compiled C, and their sources are known: they are v7's. `mutos_cc -O -c`
 makes each of them byte for byte, through the whole chain - `cpp`, `c0`,
-`c1`, `c2` and `as -gC` (so no `L` symbols in the object). Found on
-2026-12-13; until then the two were listed as waiting for a source written
-from their disassembly (`STATUS.md`, open items 6 and 7;
-`tests/mutos_as/libc_recon/README.md`).
+`c1`, `c2` and `as -gC` (so no `L` symbols in the object); no source written
+from their disassembly is needed (`tests/mutos_as/libc_recon/README.md`).
 
 | File | Source | The member |
 |---|---|---|
@@ -57,7 +55,7 @@ in a whole object - `atof.o`'s `big` (2\*\*56), its zeros (`bc a2 31 00`,
 their addresses taken with `lea ax,<label>`, `c2`'s output of compiled
 library code, and `as -gC`.
 
-The corrected mode gives the same two objects (measured 2026-12-13) - none of
+The corrected mode gives the same two objects (measured) - none of
 its corrections meets them; that is not checked here (a correction could
 change them, and `tests/rules/check_accounting.py` would account for it).
 

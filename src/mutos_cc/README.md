@@ -1,75 +1,58 @@
-# mutos_cc / mutos_c0 / mutos_c1 / mutos_c2 - MUTOS 1700 Cross C Compiler (Milestones 4 and 5)
+# mutos_cc / mutos_c0 / mutos_c1 / mutos_c2 - MUTOS 1700 Cross C Compiler
 
-`mutos_cc`, the driver that runs the passes, is since 2026-10-24 a
-**port of the original MUTOS 1700 `cc`** - v7's `cc` with the MUTOS
-deltas - read from its binary (`ccport/`, `../../docs/TOOLCHAIN_PLAN.md`,
-step 3): v7's functions with the binary's deltas, run on an image of the
-original's 64K segment, its text and data generated from the binary. It
-finds its passes through the MUTOS root and is checked against the
-original itself, run under an 8086 emulator with its passes traced - see
-"The port of the real `cc`" below.
+`mutos_cc`, the driver that runs the passes, is a **port of the original
+MUTOS 1700 `cc`** - v7's `cc` with the MUTOS deltas - read from its binary
+(`ccport/`, `../../docs/TOOLCHAIN_PLAN.md`, decision 6): v7's functions with
+the binary's deltas, run on an image of the original's 64K segment, its text
+and data generated from the binary. It finds its passes through the MUTOS root
+and is checked against the original itself, run under an 8086 emulator with
+its passes traced - see "The port of the real `cc`" below.
 
 `mutos_c0` (front end: lex/parse/typecheck, emits the `temp1`/`temp2`
-intermediate-code stream) is, since 2026-10-18, a **port of the original
-MUTOS 1700 `c0`** - v7's `c0`, ported to the 8086 - read from its binary
-(`c0port/`, `../../docs/C0_PORT_PLAN.md`): v7's functions with the
-binary's deltas, run on an image of the original's data segment, its
+intermediate-code stream) is a **port of the original MUTOS 1700 `c0`** -
+v7's `c0`, ported to the 8086 - read from its binary (`c0port/`,
+`../../docs/C0_PORT_PLAN.md`): v7's functions with the binary's deltas, run
+on an image of the original's data segment, its initialized data generated
+from the binary.
+
+`mutos_c1` (back end: reads `temp1`/`temp2`, emits `mutos_as`-syntax assembly
+text) is a **port of the original MUTOS 1700 `c1`** - v7's `c1`, ported to
+the 8086 by hand - read from its binary (`c1port/`,
+`../../docs/C1_PORT_PLAN.md`): v7's functions with the binary's deltas, its
+code tables generated from the binary, and the library routines its output
+passes through re-enacted.
+
+Both are checked against the originals themselves, run under an 8086 emulator
+(`../../tests/realbin/`), on every golden and on random programs, and are
+**byte-exact, end-to-end (`.c` → `mutos_cpp` → `mutos_c0` → `mutos_c1` →
+`.s`), on every golden of `tests/mutos_cc/`** - the 62-file construct corpus
+(`00_smoke` to `10_integ`, 62/62), the nine real kernel driver files of
+`11_kernel/` (9/9) and the 61 probes of `fltprobe/`: 50 byte-exact, ten more
+together with the real compiler's own `c1` error messages and exit status
+(`tests/mutos_cc/c1_errors.txt`), and `p19_open3` up to the real compiler's
+own invalid output, which `mutos_c1` refuses (`tests/mutos_cc/invalid_goldens.txt`).
+`tests/mutos_cc/run_goldens.sh` reports a refusal of either port - where the
+original traps or reads state the port does not model - apart from a
+mismatch, never as a silent wrong output.
+
+`mutos_c2`, the optimizer `cc -O` runs between `c1` and `as`, is a **port of
+the original MUTOS 1700 `c2`** - v7's `c2`, rewritten for the 8086 and the
+MUTOS assembler, with passes of its own - read from its binary (`c2port/`,
+`../../docs/TOOLCHAIN_PLAN.md`, decision 7): v7's functions with the binary's
+deltas and the new ones, run on an image of the original's data segment, its
 initialized data generated from the binary. It is checked against the
-original itself, run under an 8086 emulator (`../../tests/realbin/`), on
-every golden and on random programs - see "The port of the real `c0`"
-below. Until then `mutos_c0` was a from-scratch C11 front end
-(`c0_parser.c` and its companions - their last version is in the git
-history, commit `be26579`); the grammar and wire-format explanations in
-"Current scope" (now `../../docs/history/cc_current_scope.md`) come from
-that time.
-
-`mutos_c1` (back end: reads `temp1`/`temp2`, emits `mutos_as`-syntax
-assembly text) is, since 2026-10-13, a **port of the original MUTOS 1700
-`c1`** - v7's `c1`, ported to the 8086 by hand - read from its binary
-(`c1port/`, `../../docs/C1_PORT_PLAN.md`): v7's functions with the
-binary's deltas, its code tables generated from the binary, and the
-library routines its output passes through re-enacted. It is checked
-against the original itself, run under an 8086 emulator
-(`../../tests/realbin/`), on every golden and on random programs - see
-"The port of the real `c1`" below. Until then `mutos_c1` was `c1_gen.c`,
-a generator of the shapes the goldens had shown (its last version is in
-the git history: commit `46ee949`, unchanged until its deletion in
-`be26579`); the code-generation explanations in "Current scope" (now
-`../../docs/history/cc_current_scope.md`) come from that time.
-
-**Status: verified byte-exact, end-to-end (`.c` → `mutos_cpp` → `mutos_c0` →
-`mutos_c1` → `.s`), on every golden of `tests/mutos_cc/`** - the 62-file
-construct corpus (`00_smoke` to `10_integ`, 62/62), the nine real kernel
-driver files of `11_kernel/` (9/9) and the 61 probes of `fltprobe/`'s
-fourteen rounds: 50 byte-exact, ten more together with the real compiler's
-own `c1` error messages and exit status (`tests/mutos_cc/c1_errors.txt`),
-and `p19_open3` up to the real compiler's own invalid output, which
-`mutos_c1` refuses on purpose (`tests/mutos_cc/invalid_goldens.txt`). See
-`../../STATUS.md` for the currently-verified details and
-`tests/mutos_cc/run_goldens.sh` for a full-corpus run (which reports a
-refusal of either port - where the original traps or reads state the port
-does not model - apart from a mismatch, never as a silent wrong output).
-
-`mutos_c2`, the optimizer `cc -O` runs between `c1` and `as`, is since
-2026-10-25 a **port of the original MUTOS 1700 `c2`** - v7's `c2`,
-rewritten for the 8086 and the MUTOS assembler, with passes of its own -
-read from its binary (`c2port/`, `../../docs/TOOLCHAIN_PLAN.md`, step 4):
-v7's functions with the binary's deltas and the new ones, run on an image
-of the original's data segment, its initialized data generated from the
-binary. It is checked against the original itself, run under an 8086
-emulator, on every `.s` golden and on random input, and gives
-`tests/mutos_as/kernel_opt/`'s optimized kernel sources byte for byte -
-see "The port of the real `c2`" below. Until then `mutos_cc -O` said
-`Can't find /lib/c2` and assembled `c1`'s output unoptimized, as the
-original does without `/lib/c2`.
+original itself, run under an 8086 emulator, on every `.s` golden and on
+random input, and gives `tests/mutos_as/kernel_opt/`'s optimized kernel
+sources byte for byte - see "The port of the real `c2`" below. Without
+`/lib/c2` in the root, `cc -O` says `Can't find /lib/c2` and assembles `c1`'s
+output unoptimized, as the original does.
 
 ## The `temp1`/`temp2` wire format
 
 `c0`/`c1` communicate through the exact `temp1`/`temp2` tagged byte
 stream V7's own `cc` pipeline comment documents (`v7/cc/cc.c`:
-`c0 source temp1 temp2` / `c1 temp1 temp2 assembly.s`) - see
-`docs/DEVLOG.md`'s Milestone 4 "`c0`/`c1` process split" section for
-why this project deliberately keeps that boundary. The format itself
+`c0 source temp1 temp2` / `c1 temp1 temp2 assembly.s`) - see "Why `c0`
+and `c1` stay two programs" below. The format itself
 (`v7/cc/c04.c`'s `outcode()`, which `mutos_c0` writes with the real
 `c0`'s own, `c0port/c04.c` - with `stdarg.h` instead of the original's
 varargs-pointer walk; `mutos_c1` reads it with the real `c1`'s own
@@ -91,11 +74,13 @@ before every 15th byte. `mutos_c1` reads `temp2` after `temp1`'s `EOFC`,
 behind the `.data` it always emits, rendering each run as `.byte` lines of
 at most 9 hex values (`L4:.byte\t/6f,/6e,/65,/0`) - confirmed against
 `05_arrptr/05_arrofptr` and `07_strlibc`, and against the line layout of
-all 208 literals in `tests/mutos_as/kernel_nonopt|kernel_opt/*.s`; see
-`docs/DEVLOG.md`'s Milestone 4 string-literal section. The same runs,
-without the `LABEL`, initialize a file-scope `char name[] = "..."` - in
-`temp1`, where the declaration is, after `DATA` and `NLABEL`
-(`10_integ/01_wordcount`, see "Current scope").
+all 208 literals in `tests/mutos_as/kernel_nonopt|kernel_opt/*.s`. The
+same runs, without the `LABEL`, initialize a file-scope `char name[] =
+"..."` - in `temp1`, where the declaration is, after `DATA` and `NLABEL`
+(`10_integ/01_wordcount`). v7 hands out intermediate-code label numbers
+from one counter (`isn`), also at places that write nothing - the lexer
+numbers every string token, a char array's initializer too, which is
+written without a label (`01_wordcount`: `main()`'s labels start at 2).
 
 All opcode/type/storage-class values are v7's (`v7/cc/c0.h`), with the
 MUTOS additions, in `c0port/c0.h` and `c1port/c1.h` - load-bearing
@@ -103,11 +88,9 @@ wire-format tag values, which both ports take from the binaries.
 
 ### Confirmed MUTOS-1700-specific deltas from vanilla V7 `cc`
 
-Reverse-engineered byte-for-byte (`od -c`/`od -t x1z`) from
+Read byte for byte (`od -c`/`od -t x1z`) from
 `tests/mutos_cc/00_smoke/*.1.golden`/`*.s.golden` against
-`v7/cc/c02.c`'s/`c04.c`'s algorithm shape - full derivation with
-every byte offset cited in `docs/DEVLOG.md`'s Milestone 4 "temp1/temp2
-wire format" section:
+`v7/cc/c02.c`'s/`c04.c`'s algorithm shape, and in the binary:
 
 1. **`STAUTO` is `-4`, not V7 PDP-11's `-6`.** MUTOS's fixed prologue
    only callee-saves 2 registers (`di`, `si` - see `MUTOS_C_ABI.md`
@@ -123,18 +106,19 @@ wire format" section:
 4. **The initial register-variable budget (`SETREG`'s first emitted
    value) is `4`, not V7's `5`.**
 
-## Current scope
+## Why `c0` and `c1` stay two programs
 
-Until 2026-10-20 this section described, construct by construct, what
-the hand-written `mutos_c0` and `mutos_c1` covered and the code the
-real compiler gives each construct (the floating point among it). It is
-kept, unchanged, in
-[`docs/history/cc_current_scope.md`](../../docs/history/cc_current_scope.md):
-its findings about the real compiler's output still hold, its
-statements about the two replaced programs are history. The ports
-compile everything the originals compile; they refuse only where an
-original traps or reads state the port does not model (see the next
-two sections).
+The historic split exists because V7's `cc` ran on a PDP-11 with a 64K
+address space per process: `c0` and `c1` each needed the full 64K. That
+constraint is gone on a modern host, but the split is kept for its own
+value: the `temp1`/`temp2` format is not a memory dump but a small,
+fully-specified tagged byte stream - `outcode()` in `c04.c` is the only
+place `c0` writes it, `getree()` in `c11.c` its exact inverse -, so it is an
+inspectable boundary between front end and back end. `mutos_c0` is checked
+against the `.1`/`.2` goldens on its own, `mutos_c1` from them, and a bug is
+placed on one side of the boundary without waiting for a whole `.s`;
+`dump_temp.py` (below) makes the stream readable. The final check is the
+same either way: the `.s` byte for byte against the goldens.
 
 ## The port of the real `c0`
 
@@ -332,7 +316,7 @@ on stderr ending in "refused" (`ccport/cclib.c`, `cctrap()`):
   (CC-01) breaks the list of blocks (in the original mode: the corrected
   one gives each name its room);
 - a name that ends in `.c` or `.s` with more than 14 characters after its
-  last `/` (since step F6, in both modes; CC-07): the original takes it for
+  last `/` (in both modes; CC-07): the original takes it for
   no source, and MUTOS cuts such a name to 14 characters where the host
   does not (`getsuf()`);
 - a heap that reaches `main()`'s frame (MUTOS refuses such a break, the
@@ -358,8 +342,7 @@ marked. The passes run as real host processes (`fork()`, `execv()`,
 `wait()`) with `MUTOS_ROOT` set to `cc`'s root in their environment. In
 the build tree's root `lib/cpp`, `lib/c0`, `lib/c1`, `bin/as`, `bin/ld`
 are symbolic links to `mutos_cpp`, `mutos_c0`, `mutos_c1`, `mutos_as`,
-`mutos_ld`, `lib/c2` to `mutos_c2` (since 2026-10-25; until then it
-dangled).
+`mutos_ld`, `lib/c2` to `mutos_c2`.
 
 The process number in the temporary names is the host's, folded to 15
 bits as MUTOS's are - two runs at the same time in one root whose numbers
@@ -381,8 +364,7 @@ cannot create temp`, or, run as root, shares the files).
   the construct corpus with the emulated original passes run in both;
   `programs`: the port with the ported passes against the original chain
   (the same `a.out`); `goldens`: the ported chain against the
-  real-hardware goldens (`cc -S`, `cc -P`, `cc -O -S` - with the original
-  `c2` until 2026-10-24, since then with `mutos_c2`).
+  real-hardware goldens (`cc -S`, `cc -P`, `cc -O -S` with `mutos_c2`).
 - `../../tests/realbin/ccfuzz.py`: differential fuzzing - random command
   lines of every option, names of every kind, the limits, failing
   passes.
@@ -489,40 +471,15 @@ original had written by then:
   `cc -O -S` on `11_kernel` against `kernel_opt/`, `cc -O -o` on the
   construct corpus.
 
-## Next steps
-
-The order is `../../docs/TOOLCHAIN_PLAN.md`'s (decided 2026-10-20); the
-driver (step 3) and `mutos_c2` (step 4) are done - every pass `cc` runs is
-a port of the original now. The assembler's differential fuzzer (step 5)
-is done too (2026-10-25: `tests/realbin/asfuzz.py`; the compiler's output
-assembles to the same object as the original's), and so are the ports of
-the other tools (steps 6 to 9, by 2026-11-02). On 2026-11-07 the MUTOS
-kernel was built with the cross toolchain and its original makefile: all
-61 of its objects - 58 sources through `cc -c -O -K1024`, `c.c` and
-`symtab.c` through `cc -c`, `mch` through `cc -P`, `em` and `cc -c` - are
-the real-hardware goldens of `tests/mutos_as/kernel_opt/`, and the kernel
-is the original build's byte for byte
-(`../../docs/KERNEL_BUILD.md`). 80186/V30 code generation in `mutos_c1`
-and `mutos_c2` was decided by the project owner on 2026-11-08
-(`../../docs/TOOLCHAIN_PLAN.md`, decision 15 and section 7.4), and the
-corrections of the originals' bugs with it (section 7.3); step F0 laid
-what they share (2026-11-08, "The corrected mode and `-1`" below). Done
-since: the corrections of `c1` (step F1, 2026-11-08) and its rules that
-follow the corrected copy of `libc.a` (step F3b, 2026-11-11), and the three
-V30 rules (steps V1 to V3, 2026-11-14 and 2026-11-15), whose code ran on
-the owner's V30 as predicted (steps V4 and V4b, 2026-11-21); F4, the
-corrections the owner chose on 2026-11-30 (`../../STATUS.md`, "Step F4",
-2026-12-02); F5, the corrected mode as the default (2026-12-03).
-
-## The corrected mode and `-1` (since step F0, 2026-11-08)
+## The corrected mode and `-1`
 
 `../../docs/RULES.md` has the whole of it; for the compiler:
 
 - `mutos_cc` takes `-F` (the corrected mode), `-H` (the original's
   behaviour) and `-1` (80186/V30 code), which the original hands to `ld`.
-  Since step F5 (2026-12-03) the corrected mode is the default: without
-  `-F`, `-H` and `MUTOS_MODE` the passes correct what `docs/RULES.md`
-  lists, and `-H` or `MUTOS_MODE=original` gives the original's code.
+  The corrected mode is the default: without `-F`, `-H` and `MUTOS_MODE`
+  the passes correct what `docs/RULES.md` lists, and `-H` or
+  `MUTOS_MODE=original` gives the original's code.
   They are kept outside its image (`ccport/cclib.c`, "EXTENSION"): `-F`
   and `-H` go into `MUTOS_MODE`, which the passes inherit (without a
   switch, `cc` checks the value it finds there); `-1` goes to `c1` as a
@@ -534,15 +491,14 @@ corrections the owner chose on 2026-11-30 (`../../STATUS.md`, "Step F4",
   `mutos_c1 temp1 temp2 output.s [options] [-1]`: an argument `-1` sets
   `c1_v30`. `mutos_c2 [-1] [+] [-] [input [output]]`: a first argument `-1`
   sets `c2_v30` and is taken off before the original's `main()` runs.
-  Since step V1 (2026-11-14) V30-PUSH of `c2` uses `-1`, since step V2
-  (the same day) V30-SHIFT of `c1` (`c1rules/v30_shift.c`, hooked in
-  `cexpr()`): a shift of a register by a constant from 3 to 15 is written
-  `sal r,*n.` instead of `mov cx,*n.` / `sal r,cl`; since step V3
-  (2026-11-15) V30-IMUL of `c1` (`c1rules/v30_imul.c`, hooked in
-  `cexpr()`): a product by a constant is written `imul ax,*n.` (-128 to
-  127) or `imul ax,#n` instead of `mov cx,`constant / `imul cx`, and its
-  half in `c2` (`c2rules/v30_imul.c`, hooked in `toofar()`) counts the
-  form's length when a branch is made short.
+  Under `-1`: V30-PUSH of `c2`; V30-SHIFT of `c1` (`c1rules/v30_shift.c`,
+  hooked in `cexpr()`): a shift of a register by a constant from 3 to 15 is
+  written `sal r,*n.` instead of `mov cx,*n.` / `sal r,cl`; V30-IMUL of
+  `c1` (`c1rules/v30_imul.c`, hooked in `cexpr()`): a product by a constant
+  is written `imul ax,*n.` (-128 to 127) or `imul ax,#n` instead of `mov
+  cx,`constant / `imul cx`, and its half in `c2` (`c2rules/v30_imul.c`,
+  hooked in `toofar()`) counts the form's length when a branch is made
+  short.
 - `c2`'s rules are in `c2rules/`: `c2rules.c` (the rule log: an entry
   noted at the hook for a node, written when `output()` writes that
   node, `c2_rule_node()` there, and an entry for the whole function of
@@ -554,13 +510,13 @@ corrections the owner chose on 2026-11-30 (`../../STATUS.md`, "Step F4",
   after that test instead of before it, which changes nothing without
   `-1`. V30-IMUL's half (`v30_imul.c`, hooked in `toofar()`): under `-1`
   the constant's bytes of an `imul` with an immediate counted.
-- `cc`'s rules are in `ccrules/` (since step F6, 2026-12-13): `ccrules.c`
+- `cc`'s rules are in `ccrules/`: `ccrules.c`
   (the mode, which `cc_mode_init()` finds before the original's `main()`
   reads the arguments - `-F` or `-H` anywhere, else `MUTOS_MODE` - as the
   passes get it) and one file per rule, reached through one hook line in
   `ccport/`: CC-01 (`cc_01.c`, hooked in `copy()`), a name that would run
   past `ts[]` or its block gets a new block first.
-- `c0`'s rules are in `c0rules/` (since step F6): `c0rules.h` and one file
+- `c0`'s rules are in `c0rules/`: `c0rules.h` and one file
   per rule, reached through one hook line in `c0port/`; the mode is
   `c0lib.c`'s `c0_mode`. C0-09 (`c0_09.c`, hooked in `symbol()`'s `#`
   case): a line mark's file name stops at `filename + 63`.
@@ -570,46 +526,34 @@ corrections the owner chose on 2026-11-30 (`../../STATUS.md`, "Step F4",
   the operations that read a tree's leaves count with the one that
   compiles it -, after a check the rule may give, which sees those bytes
   or a pointer the rule named) and one file per rule, reached through one
-  hook line in `c1port/`. The four hooks of F0 report where the original's wrong path
-  is taken: C1-01 and C1-06 (`cexpr()`, the template of a row once
-  matched), C1-02 (`acommute()`) and C1-03 (`delay()`). Since step F1
-  all four correct it in the corrected mode: C1-03 (the increment of a
-  long gets a copy of its name node), C1-06 (the rows with `jz .+16` get
-  `jz .+8`), C1-02 (the operands with a side effect stay, as a comma
-  expression before the 0) and C1-01 (`or r,r` after `~`, `!` and a shift
-  by a variable count); in the original mode the code is the original's.
-  Since step F3b five more follow the corrected copy of `libc.a` where
-  `c1` re-enacts its routines (`c1lib.c`; `docs/RULES.md`, "The tools
-  follow the copy"): L-01 (`c1_itod()`: the exact double), L-03
-  (`c1_dtoi()`: -32768.x folded), L-04 (`lconst()`: C's long quotient and
-  remainder), L-05 (`c1_atof()`: the exact product in `atof()`) and L-11
-  (`c1_ftol()`: from 2\*\*30 folded) - in the corrected mode `c1` folds
-  what the program computes with the copy at run time. Step F4 (since
-  2026-11-30) adds the corrections the owner chose: C1-14 (`optim()`: a
-  relation compared with 0 by `<` or `>=` keeps its side effects, as a
-  comma expression before the constant - C1-02's test and comma node,
-  `c1_sideeffect()` and `c1_seqnc()` of `c1rules.c`) and C1-16, found
-  with it (the same fold gives the tree a node of its own for the 0 or 1,
-  not `czero` or `cone`, which later folds would write into) and C1-15
-  (`cbranch()`: a signed relation of a shift by a constant with 0 tests the
-  shift's value with `or r,r` before the branch) and C1-05 (`sreorder()`:
-  a floating `+=` or `-=` hoisted out of a relation whose value is taken
-  is compiled with `fpkeep` 0, so that its store pops) and C1-09's
-  documented form (`cexpr()`: an unsigned converted to a long with R
-  being AX takes DX:AX, not AX and the register below it) and C1-07
-  (`lconst()`: a long constant shifted by a constant is folded by the
-  count's low word, a count of 0 included).
+  hook line in `c1port/`. In the corrected mode every bug of `c1` the list
+  has is corrected (`docs/RULES.md`, the register; `docs/TOOLCHAIN_PLAN.md`,
+  section 7.3), among them: C1-03 (the increment of a long gets a copy of its
+  name node), C1-06 (the rows with `jz .+16` get `jz .+8`), C1-02 and C1-14
+  (the operands with a side effect stay, as a comma expression before the
+  constant - `c1_sideeffect()` and `c1_seqnc()` of `c1rules.c`), C1-16 (the
+  fold gives the tree a node of its own for the 0 or 1, not `czero` or `cone`,
+  which later folds would write into), C1-01 and C1-15 (`or r,r` before a
+  branch on the flags of `~`, `!` or a shift), C1-05 (a floating `+=` or `-=`
+  hoisted out of a relation whose value is taken is compiled with `fpkeep` 0,
+  so that its store pops), C1-09 (an attempt, `docs/RULES.md`, "Attempts"),
+  C1-07 (a long constant shifted by a constant folded by the count's low
+  word), C1-11 and C1-21 (pins, "Pins"); in the original mode the code is the
+  original's. Five rules follow the corrected copy of `libc.a` where `c1`
+  re-enacts its routines (`c1lib.c`; `docs/RULES.md`, "The tools follow the
+  copy"): L-01 (`c1_itod()`: the exact double), L-03 (`c1_dtoi()`: -32768.x
+  folded), L-04 (`lconst()`: C's long quotient and remainder), L-05
+  (`c1_atof()`: the exact product in `atof()`) and L-11 (`c1_ftol()`: from
+  2\*\*30 folded) - in the corrected mode `c1` folds what the program computes
+  with the copy at run time.
 
-On the assembler side, `mutos_as` accepts every `%.17e` constant
-`mutos_c1` writes from `e-37` up (`e-38` when the real `atof` drops the
-18th digit): the real conversion is settled, rounding and multiplication
-included (`tests/mutos_as/float_coverage/fltmode.s`, `fltmul.s`). Below
-that the conversion's 5\*\*55 overflows: the real assembler aborts
-there ("floating point over/under flow- assembly aborted",
-`tests/mutos_as/float_open/fltsig.s`), and `mutos_as` refuses the
-constant with the reason - `mutos_c1` itself still writes it, as the
-real compiler does, so a program with such a constant fails at the
-assembler step either way.
+On the assembler side, `mutos_as` accepts every `%.17e` constant `mutos_c1`
+writes from `e-37` up (`e-38` when the real `atof` drops the 18th digit).
+Below that the conversion's 5\*\*55 overflows: the real assembler aborts there
+("floating point over/under flow- assembly aborted", exit status 4,
+`tests/mutos_as/float_open/fltsig.s`), and so does `mutos_as` - `mutos_c1`
+itself still writes such a constant, as the real compiler does, so a program
+with one fails at the assembler step either way.
 
 ## Source layout
 
@@ -619,7 +563,7 @@ assembler step either way.
   state, libc.a's printf, `strcpy()`, `strcat()`, `malloc()`,
   `mktemp()`, the system calls on the host, the paths, the refusals),
   `ccdata.c` (generated: the binary's text and data), `main.c`.
-- `ccrules/` (since step F6) - `mutos_cc`'s rules of the corrected mode
+- `ccrules/` - `mutos_cc`'s rules of the corrected mode
   (`../../docs/RULES.md`): `ccrules.h`, `ccrules.c` (the mode) and one
   file per rule.
 - `c2port/` - `mutos_c2`, the port of the real `c2` (see "The port of
@@ -629,18 +573,18 @@ assembler step either way.
   image's initial state, crt0's words, `sbrk()`, libc.a's stdio on the
   image, the system calls on the host, the refusals), `c2data.c`
   (generated: the binary's data), `main.c`; invoked as `cc` invokes it:
-  `mutos_c2 [-1] [+] [-] [input [output]]` (`-1`: the extension of step F0).
+  `mutos_c2 [-1] [+] [-] [input [output]]` (`-1`: the extension).
 - `c0port/` - `mutos_c0`, the port of the real `c0` (see "The port of
   the real `c0`"); invoked as v7's `cc` invokes `c0`: `mutos_c0
   source.i temp1 temp2 [profileflag]`.
 - `c1port/` - `mutos_c1`, the port of the real `c1` (see "The port of
   the real `c1`"); invoked as v7's `cc` invokes `c1`: `mutos_c1 temp1
   temp2 output.s [options] [-1]`.
-- `c0rules/` (since step F6) - `mutos_c0`'s rules of the corrected mode
+- `c0rules/` - `mutos_c0`'s rules of the corrected mode
   (`../../docs/RULES.md`): `c0rules.h` and one file per rule.
 - `c1rules/` - `mutos_c1`'s rules of the corrected mode and of `-1`
   (`../../docs/RULES.md`): `c1rules.h`, `c1rules.c` and one file per rule.
-- `c2rules/` (since step V1) - `mutos_c2`'s rules of `-1`
+- `c2rules/` - `mutos_c2`'s rules of `-1`
   (`../../docs/RULES.md`): `c2rules.h`, `c2rules.c` (the rule log) and one
   file per rule.
 - `c1_fltdec.h`/`c1_fltdec.c` - `libc.a`'s `ecvt()` on the MUTOS double,
@@ -668,7 +612,7 @@ meaningful signal. A file whose goldens lack the `.i` is checked from `mutos_c0`
 and listed apart (its category 7).
 
 A file `mutos_c0` refuses would still be checked at `mutos_c1`, from
-its `.1`/`.2` goldens (category 10; none at present). `tests/realbin/`
+its `.1`/`.2` goldens (category 10; none). `tests/realbin/`
 (`make check-realbin`, needs `unicorn`) checks `mutos_c1` against the
 emulated original `c1` at four depths, and `mutos_c0` against the
 emulated original `c0`, on every golden and on random programs.
@@ -679,9 +623,7 @@ runs it through the real pipeline, executes the output with `x86sim.py`,
 comparing every variable at every statement boundary, and - by default -
 requires `mutos_c0`'s and `mutos_c1`'s output to be the emulated
 original `c0`'s and `c1`'s byte for byte; with `--baseline` it also
-classifies every difference against an earlier build. It found the
-constant-left-operand bug of the old front end and two wrong-code bugs
-of `c1_gen.c` (all three fixed before the ports) - see its README. With `--scope` it also makes some
+classifies every difference against an earlier build. With `--scope` it also makes some
 variables file-scope ones and wraps statements in blocks that shadow
 them. The generator produces neither chars nor calls nor floating code;
 `x86sim.py` itself executes all three (byte moves, calls of functions in

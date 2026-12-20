@@ -2,7 +2,7 @@
 # install.sh - install the toolchain ("make install"), or remove it
 # ("make uninstall").
 #
-# docs/TOOLCHAIN_PLAN.md, decision 17 (2026-12-05). What is installed:
+# docs/TOOLCHAIN_PLAN.md, decision 17. What is installed:
 #
 #   $BINDIR/mutos_cc, mutos_as, mutos_ld, mutos_ar, mutos_ranlib,
 #   mutos_make, mutos_nm, mutos_size, mutos_strip, mutos_tsort,
@@ -67,9 +67,9 @@ MAKEFLAGS=$(printf '%s\n' "${MAKEFLAGS:-}" | sed 's/ *--jobserver-[a-z]*=[^ ]*//
 export MAKEFLAGS
 
 # The pages earlier versions of the tree installed and this one has not
-# (in the form manN/<page>): install and uninstall remove them. Since
-# 2026-12-06 the passes are described in mutos_cc(1) and the a.out format
-# in mutos_a.out(5) (docs/TOOLCHAIN_PLAN.md, section 8.4).
+# (in the form manN/<page>): install and uninstall remove them. The
+# passes are described in mutos_cc(1) and the a.out format in
+# mutos_a.out(5) (docs/TOOLCHAIN_PLAN.md, section 8.4).
 RETIRED_MAN='man1/mutos_c0.1 man1/mutos_c1.1 man1/mutos_cpp.1 man5/mutos_aout.h.5'
 
 # The commands: the name in $BINDIR, the name in the root's bin/, the

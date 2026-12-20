@@ -6,14 +6,13 @@ Unix V7 in its SCCS versions `cpp.c 1.6 12/12/86` and `yylex.c 1.3
 12/12/86`. Every function of the binary was read instruction by
 instruction beside `v7/cpp/cpp.c`, `cpy.y` and `yylex.c` - the binary is
 the specification, v7's source the skeleton - and the port does what the
-binary does, its bugs included (`docs/MUTOS_ORIGINAL_BUGS.md`, CPP-01 ..).
-It replaced, on 2026-10-22, a from-scratch re-implementation of the
-observable behaviour (the last version is in the git history, commit
-`f138c0d`); see `docs/TOOLCHAIN_PLAN.md`, decision 4 and step 1.
+binary does, its bugs included (`docs/MUTOS_ORIGINAL_BUGS.md`, CPP-01 ..);
+see `docs/TOOLCHAIN_PLAN.md`, decision 4.
 
 `tests/realbin/cppmap.txt` maps every function to its text offset in the
-binary, which - alone among the originals - still has its symbol table,
-and says what each one does differently from v7; `tests/realbin/cppdis.py`
+binary (0411, text 14,080 bytes), which - alone among the originals - still
+has its symbol table (267 symbols, every function and variable;
+`tests/realbin/cpptables.py --symbols`), and says what each one does differently from v7; `tests/realbin/cppdis.py`
 disassembles one by name.
 
 ## How it is checked

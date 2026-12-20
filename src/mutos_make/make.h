@@ -9,7 +9,7 @@
  * its text offset in the binary; the comment of each function in the
  * port's sources names what the binary does differently from v7.
  *
- * What reading the binary showed (2026-11-02): v7's main.c, doname.c,
+ * What reading the binary showed: v7's main.c, doname.c,
  * misc.c, files.c, dosys.c and gram.y's yylex(), retsh() and nextlin()
  * compile - with the project's own port of the original cc, `cc -O
  * -Dunix` - to the original's text byte for byte, with three exceptions
@@ -28,7 +28,7 @@
  *     of the process a command runs in, waitpid_: that is the host's
  *     pid_t, which can be above 32767 where MUTOS's never is; cut to 16
  *     bits it is never the number wait() returns, and the loop of
- *     await() runs out of children ("bad wait code", 2026-11-28);
+ *     await() runs out of children ("bad wait code");
  *   - char is signed (the port is built with -fsigned-char);
  *   - TIMETYPE is a 32-bit long, the times of stat() cut to it;
  *   - the structures are the originals' in what they hold; the heap

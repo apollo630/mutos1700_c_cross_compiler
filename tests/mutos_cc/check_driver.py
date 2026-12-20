@@ -75,7 +75,7 @@ def listed(name):
 
 def run(cc, args, cwd):
     # the goldens are the original's output: the original mode, whatever
-    # the default (docs/TOOLCHAIN_PLAN.md, step F5)
+    # the default (docs/TOOLCHAIN_PLAN.md, decision 13)
     r = subprocess.run([cc] + args, cwd=cwd, capture_output=True,
                        env=dict(os.environ, MUTOS_MODE='original'))
     lines = [ln for ln in (r.stdout + r.stderr).decode('latin1').split('\n')

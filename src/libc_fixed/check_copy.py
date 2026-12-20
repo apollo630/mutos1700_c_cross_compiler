@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """check_copy.py - the corrected copy of libc.a against the original (in
-"make test"; docs/TOOLCHAIN_PLAN.md, section 7.3, step F3b).
+"make test"; docs/TOOLCHAIN_PLAN.md, section 7.3, decision 14).
 
   1. Every reconstructed source orig/<name>.s, assembled by "mutos_as -C",
      is the original member tests/mutos1700_libc/<name>.o byte for byte -

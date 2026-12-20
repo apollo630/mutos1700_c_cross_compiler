@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """ldtables.py - the real MUTOS 1700 ld's initialized data, for the port.
 
-The port of ld (src/mutos_ld/, "The port of ld" in
-docs/devlog/originals_and_ports.md) runs on an image of the original's
+The port of ld (src/mutos_ld/, its README.md) runs on an image of the original's
 64K data segment, so that every address the original computes - also
 where it runs past an array (a long -l name written over the strings
 after "/usr/lib/libxxxxxxxxxxxxxxx", a 257th archive member written past

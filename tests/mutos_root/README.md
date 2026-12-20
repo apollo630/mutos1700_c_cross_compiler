@@ -7,7 +7,7 @@ every absolute path an original MUTOS 1700 tool names - `/lib/crt0.o`,
 `/tmp/ldaXXXXXX` - under
 `$MUTOS_ROOT`, by default the build tree's `mutos_root/`, whose absolute
 path every Makefile compiles in. `make` fills it
-(`scripts/mutos_root.sh`) - since 2026-10-25 also with the original
+(`scripts/mutos_root.sh`) - also with the original
 headers, `mutos/mutos_include/usr/include/` copied into `usr/include/` -,
 `make clean` removes it; the lookup is `src/h/mutos_root.h`.
 

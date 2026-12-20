@@ -1,8 +1,8 @@
 # The origin of MUTOS 1700
 
 Where do MUTOS 1700 and its C compiler come from - a system of Robotron's own, a
-copy of Venix/86, a System III or a Version 7 UNIX? This document sums up what was
-found on 2026-12-20 from four kinds of evidence: the original files in this
+copy of Venix/86, a System III or a Version 7 UNIX? This document sums up what
+four kinds of evidence show: the original files in this
 repository (`mutos/`, `tests/mutos1700_libc/`, `tests/mutos1700_crt0/`), the
 original kernel sources of the owner's MUTOS 1700 distribution (only the kernel
 came as source; the commands and the compiler came as binaries; the sources are not
@@ -150,7 +150,7 @@ XENIX or Microsoft - as `unix` became `mutos`, names were removed throughout.
   `haltcpu(type)`) are the owner's own addition, not MUTOS code; they are in
   `tests/mutos_as/kernel_opt/sysx.s` too, which was compiled from his tree.
 
-A bug of the original kernel, found on the way: `closef()` calls a block device's
+A bug of the original kernel: `closef()` calls a block device's
 `d_close` twice at its last close (once in the `IFBLK` branch after `bpurge()`, once
 after it) and passes `minor(dev)` where `openi()` and `smount()` pass `dev`.
 

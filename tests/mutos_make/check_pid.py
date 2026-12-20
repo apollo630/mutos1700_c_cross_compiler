@@ -5,12 +5,11 @@
 mutos_make waits for the process a command runs in by its number. MUTOS's
 process numbers fit the original's 16-bit int; the host's need not: Linux
 gives numbers up to /proc/sys/kernel/pid_max - 4194304 on a 64-bit system
-with systemd (Ubuntu's default), 32768 by the kernel's own default. Until
-2026-11-28 the port kept the number in its 16-bit int: above 32767 it never
-was the number wait() returned, and make stopped after the first command
-with "Make: bad wait code.  Stop." - on the project owner's machine once
-"make test" had used up the numbers below 32768, in
-tests/rules/check_v30report.py.
+with systemd (Ubuntu's default), 32768 by the kernel's own default. Kept
+in a 16-bit int, a number above 32767 is never the number wait() returns,
+and make stops after the first command with "Make: bad wait code.  Stop."
+- on the project owner's machine once "make test" had used up the numbers
+below 32768, in tests/rules/check_v30report.py.
 
 The check runs a makefile through mutos_make in a pid namespace of its own
 (unshare --user --map-root-user --pid --fork --mount-proc, which needs no

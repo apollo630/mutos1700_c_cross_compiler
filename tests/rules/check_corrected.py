@@ -28,7 +28,7 @@ right. Two parts:
     (modulo 256) with and without c2, in the original mode the original's
     where one is pinned.
   * The triggers of the corrections that change how a compilation ends,
-    not what a program computes (since step F6): a command line of
+    not what a program computes: a command line of
     mutos_cc in a scratch directory, in the same five ways; its exit
     status, what cc and the passes write and the files it leaves as pinned
     for the original mode and for the corrected one - with stand-ins for
@@ -48,7 +48,7 @@ right. Two parts:
     and then as long as its header says. With --realbin the emulated
     original ld runs each trigger too, and must end as mutos_ld does in
     the original mode (tests/realbin/ldcmp.py's compare()).
-  * The triggers of as's corrections (since step F4b): sources assembled by
+  * The triggers of as's corrections: sources assembled by
     mutos_as in the same five ways. In the original mode and with -H the
     assembly must end as the original's does, as pinned here (its exit
     status, the object's bytes or no object, its messages), with -F and
@@ -110,7 +110,7 @@ import modes  # noqa: E402
 # The runs of each trigger: in the original mode (MUTOS_MODE=original),
 # with -H, with -F, with MUTOS_MODE=corrected, and without a switch or
 # MUTOS_MODE - which must be the run of the default mode (tests/rules/
-# modes.py; docs/TOOLCHAIN_PLAN.md, decision 13 and step F5).
+# modes.py; docs/TOOLCHAIN_PLAN.md, decision 13).
 RUNS = (('original', [], modes.ORIGINAL), ('-H', ['-H'], None), ('-F', ['-F'], None),
         ('corrected', [], modes.CORRECTED), ('none', [], None))
 DEFAULT_RUN = 'original' if modes.DEFAULT == modes.ORIGINAL else '-F'
@@ -1320,7 +1320,7 @@ def triggers(cc, realbin):
 # ---- the corrections that change how a compilation ends -------------------
 #
 # Some corrections change what cc and its passes say and leave, not what a
-# program computes (since step F6). Each trigger is a command line of mutos_cc in a
+# program computes. Each trigger is a command line of mutos_cc in a
 # scratch directory with its files; its end - (exit status, what cc and the
 # passes wrote, stdout then stderr, {name: bytes} of the files it left) - is
 # pinned for the original mode and for the corrected one. With stand-ins,

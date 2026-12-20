@@ -1,29 +1,24 @@
-# mutos_cc Milestone 4 — K&R C Test Corpus
+# `tests/mutos_cc/` — the K&R C construct corpus
 
-Purpose: give `mutos_cc`/`mutos_c0`/`mutos_c1` an incremental, construct-by-
-construct verification corpus - written **before any code generator
-existed**, using exactly the same methodology that already got Milestone 3
-(`mutos_cpp`) to "complete, byte-for-byte identical to real hardware" — see
-`STATUS.md` and `tests/mutos_cpp/run_goldens.sh` in the main repo. Since the
-ports of `c1` (2026-10-13) and `c0` (2026-10-18) every golden here is
-reproduced at every stage; the plan below is how the corpus was meant to be
-used, and was:
+A construct-by-construct corpus for the compiler (`mutos_cc`, `mutos_c0`,
+`mutos_c1`, `mutos_c2`) with real-hardware goldens at every stage, the same
+method as `tests/mutos_cpp/` for the preprocessor. `mutos_c0` and `mutos_c1`
+reproduce every golden here at every stage. How the goldens were made and
+are used:
 
 1. This corpus is compiled with the **real, unmodified `cc`** on real MUTOS
    1700 hardware (or an accurate emulator) — and, separately, run through
    `cpp` and `/lib/c0` directly, to also capture `c0`'s raw `temp1`/`temp2`
    intermediate-code output for each test case, not just the final `.s`.
 2. Every resulting `.s`/`.i`/`.1`/`.2` file is saved as a golden reference
-   (`*.s.golden`/`*.i.golden`, parallel to Milestone 3's `*.i.golden`
+   (`*.s.golden`/`*.i.golden`, parallel to the preprocessor's `*.i.golden`
    naming; `*.1.golden`/`*.2.golden` plus base64 companions for the binary
    `temp1`/`temp2` streams).
 3. `mutos_c1`'s output is diffed byte-for-byte against the `.s` goldens,
    exactly like `mutos_as`/`mutos_cpp` are diffed — and, separately,
-   `mutos_c0`'s output against the `.1`/`.2` goldens on its own, which let
-   it be checked before `mutos_c1` was ready. That's the whole point of capturing this boundary
-   directly instead of only the final assembly: see `docs/DEVLOG.md`'s
-   Milestone 4 "c0/c1 process split" section for why an inspectable IR
-   boundary was worth keeping in the first place.
+   `mutos_c0`'s output against the `.1`/`.2` goldens on its own - the
+   inspectable boundary between the passes (`src/mutos_cc/README.md`, "Why
+   `c0` and `c1` stay two programs").
 
 Nothing here is meant to *run* or be linked (though most of it could be);
 the deliverable is the generated **assembly text**, not an executable.
@@ -104,26 +99,20 @@ fuzzing tools for `mutos_c0`/`mutos_c1` (`make fuzz` from the repo root -
 see `fuzz/README.md`). It contains no `.c` files, so nothing that walks
 this corpus (`run_goldens.sh`, `gen_mutos.sh`, the Makefiles) sees it.
 
-`fltprobe/` is not part of the corpus either: floating-point probe programs
-with their own `Makefile.mutos` and real-hardware goldens (see
-`fltprobe/README.md`) - a first round of nine, a second, a third, a
-sixth, a ninth, a tenth, an eleventh, a twelfth and a thirteenth of
-four, a fourth and a fifth of three, a seventh and an eighth of five,
-and a fourteenth of four (`p54`..`p57`), all byte-exact (they stay here
-rather than joining `08_float`; `p21_fltexp`, `p28_fltstk`,
-`p37_fltstk3`, `p41_fltstk4`, `p45_fltstk5`, `p49_fltstk6`,
+`fltprobe/` is not part of the corpus either: 61 floating-point probe
+programs with their own `Makefile.mutos` and real-hardware goldens (see
+`fltprobe/README.md`), all reproduced byte for byte (`p21_fltexp`,
+`p28_fltstk`, `p37_fltstk3`, `p41_fltstk4`, `p45_fltstk5`, `p49_fltstk6`,
 `p52_fltinf8`, `p53_fltstk7`, `p56_fltinf9` and `p57_fltstk8` together
 with the real compiler's own error messages, see below) but `p19_open3`,
 whose `.s.golden` ends in the real compiler's own invalid output (see
-below). Round 14 is reproduced since `mutos_c1` became a port of the
-real `c1` (2026-10-13, `../../docs/C1_PORT_PLAN.md`). Unlike `fuzz/`, it
-does hold `.c` files: `gen_mutos.sh` and the Makefiles walk it like a
-category, and `run_goldens.sh` skips each file until it has goldens - one
-with a `.1.golden` but no `.i.golden` (a set brought back without its `.i`
-files, as round 2's first was) it checks from `mutos_c0` on and lists
+below). Unlike `fuzz/`, it does hold `.c` files: `gen_mutos.sh` and the
+Makefiles walk it like a category, and `run_goldens.sh` skips each file
+until it has goldens - one with a `.1.golden` but no `.i.golden` (a set
+brought back without its `.i` files) it checks from `mutos_c0` on and lists
 apart (category 7).
 
-`libc_recon/` (since 2026-12-13) is not part of the corpus either: the C
+`libc_recon/` is not part of the corpus either: the C
 sources of two members of the real `libc.a`, v7's `ecvt.c` and v7's
 `atof.c` with MUTOS's changes, whose goldens are the members themselves
 (`../mutos1700_libc/`); `check_driver.py` compiles each with `cc -O -c`
@@ -133,7 +122,7 @@ Makefiles would compile them like a category.
 
 `invalid_goldens.txt` lists the goldens whose `.s` is not valid assembly
 from some line on - the real compiler's own broken output, kept as it
-came back. At present one: `fltprobe/p19_open3`, whose `d = (d * e) + u`
+came back. One: `fltprobe/p19_open3`, whose `d = (d * e) + u`
 has 118 bytes of libc's `_ctype_` table where a register name belongs
 (the real `c1` asks for the register pair starting at AX); the real `as`
 refuses those lines too (`***ERROR*** syntax error`,
@@ -145,7 +134,7 @@ to the refusal to be exactly the golden's leading valid lines (category
 
 `c1_errors.txt` lists the goldens for which the real compiler's `c1`
 reported errors - and wrote the whole `.s` all the same (`cc -S` keeps
-it; `c1` exits with status 1). At present ten: `fltprobe/p21_fltexp`,
+it; `c1` exits with status 1). Ten: `fltprobe/p21_fltexp`,
 whose `f = half(d = 3.0)` the real compiler compiles into code that pops
 the floating-point stack twice, and whose `c1` says so - "56: floating
 point stack underflow", "57: Floating point stack underflow" - and
@@ -182,42 +171,30 @@ corpus made of real kernel source instead of constructed test cases,
 exercising whatever the kernel actually uses rather than only what this
 corpus's constructed cases were written to probe.
 
-Full real-hardware-verified goldens (`*.s.golden`, `*.i.golden`,
-`*.1.golden`/`*.2.golden` plus base64 companions) are already present in
-this checkout - the golden-capture pipeline (same one described under
-"Workflow" below) has already been run on real MUTOS 1700 hardware for
-all nine files, and `run_goldens.sh`'s per-category wildcard loop already
-discovers them with no script change needed.
+Real-hardware goldens (`*.s.golden`, `*.i.golden`, `*.1.golden`/`*.2.golden`
+plus base64 companions) exist for all nine files, made with the pipeline
+under "Workflow" below; `run_goldens.sh`'s per-category loop finds them.
+They are counted apart from the 62-file corpus's N/62 figure: 9/9, every
+file byte-exact at every stage. `run_goldens.sh`'s category 10 -
+`mutos_c1` alone, from the `.1`/`.2` goldens of a file `mutos_c0` refuses -
+is empty.
 
-**`mutos_c0`/`mutos_c1` coverage of them is tracked apart** from the
-62-file corpus's own N/62 pass fraction used throughout this project's
-docs: 9/9, every file byte-exact at every stage, since `mutos_c0` became
-the port of the real `c0` (2026-10-18; `mutos_c1` is the port of the real
-`c1` since 2026-10-13). Until then `01_delay.c` alone was (since
-2026-10-04), and the old front end refused the other eight - seven first
-at `typedef struct { unsigned short off; ... } segadr;`, `09_amx.c` at a
-`long` struct member. `run_goldens.sh`'s category 10 - `mutos_c1` alone,
-from the `.1`/`.2` goldens of a file `mutos_c0` refuses - held those
-eight and is empty now. See `docs/DEVLOG.md`'s Milestone 4 section for
-the initial per-file breakdown and "The port of `c0`".
+### `09_abiprobe` — the `chkstk` threshold
 
-### `09_abiprobe` — resolving a documented open question
-
-`docs/DEVLOG.md`'s Milestone 4 section had an explicit **open item**: the
-real `chkstk` stack-probe threshold was only bounded to between 76 and 256
-bytes by the existing `libc.a` corpus (largest plain `sub sp,N` seen: `N=76`;
-smallest `call chkstk` seen: `N=256` — nothing in between has been
-observed). `02_frame080.c` through `07_frame300.c` are six otherwise-identical
+`libc.a` bounds the real `chkstk` stack-probe threshold only to between 76
+and 256 bytes (largest plain `sub sp,N` in it: `N=76`; smallest `call chkstk`:
+`N=256`). `02_frame080.c` through `07_frame300.c` are six otherwise-identical
 files whose *only* difference is a local buffer of 80/128/176/224/256/300
-bytes. Compiling all six on real hardware and checking which ones emit
-`call chkstk` instead of a plain `sub sp,N` pins the real cutoff down for
-the first time. **Result**: `02_frame080` uses `sub sp,*80.`, the other five
-use `call chkstk`, so the threshold was above 80 and at most 128 bytes;
+bytes: `02_frame080` uses `sub sp,*80.`, the other five use `call chkstk`,
+so the threshold is above 80 and at most 128 bytes;
 `fltprobe/p27_frame` narrowed it further (frames of 82 and 90 bytes use
 `sub sp,N`, from 100 the guarded call) and `fltprobe/p29_frame2` settled
 it: 92 to 98 bytes use `sub sp,N` too, from 100 `call chkstk` - the
 threshold is `(98,100]`, and frames are even (see `docs/MUTOS_C_ABI.md`
-sect. 1.9).
+sect. 1.9). The six sources, like every source of the corpus, stay as they
+were compiled on the hardware (`CLAUDE.md`, Workflow Guideline 2); their
+header comments, and that of `fltprobe/03_fltcmp.c`, still name the former
+development log, DEVLOG.md, which is in the git history only.
 
 ## Workflow
 
@@ -243,16 +220,19 @@ sh gen_mutos.sh
 ```
 
 **(B) is one small `Makefile.mutos` per category directory, not a single
-one at the top of `tests/mutos_cc/`.** A single top-level one covering all
-62 files (124 targets) hit `Make: out of memory. Stop.` on real MUTOS 1700
-hardware, partway through even the very first, smallest category — this
-`make(1)` has some fixed-size internal table for macros/targets that a
-250-line-plus makefile exceeds, regardless of any one line's length (a
-previous fix already ruled out per-line length as the cause — the longest
-line anywhere here is under 230 characters). Splitting into one makefile
-per category keeps every single `make` invocation small enough to stay
-under that ceiling, and happens to match the corpus's own intended
-"tackle one category at a time" order anyway.
+one at the top of `tests/mutos_cc/`** - the limits of the real MUTOS 1700
+`make` (found on the hardware):
+
+- A logical line may not be too long: one backslash-continued dependency
+  line listing all 124 `.s`/`.1` outputs (about 2,946 characters over 63
+  physical lines) gives `Make: line too long. Stop.`; the longest line here
+  is under 230 characters.
+- The makefile may not be too big: a single one covering all 62 files
+  (about 490 lines, 124 targets plus a chain of 62 small ones) gives
+  `Make: out of memory. Stop.` partway through the first, smallest category,
+  after three warnings `CC/CPP/C0 changed after being used` (presumably the
+  same exhaustion of a fixed-size internal table for macros and targets).
+  One makefile per category keeps every `make` run under that ceiling.
 
 **`gen_mutos.sh` is a shell script, not a makefile — run it with `sh` (or
 `./gen_mutos.sh` if its execute bit survived the transfer to MUTOS), never
@@ -316,7 +296,7 @@ script change.
   (`gcc -fsyntax-only -w`, tolerant of K&R old-style definitions) purely
   to catch typos — this is **not** a guarantee of acceptance by the real
   V7-heritage `cc`, only a basic sanity net. Real-hardware compilation is
-  still the authoritative check, exactly as for the Milestone 3 corpus.
+  still the authoritative check, exactly as for the preprocessor's corpus.
 - No standard headers beyond an occasional reliance on already-ported
   `libc.a` routines are assumed; pointer-returning library functions
   (`malloc`, `strcpy`) are explicitly forward-declared per K&R convention,
@@ -324,10 +304,9 @@ script change.
 - `float`/`double` files are compile-only probes of the front end's type
   handling; nothing here assumes a working FPU emulation path end-to-end.
   (The real compiler turns them into calls of `libc.a`'s software
-  floating-point runtime - see "Floating point" in
-  `docs/history/cc_current_scope.md`.)
+  floating-point runtime - `docs/MUTOS_C_ABI.md`.)
 - This corpus does not exercise the MUTOS **kernel-specific** macros
-  (`M7100`/`ASK`/`IFSS`/`V24`/`V30IDE`) used by Milestone 3's kernel-source
+  (`M7100`/`ASK`/`IFSS`/`V24`/`V30IDE`) used by the preprocessor's kernel-source
   golden corpus (`tests/mutos_cpp/c/`) — those are board-configuration
   `#ifdef`s for kernel code, not general C-language constructs, so plain
   userland compiles here don't need them.
@@ -339,38 +318,30 @@ script change.
   hung" — check that `<name>.1`/`<name>.2` actually exist and look
   non-empty before trusting them, especially for anything that fails
   silently under `make`'s default error handling.
-- **`cc`'s `-P` and `-S` cannot be combined** — found on real hardware,
-  where an earlier version of this corpus's tooling produced every
-  `.i`/`.1`/`.2` correctly but no `.s` at all. `v7/cc/cc.c`'s own control
-  flow (not just its flag-parsing) makes `-P` stop cc dead right after
-  `cpp`, before `-S`'s effect is ever reached, for every file, no matter
-  what else is on the command line. The `.s`-producing recipes now use
-  plain `cc -S`, no `-P`; see this directory's `Makefile` header for the
+- **`cc`'s `-P` and `-S` cannot be combined** (found on real hardware:
+  every `.i`/`.1`/`.2` came out, no `.s`). `v7/cc/cc.c`'s control flow
+  (`if (pflag) { cflag++; continue; }`, before `-S`'s `sflag` is reached),
+  and the original MUTOS `cc`'s, in either order, make `-P` stop `cc` right
+  after `cpp`, for every file. The `.s`-producing recipes use plain `cc -S`,
+  no `-P`; see this directory's `Makefile` header for the
   full explanation of why this doesn't affect byte-parity of the `.s`
   goldens (it does affect `c0`'s messages: without `-P` the real `cpp`
   writes `# N "file"` lines, from which the real `c0` takes the file name
   and line number of an error - `docs/TOOLCHAIN_PLAN.md`).
-- **`make goldens` must be run with no expectation that it (re)builds
-  anything** — an earlier version depended on `all`/`intermediates`, which
-  made a plain `make goldens` on the modern host re-check `.s`/`.1`
-  freshness against `.c`/`.i` by timestamp. After a fresh `git checkout` or
-  a file transfer from MUTOS, those timestamps routinely don't land in the
-  order Make expects, so it decided already-correct files were stale and
-  tried to rebuild them with tools (`cc`/`cpp`/`/lib/c0`) that don't exist
-  on the modern host. `goldens` is now prerequisite-free: it only packages
-  whatever `.s`/`.i`/`.1`/`.2` already exist on disk, skipping (not
-  failing on) anything missing. If you see `/lib/c0: not found` or similar
-  from a `make goldens` run, you're on an older copy of this Makefile.
+- **`make goldens` (re)builds nothing**: it only packages whatever
+  `.s`/`.i`/`.1`/`.2` already exist on disk, skipping (not failing on)
+  anything missing. A dependency on `all`/`intermediates` would make it
+  compare timestamps, which a `git checkout` or a transfer from MUTOS does
+  not keep in order, and try to rebuild already-correct files with tools
+  (`cc`/`cpp`/`/lib/c0`) that do not exist on the modern host.
 
-**All of the above are confirmed fixed, not just diagnosed**: the full
-`.c` → `.s`/`.i`/`.1`/`.2` → `*.golden` pipeline has been run end-to-end on
-real MUTOS 1700 hardware plus a modern Linux host - first for the
-`00_smoke` category, since then for every category, `11_kernel` and the
-fourteen `fltprobe` rounds - with no remaining tooling errors. On the host,
+The full `.c` → `.s`/`.i`/`.1`/`.2` → `*.golden` pipeline has run end to end
+on real MUTOS 1700 hardware and a Linux host for every category,
+`11_kernel` and every `fltprobe` file. On the host,
 `make -f Makefile.mutos CC=$MUTOS_ROOT/bin/cc CPP=$MUTOS_ROOT/lib/cpp
 C0=$MUTOS_ROOT/lib/c0` runs the same recipes through this project's tools
 (`docs/TOOLCHAIN_PLAN.md`, decision 10): all thirteen `Makefile.mutos`
 give every `.s`, `.i`, `.1` and `.2` golden but `fltprobe/p19_open3.s`,
-which `mutos_c1` refuses as `invalid_goldens.txt` says (2026-10-25).
+which `mutos_c1` refuses as `invalid_goldens.txt` says.
 `fltprobe`'s needs `make -i`, since its probes in `c1_errors.txt` end with
 `c1`'s messages and exit status 1, as on the hardware.

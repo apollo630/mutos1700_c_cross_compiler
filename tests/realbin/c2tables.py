@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """c2tables.py - the real MUTOS 1700 c2's initialized data, for the port.
 
-The port of c2 (src/mutos_cc/c2port/, "The port of c2" in
-docs/devlog/originals_and_ports.md) runs on an image of the original's
+The port of c2 (src/mutos_cc/c2port/, src/mutos_cc/README.md) runs on an image of the original's
 64K data segment, so that every address the original computes - also
 where it runs past an array (a long operand copied into regs[], a long
 first token into oplook()'s tmpop[] and on into refcount()'s labhash[],

@@ -80,7 +80,7 @@ def compile_c(src, wd):
     i, t1, t2, s = (os.path.join(wd, n) for n in ('p.i', 't1', 't2', 'p.s'))
     for cmd in ([CPP, '-P', c, i], [C0, i, t1, t2], [C1, t1, t2, s]):
         # the original mode: the real compiler's text, whatever the default
-        # (docs/TOOLCHAIN_PLAN.md, step F5)
+        # (docs/TOOLCHAIN_PLAN.md, decision 13)
         r = subprocess.run(cmd, capture_output=True, timeout=60,
                            env=dict(os.environ, MUTOS_MODE='original'))
         if r.returncode not in (0, 1) or not os.path.exists(cmd[-1]):

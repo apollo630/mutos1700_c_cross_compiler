@@ -97,14 +97,14 @@ class Skip(Exception):
 # ("el1", arr, i) ("bin", op, l, r) ("un", op, e) ("cond", c, t, f)
 # ("comma", e1, e2) - "(u = e1, e2)" - and ("inc", form, name).
 #
-# With longs (generate(..., longs=True), --longs; 2026-11-08), long nodes:
+# With longs (generate(..., longs=True), --longs), long nodes:
 # ("lcon", v) a constant "vL", ("lvar", name) p or q, ("lbin", op, l, r)
 # with at least one long operand, ("lint", e) an int expression where a
 # long is expected (C converts it), ("linc", form, "r") ++/-- of the long
 # r; and int nodes of them: ("ltoi", e) "(int)(e)", ("limp", e) a long
 # converted by an assignment to an int ("x = r++;", C1-03's shape), and
 # ("lrel", op, l, r) a comparison of longs. With --regs as well (i and j
-# register variables, 2026-12-01), ("ltruth", e) a long tested for zero
+# register variables), ("ltruth", e) a long tested for zero
 # (an operand of !, && or ||, a ?: or if condition), and "lint" of a
 # compound int expression - the shapes that find c1 short of registers
 # (C1-09).
@@ -615,7 +615,7 @@ def reason_of(stderr):
 
 # --mode: the mode c0, c1 and as run in (MUTOS_MODE), or None - the
 # original mode without a rule log, whatever the default
-# (docs/TOOLCHAIN_PLAN.md, step F5): what the oracle, the original c0 and
+# (docs/TOOLCHAIN_PLAN.md, decision 13): what the oracle, the original c0 and
 # c1, is compared with
 MODE = None
 # the rule log's "met" lines: "c1 C1-06 met line=7 ..."

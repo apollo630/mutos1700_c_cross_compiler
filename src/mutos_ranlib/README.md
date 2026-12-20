@@ -6,8 +6,7 @@
 the binary was read instruction by instruction beside `v7/ranlib/ranlib.c`
 - the binary is the specification, v7's source the skeleton - and the port
 does what the binary does, its quirks included
-(`docs/MUTOS_ORIGINAL_BUGS.md`, RL-01 ..). Added on 2026-10-26
-(`docs/TOOLCHAIN_PLAN.md`, step 6).
+(`docs/MUTOS_ORIGINAL_BUGS.md`, RL-01 ..).
 
 `tests/realbin/ranlibmap.txt` maps the five functions of `ranlib.o` and the
 libc.a functions linked in to their text offsets in the stripped binary and

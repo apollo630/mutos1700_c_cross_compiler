@@ -1,6 +1,6 @@
 /*
  * V30-PUSH - "mov r,constant" / "push r" becomes "push constant"
- * (docs/TOOLCHAIN_PLAN.md, section 7.4, step V1; docs/RULES.md).
+ * (docs/TOOLCHAIN_PLAN.md, section 7.4; docs/RULES.md).
  *
  * Hook: pushopt() (c2port/c21.c). The original makes "mov r,x" / "push r"
  * into "push x" when r is not read before it is written again (a call

@@ -1,23 +1,21 @@
 # `src/libc_fixed/` — the corrected copy of `libc.a`
 
-The corrected mode (`-F`, `MUTOS_MODE=corrected`, and since step F5 of
-`docs/TOOLCHAIN_PLAN.md`, 2026-12-03, the default; `docs/RULES.md`) links a
-corrected copy of `libc.a`; the original mode (`-H`, `MUTOS_MODE=original`)
-links the original archive,
-which stays as it is (decision 14 of `docs/TOOLCHAIN_PLAN.md`, revised
-2026-11-08; step F3b). The copy corrects the bugs of the runtime that compiled
-code calls without the programmer naming it - the routines step F3 measured
-(`tests/libc_runtime/`) - and nothing else of the library.
+The corrected mode (`-F`, `MUTOS_MODE=corrected`, the default;
+`docs/RULES.md`) links a corrected copy of `libc.a`; the original mode (`-H`,
+`MUTOS_MODE=original`) links the original archive, which stays as it is
+(decision 14 of `docs/TOOLCHAIN_PLAN.md`). The copy corrects the bugs of the
+runtime that compiled code calls without the programmer naming it - the
+routines `tests/libc_runtime/` measures - and nothing else of the library.
 
 ## Where it is, and how it is reached
 
 `make` builds the copy as `src/libc_fixed/libc.a`; the MUTOS root holds it as
 `lib/fixed/libc.a` (`scripts/mutos_root.sh`), next to the original
 `lib/libc.a`. In the corrected mode `ld`'s `-lX` looks for `/lib/fixed/libX.a`
-before `/lib/libX.a` (decided by the project owner on 2026-11-09). On the
+before `/lib/libX.a` (the owner's decision). On the
 hardware the copy is an ordinary MUTOS archive: it can take the place of
-`/lib/libc.a`, or be linked by name - shown on the owner's A7100 on
-2026-11-14, where the original `cc` and `ld` linked the nine trigger programs
+`/lib/libc.a`, or be linked by name - shown on the owner's A7100, where the
+original `cc` and `ld` linked the nine trigger programs
 with it and each computed C's result (`tests/libc_runtime/README.md`, "The
 check on the hardware").
 
@@ -36,7 +34,7 @@ the tree's `conf/arith.a` (`docs/KERNEL_BUILD.md`).
 |---|---|
 | `orig/<name>.s` | A source of the original member `<name>.o`, reconstructed from the real object (`tests/mutos1700_libc/<name>.o`): `mutos_as -C` assembles it to that member byte for byte - header, text, data, both relocation tables, the symbol table. Drafted by `objsrc.py`, then annotated (comments only); a comment `| L-nn` marks the site of a bug of `docs/MUTOS_ORIGINAL_BUGS.md`. |
 | `fixed/<name>.s` | The same source with its corrections, each change marked by a comment naming the correction (`| L-03 ...`), for the members that have one. |
-| `fix_archive.py` | Makes the copy: the original archive with each member of `fixed/` assembled and replaced in place (`mutos_ar r`: the order kept, the old member's date, owner, group and mode), the table of contents made anew (`mutos_ranlib`), the file's time that of the table. It refuses to replace a member that is not the original's byte for byte. With another archive as its argument (or its `.base64.txt`) it corrects that one - the MUTOS kernel's `conf/arith.a`, whose `aldiv.o` ... `lrem.o` are the long helpers (decided 2026-11-09): `make` runs `python3 fix_archive.py -o arith.a ../../tests/mutos1700_arith/arith.a.base64.txt`; for another tree's `python3 src/libc_fixed/fix_archive.py -o arith.a ~/sys/conf/arith.a`. |
+| `fix_archive.py` | Makes the copy: the original archive with each member of `fixed/` assembled and replaced in place (`mutos_ar r`: the order kept, the old member's date, owner, group and mode), the table of contents made anew (`mutos_ranlib`), the file's time that of the table. It refuses to replace a member that is not the original's byte for byte. With another archive as its argument (or its `.base64.txt`) it corrects that one - the MUTOS kernel's `conf/arith.a`, whose `aldiv.o` ... `lrem.o` are the long helpers: `make` runs `python3 fix_archive.py -o arith.a ../../tests/mutos1700_arith/arith.a.base64.txt`; for another tree's `python3 src/libc_fixed/fix_archive.py -o arith.a ~/sys/conf/arith.a`. |
 | `check_copy.py` | In `make test`: every `orig/` source is its member byte for byte; every `fixed/` source has its reconstruction and keeps the member's interface (the same global symbols, no new external reference); each copy - `libc.a`, `arith.a` - has its original's members in its order, each the original's but the corrected ones and `__.SYMDEF`, which names the same symbols, every header the original's (the table's date its own). |
 | `objsrc.py` | The first draft of a reconstruction: an object written as a `mutos_as` source that assembles to it (needs the Python module `capstone`). |
 
@@ -56,7 +54,7 @@ default: they are written for the original `as`.
 ## The members
 
 The nine members of `orig/` are the members of the runtime with a correction
-(step F3, `tests/libc_runtime/README.md`): `aldiv.o`, `ldiv.o`, `alrem.o`,
+(`tests/libc_runtime/README.md`): `aldiv.o`, `ldiv.o`, `alrem.o`,
 `lrem.o` (the long helpers' division and remainder), `convert.o` (`itof`,
 `ftoi`), `lconvert.o` (`ftol`, `ltof`), `dmath.o` (`dadd`, `dsub`, `dmul`,
 `ddiv`), `stkmath.o` (the operations on the floating-point stack's top) and
@@ -67,7 +65,7 @@ symbol table, as the original `cc`'s `as -gC` does). `objsrc.py` drafts 72 of
 `libc.a`'s 167 members exactly; the others would need hand work (equates,
 the compiled C members' constants).
 
-The corrections, decided by the project owner on 2026-11-09 after step F3:
+The corrections, the project owner's choice after the measurement of the runtime:
 those that compute wrongly in ordinary programs - L-01, L-04, L-05, L-08,
 L-11 - and four of the edge ones - L-03, L-10, L-12, L-14. Not corrected:
 L-02 (`ltof(0)` leaves old bytes below its zero; no value changes), L-09

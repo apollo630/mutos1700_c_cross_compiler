@@ -395,7 +395,7 @@ main()
 
 
 # --mode: the mode of every compilation (MUTOS_MODE), whatever the default
-# (docs/TOOLCHAIN_PLAN.md, step F5) - the original mode unless said
+# (docs/TOOLCHAIN_PLAN.md, decision 13) - the original mode unless said
 MODE = 'original'
 
 

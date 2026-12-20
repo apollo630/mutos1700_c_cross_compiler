@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """cctables.py - the real MUTOS 1700 cc's initialized segment, for the port.
 
-The port of cc (src/mutos_cc/ccport/, "The port of cc" in
-docs/devlog/originals_and_ports.md) runs on an image of the original's
+The port of cc (src/mutos_cc/ccport/, src/mutos_cc/README.md) runs on an image of the original's
 64K segment, so that every address the original computes - also where
 it runs past an array (a -K or -B argument copied over the strings after
 kopt[] or pass0[], a file name copied past ts[] into av[], more than 50

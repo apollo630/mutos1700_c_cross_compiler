@@ -5,8 +5,7 @@
 function of the binary was read instruction by instruction beside
 `v7/ar/ar.c` - the binary is the specification, v7's source the skeleton -
 and the port does what the binary does, its quirks included
-(`docs/MUTOS_ORIGINAL_BUGS.md`, AR-01 ..). Added on 2026-10-26
-(`docs/TOOLCHAIN_PLAN.md`, step 6).
+(`docs/MUTOS_ORIGINAL_BUGS.md`, AR-01 ..).
 
 `tests/realbin/armap.txt` maps every function to its text offset in the
 stripped binary and gives the data of the program; `tests/realbin/ardis.py`
@@ -90,8 +89,8 @@ A situation the port does not model ends with exit status 125 and a last
 message line ending in `refused` (the temporary files are removed first):
 an opened directory (the original reads its entries as bytes; the
 emulator's `open()` of a directory answers ENOENT); a file name longer than
-the host's limits; a time the host's calendar cannot give; since step F6
-(2026-12-13) a name of more than 14 characters after its last `/` - a file,
+the host's limits; a time the host's calendar cannot give; in both modes
+a name of more than 14 characters after its last `/` - a file,
 a member, a position name -, which the original never matches with a member
 (AR-01) and MUTOS cuts where the host does not (`longnames()`, before the
 command runs). The comparators treat these as a class of their own.
@@ -117,8 +116,11 @@ tree's `mutos_root/tmp/`. The names on the command line are host paths.
   paths.
 - `tests/mutos_ar/check_libc.py` (in `make test`, no emulator needed):
   libc.a rebuilt from its 167 objects by `mutos_ar rc` and `mutos_ranlib`
-  is the same archive byte for byte but for `__.SYMDEF`'s time, group and
-  mode; `t`, `x`, `p`, `d` and `rb` on it.
+  (72,178 bytes) is the same archive byte for byte but for the three header
+  fields of `__.SYMDEF` - its first member - that the tools write
+  themselves: the date (the clock plus five seconds), the group (0, the
+  original's 1) and the mode (0100644, the original's 0100664); `t`, `x`,
+  `p`, `d` and `rb` on it.
 - `tests/realbin/artables.py --check-c src/mutos_ar/ardata.c`: the generated
   error texts are the binary's.
 

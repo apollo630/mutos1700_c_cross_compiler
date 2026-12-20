@@ -1,14 +1,11 @@
 # MUTOS 1700 C Calling Convention & Program Startup/Cleanup
 
-**Status:** Research reference for Milestone 4 (`mutos_cc`/`mutos_c0`/`mutos_c1`).
-Several of the rules below are now implemented and byte-for-byte verified in
-`mutos_c1` (see the "Summary checklist" at the end of this document for
-exactly which, and `src/mutos_cc/README.md`/`STATUS.md` for the current
-overall grammar/opcode scope) — this document itself remains the
-research/reference record of what the *real* MUTOS 1700
-toolchain's compiled code and C runtime actually do, reverse-engineered from real
-hardware-linked object files, so `mutos_c1`'s code generator can reproduce it
-byte-compatibly. Everything below is either **directly confirmed** by disassembling
+**Status:** Reference. This document records what the *real* MUTOS 1700
+toolchain's compiled code and C runtime do, reverse-engineered from real
+hardware-linked object files. `mutos_c0` and `mutos_c1` are ports of the
+original passes (`src/mutos_cc/README.md`) and produce every rule below by
+the original's own code; section 3 lists the goldens that confirm each one.
+Everything below is either **directly confirmed** by disassembling
 real `.o` files (own subsections say so explicitly) or **directly quoted** from real
 `.s` source retained by the kernel build. Nothing here is guessed from generic 8086
 C-compiler folklore — every rule has a cited example.
@@ -24,7 +21,7 @@ C-compiler folklore — every rule has a cited example.
   convention" below) — the two are easy to tell apart and must not be confused. This
   is the **primary, load-bearing evidence** for the calling convention documented
   below; it does not depend on any claim about `mch.s`'s origin (the `mch.s` bullet below).
-- `tests/mutos1700_arith/` (likewise base64-encoded, since 2026-11-09) — the
+- `tests/mutos1700_arith/` (likewise base64-encoded) — the
   kernel's `conf/arith.a` and its seven members: `locking.o` and the long helpers
   `aldiv.o`, `almul.o`, `alrem.o`, `ldiv.o`, `lmul.o`, `lrem.o`, which are the
   library's above byte for byte (section 1.8).
@@ -153,13 +150,11 @@ shape, though as a deliberately-conformant hand-written example rather than a se
 compiler sample. **`mutos_c1`'s non-optimizing code generator should replicate this
 unconditionally, with no leaf-function/register-usage-based elision** — there is no
 evidence anywhere in the `libc.a` corpus examined that a register is ever elided from
-this fixed frame. (Whether the optimizer — Milestone 5's `c2` — elides unused saves
-was open when this was written: `mch.s`, then the only kernel `.s` source looked at,
-turned out not to be compiler output at all — see "Evidence sources". Answered since:
-it does not. 58 of the `.s` files of `tests/mutos_as/kernel_opt/` are the original
-`c2`'s output (the MUTOS kernel's makefile compiles them with `cc -O`), and every one
-of their 387 functions opens with the same four instructions (counted 2026-11-07);
-`mutos_c2` is a port of that `c2` (2026-10-25).)
+this fixed frame. The optimizer `c2` does not elide unused saves either: 58 of the
+`.s` files of `tests/mutos_as/kernel_opt/` are the original `c2`'s output (the MUTOS
+kernel's makefile compiles them with `cc -O`), and every one of their 387 functions
+opens with the same four instructions. (`mch.s` is no evidence here: it is not
+compiler output at all — see "Evidence sources".)
 
 ### 1.3 Parameter stack offsets
 
@@ -248,10 +243,9 @@ Confirmed via two independent multi-local examples:
 **Confirmed: a `long` is always represented as two consecutive 16-bit words, with the
 HIGH-order word at the LOWER address/offset and the LOW-order word at the HIGHER
 address/offset** — i.e. exactly the same PDP-11 "middle-endian" word order already
-established project-wide for `ar` archive `long` fields, now directly confirmed to
-also apply to compiled C `long` values (locals, register-pairs, and by-reference
-arguments alike). This resolves `CLAUDE.md`'s open note that this is "not yet
-relevant" until `mutos_cc` — it is now confirmed to be exactly the same rule.
+of `ar` archive `long` fields (`CLAUDE.md`, "PDP-11 Middle-Endian"), and it applies to
+compiled C `long` values too (locals, register-pairs, and by-reference arguments
+alike) — exactly the same rule.
 
 Confirmed three independent ways:
 1. **`long` locals** (`atol.o`): `[bp-0x6]` = low word, `[bp-0x8]` = high word — i.e.
@@ -319,7 +313,7 @@ both patterns are present (`aldiv`/`ldiv` end by loading `DX:AX` from the workin
 registers right before their custom epilogue, in addition to having written the
 result back through the pointer).
 
-**Measured 2026-11-09** (`tests/libc_runtime/rtcheck.py`, step F3): `c1` takes the
+**Measured** (`tests/libc_runtime/rtcheck.py`): `c1` takes the
 value of `l *= m`, `l /= m` and `l %= m` from `DX:AX` (its template ends `call Id`),
 and `almul`, `aldiv`, `lmul`, `ldiv` and `lrem` leave the result there; `alrem` does
 only on its short path (a divisor of one word) - its long way leaves the divisor's
@@ -362,39 +356,26 @@ a runtime-initialized function-pointer variable (`Isgadr`, see §2.3), retrying 
 `_kill(_getpid(), SIGSEG)` then `__exit` — i.e. a real stack overflow terminates the
 process with `SIGSEGV`(-equivalent), consistent with modern Unix behavior.
 
-Empirically, in the real `libc.a` corpus: the **largest frame using plain
-inline `sub sp,N`** is `N=76` bytes (`ttyname.o`); the **smallest frame observed
-using `call chkstk`** is `N=256` bytes (`fstab.o`). No example in the corpus falls
-between 76 and 256 bytes, so the exact cutoff the real `cc`/`c1` used is bounded to
-that range but not pinned down further by this corpus. A conservative,
-easy-to-justify choice for `mutos_c1` would be a round threshold inside that gap
-(e.g. 128 bytes) pending a real example that narrows it further.
+**The threshold: inline up to 98 bytes, the guard from 100** - `(98,100]`;
+a frame is always even (an odd size is rounded up), so no size is left open.
+It is the original `c1`'s option `s<n>`, default 100 (`cc -K<n>` passes it;
+the MUTOS kernel is compiled with `-K1024`, `docs/KERNEL_BUILD.md`), and
+`mutos_c1` has it from the port. The evidence:
 
-**Update (2026-09-23) — narrowed by real compiler output.** The
-`tests/mutos_cc/09_abiprobe/` goldens (six functions differing only in local
-frame size, compiled by the real MUTOS 1700 `cc`) show a frame of 80 bytes
-allocated with `sub sp,*80.` and frames of 128, 176, 224, 256 and 300 bytes
-with `mov ax,#N.` / `call chkstk`. That put the real threshold somewhere in
-`(80,128]` bytes, with sizes 81–127 unobserved. `framesize` is written as an
-ordinary immediate (`#` marker for values above 127 — see `man/mutos_as.7`),
-exactly like the `*N.` of the `sub sp,N` form.
-
-**Update (2026-10-04) — narrowed again** (`tests/mutos_cc/fltprobe/p27_frame`,
-eight functions with frames of 82, 90, 100, 110, 120, 124, 126 and 127 bytes).
-Frames of 82 and 90 bytes are still allocated inline (`sub sp,*82.`,
-`sub sp,*90.`); from 100 bytes up the real compiler calls the guard, with the
-size as a short immediate while it fits (`mov ax,*100.` … `mov ax,*126.`).
-A frame of 127 bytes is rounded up to an even 128 (`mov ax,#128.`), like every
-other odd frame size. That put the switch between 90 and 100 bytes.
-
-**Update (2026-10-07) — settled** (`tests/mutos_cc/fltprobe/p29_frame2`,
-four functions with frames of 92, 94, 96 and 98 bytes): all four are
-allocated inline (`sub sp,*92.` … `sub sp,*98.`). A frame is always even, so
-no size is left open: inline up to 98 bytes, the guard from 100 - the
-threshold is `(98,100]`. `mutos_c1` emits `sub sp,N` below 100 bytes and
-`mov ax,N` / `call chkstk` from 100, and refuses no frame size - since the port
-(2026-10-13) by the original `c1`'s own rule: its option `s<n>`, default 100
-(`c1_gen.c`'s constant `MCC_CHKSTK_MIN` before).
+- the real `libc.a` corpus: the largest frame with a plain `sub sp,N` is 76
+  bytes (`ttyname.o`), the smallest with `call chkstk` 256 (`fstab.o`);
+- `tests/mutos_cc/09_abiprobe/` (six functions differing only in frame
+  size, compiled by the real MUTOS 1700 `cc`): 80 bytes with `sub sp,*80.`,
+  128, 176, 224, 256 and 300 bytes with `mov ax,#N.` / `call chkstk`.
+  `framesize` is written as an ordinary immediate (`#` marker for values
+  above 127 — see `man/mutos_as.7`), exactly like the `*N.` of `sub sp,N`;
+- `tests/mutos_cc/fltprobe/p27_frame` (frames of 82, 90, 100, 110, 120,
+  124, 126 and 127 bytes): 82 and 90 inline (`sub sp,*82.`, `sub sp,*90.`);
+  from 100 up the guard, the size as a short immediate while it fits (`mov
+  ax,*100.` … `mov ax,*126.`); 127 rounded up to an even 128 (`mov
+  ax,#128.`), like every odd frame size;
+- `tests/mutos_cc/fltprobe/p29_frame2` (92, 94, 96 and 98 bytes): all four
+  inline (`sub sp,*92.` … `sub sp,*98.`).
 
 ### 1.10 What is *not* part of this convention
 
@@ -613,97 +594,71 @@ directly by disassembling both halves:
     using any stdio function gets the real flush routine "for free" via the same
     archive member it needed anyway.
 
-For `mutos_cc`/Milestone 4 purposes, the actionable takeaway is: **`crt0` always
-calls `exit()` (the cleanup-performing symbol `_exit`), never the raw
-`_exit()`/`__exit`, after `main` returns** — this is what `mutos_cc`'s own crt0
-(if the project ships one, vs. linking against the real `crt0.o`) needs to match, and
-it's also the reason a MUTOS C program's `main()` returning normally correctly
+The takeaway: **`crt0` always calls `exit()` (the cleanup-performing symbol
+`_exit`), never the raw `_exit()`/`__exit`, after `main` returns** — `mutos_cc`
+links the real `crt0.o` (section 3), and this is also the reason a MUTOS C program's `main()` returning normally correctly
 flushes stdio even without explicit `atexit`/`fclose` calls, exactly like classic
 Unix `exit()`.
 
 ---
 
-## 3. Summary checklist for `mutos_c1` code generation
+## 3. Summary, and the goldens that confirm it
 
-Checkbox state reflects what's actually implemented **and** byte-for-byte
-golden-verified in `mutos_c1` as of this writing (see `STATUS.md`'s
-Milestone 4 section for the exact corpus coverage) — not just "code exists
-that attempts this." An unchecked item may still have partial code behind
-it; the note says so where that's the case.
+`mutos_c1` and `mutos_c0` are ports of the original passes (`docs/C1_PORT_PLAN.md`,
+`docs/C0_PORT_PLAN.md`), so they produce each item below by the original's own
+code; the goldens named are the compiled output of the real MUTOS 1700 `cc` that
+shows it, and `make test` compares the ports with them.
 
-(Since 2026-10-13 `mutos_c1` is a port of the original `c1`
-(`src/mutos_cc/c1port/`, `docs/C1_PORT_PLAN.md`), which produces every
-item below by the original's own code tables, and since 2026-10-18
-`mutos_c0` a port of the original `c0` (`src/mutos_cc/c0port/`,
-`docs/C0_PORT_PLAN.md`); the `c1_gen.c` and `c0_sym.c` functions named in
-the notes are those of the code they replaced, kept here as the record of
-how each convention was first confirmed.)
-
-- [x] Every function: `push bp / mov bp,sp / push di / push si` prologue,
-      unconditionally (§1.2). Implemented and verified in every passing
-      golden so far (`c1_gen.c`'s `SAVE` handler).
-- [x] Parameters at `bp+4, bp+6, bp+8, ...` (§1.3). Implemented and
-      verified (`c0_sym.c`'s `symtab_declare_param()`, confirmed via
-      `04_funcs/01_call`'s `_a=4`/`_b=6` and `02_manyargs`'s six
-      parameters up to `_f=14`; also confirmed for a mixed int/`long`
-      parameter list via `02_long/04_params`).
-- [x] Locals at `bp-6, bp-8, bp-10, ...` (§1.4). Implemented and verified
-      (`c0_sym.c`'s offset assignment, confirmed via `01_intarith`/
-      `02_bitwise`'s `a`/`b`/`c` landing at exactly `-6`/`-8`/`-10`).
-- [x] Arguments pushed right-to-left; caller cleans up with `add sp,N` after every
-      call (§1.1). Implemented and verified (`c1_gen.c`'s `gen_call()`,
-      confirmed via `04_funcs/01_call`/`02_manyargs`'s reverse-order
-      pushes and `02_long/04_params`'s `add sp,*8.` word-count-based
-      cleanup for a `long` argument). Arguments are also *evaluated* right
-      to left, each pushed as soon as it is computed (`plan_call()`,
-      confirmed via `10_integ/04_strrev`'s `reverse(s, lo + 1, hi - 1)`).
-- [x] Return: `AX` for (`int`) scalars (§1.5). Implemented and verified
-      (`c1_gen.c`'s `RFORCE` handler, now also confirmed to skip its
-      usual move when the value is already `AX` — a call result or an
-      `OP_TIMES`/`OP_DIVIDE` quotient, see `04_funcs/01_call`/
-      `03_recfact`). A pointer returns exactly like an `int` (`05_arrptr/
-      07_strlibc`'s `char *strcpy()`); a `char` returned from an `int`
-      function is widened in `AX` with `movb ax,<mem>` / `cbw`
-      (`10_integ/04_strrev`'s `return buf[0];`). (A `char`-returning
-      function was not supported by `c1_gen.c`; the port compiles it as the
-      original does.)
-- [x] Return: `DX:AX` (`DX`=high) for `long` (§1.5). Implemented and verified
-      (`02_long/03_retval`: `mov ax,si / mov dx,di` before `jmp cret`, and
-      `mov di,dx / mov si,ax` after a call).
-- [x] `long` = 2 words, high word at the lower address/offset, everywhere (locals,
-      by-reference, by-value parameters) (§1.6) — **implemented and verified**
-      for locals, constants and by-value parameters (all of `02_long`); a
-      `long` read or written through a pointer, which `c1_gen.c` refused, the
-      port compiles as the original does.
-- [x] Epilogue: `jmp cret` (shared routine: `lea sp,[bp-4] / pop si / pop di /
-      pop bp / ret`) (§1.2). Implemented and verified (`c1_gen.c`'s
-      `RETRN` handler).
-- [x] Large frames: `mov ax,framesize / call chkstk` instead of inline `sub sp,N`
-      from 100 bytes up (§1.9) — **implemented and verified for every size**:
-      plain `sub sp,N` up to 98 bytes (`01_intarith`'s `extra=6`,
-      `09_abiprobe/02_frame080`'s 80, `fltprobe/p27_frame`'s 82 and 90,
-      `p29_frame2`'s 92..98), `mov ax,N / call chkstk` from 100 bytes up
-      (`p27_frame`'s 100..128, `09_abiprobe/03_frame128` … `07_frame300`).
-- [x] Long multiply/divide/modulo: calls to runtime helpers (§1.8). Implemented
-      and verified as the real compiler's output shows it (`02_long/02_muldiv`):
-      `call lmul` / `ldiv` / `lrem` with both operands pushed flat, low word then
-      high word, right operand first, the result in `DX:AX` (only its low word
-      used, straight from `AX`, under an `(int)` cast - `fltprobe/p34_long5`'s
-      `(int) (l * 2)` -> `call lmul` / `add sp,*8.` / `mov x,ax`). The compound
-      assignments use §1.8's pointer-first convention: the right operand's two
-      words pushed (low word first), then the target's address, `add sp,*6.`
-      after the call - `fltprobe/p22_long2`'s `l *= i` (`call almul`, the int
-      widened in `DX:AX` and pushed) and `p34_long5`'s `l /= m` (`mov di,m+2` /
-      `push di` / `mov di,m` / `push di` / `lea di,l` / `push di` / `call
-      aldiv`); `%=` (`alrem`) the same way (from the original's code tables
-      since the port).
-- [x] `crt0` (own object, real or reimplemented) must: read `argc`/`argv` off the
-      initial `sp`, scan for the NULL `argv` terminator, set `_environ`, call `_main`
-      with `(argc, argv, envp)` per the standard ABI, then call `exit()` (not raw
-      `_exit()`) with `main`'s return value, with an infinite-loop safety net after
-      the call (§2.2, §2.4). Out of `mutos_c1`'s own scope - and settled
-      (2026-10-20, `docs/TOOLCHAIN_PLAN.md`): the real `crt0.o` is used, not a
-      reimplementation. The driver `mutos_cc` passes `$MUTOS_ROOT/lib/crt0.o`
-      to `ld` as the original `cc` passes `/lib/crt0.o`; the build puts the
-      real object there. Linked that way, compiled programs already run
-      under an 8086 emulator (the `08_float` goldens, `libcatof.py`).
+- Every function: `push bp / mov bp,sp / push di / push si` prologue,
+      unconditionally (§1.2) - every golden.
+- Parameters at `bp+4, bp+6, bp+8, ...` (§1.3): `04_funcs/01_call`'s
+      `_a=4`/`_b=6` and `02_manyargs`'s six parameters up to `_f=14`; a mixed
+      int/`long` parameter list in `02_long/04_params`.
+- Locals at `bp-6, bp-8, bp-10, ...` (§1.4): `01_intarith`/`02_bitwise`'s
+      `a`/`b`/`c` at exactly `-6`/`-8`/`-10`.
+- Arguments pushed right-to-left; caller cleans up with `add sp,N` after every
+      call (§1.1): `04_funcs/01_call`/`02_manyargs`'s reverse-order pushes and
+      `02_long/04_params`'s `add sp,*8.` word-count-based cleanup for a `long`
+      argument. Arguments are also *evaluated* right to left, each pushed as
+      soon as it is computed (`10_integ/04_strrev`'s `reverse(s, lo + 1, hi -
+      1)`).
+- Return: `AX` for (`int`) scalars (§1.5), with no move when the value is
+      already in `AX` - a call result or an `OP_TIMES`/`OP_DIVIDE` quotient
+      (`04_funcs/01_call`/`03_recfact`). A pointer returns exactly like an
+      `int` (`05_arrptr/07_strlibc`'s `char *strcpy()`); a `char` returned from
+      an `int` function is widened in `AX` with `movb ax,<mem>` / `cbw`
+      (`10_integ/04_strrev`'s `return buf[0];`).
+- Return: `DX:AX` (`DX`=high) for `long` (§1.5): `02_long/03_retval`: `mov
+      ax,si / mov dx,di` before `jmp cret`, and `mov di,dx / mov si,ax` after a
+      call.
+- `long` = 2 words, high word at the lower address/offset, everywhere (locals,
+      by-reference, by-value parameters) (§1.6): all of `02_long`.
+- Epilogue: `jmp cret` (shared routine: `lea sp,[bp-4] / pop si / pop di /
+      pop bp / ret`) (§1.2) - every golden.
+- Large frames: `mov ax,framesize / call chkstk` instead of inline `sub sp,N`
+      from 100 bytes up (§1.9): plain `sub sp,N` up to 98 bytes
+      (`01_intarith`'s `extra=6`, `09_abiprobe/02_frame080`'s 80,
+      `fltprobe/p27_frame`'s 82 and 90, `p29_frame2`'s 92..98), `mov ax,N /
+      call chkstk` from 100 bytes up (`p27_frame`'s 100..128,
+      `09_abiprobe/03_frame128` … `07_frame300`).
+- Long multiply/divide/modulo: calls to runtime helpers (§1.8)
+      (`02_long/02_muldiv`): `call lmul` / `ldiv` / `lrem` with both operands
+      pushed flat, low word then high word, right operand first, the result in
+      `DX:AX` (only its low word used, straight from `AX`, under an `(int)` cast
+      - `fltprobe/p34_long5`'s `(int) (l * 2)` -> `call lmul` / `add sp,*8.` /
+      `mov x,ax`). The compound assignments use §1.8's pointer-first
+      convention: the right operand's two words pushed (low word first), then
+      the target's address, `add sp,*6.` after the call - `fltprobe/p22_long2`'s
+      `l *= i` (`call almul`, the int widened in `DX:AX` and pushed) and
+      `p34_long5`'s `l /= m` (`mov di,m+2` / `push di` / `mov di,m` / `push di`
+      / `lea di,l` / `push di` / `call aldiv`); `%=` (`alrem`) the same way.
+- `crt0` reads `argc`/`argv` off the initial `sp`, scans for the NULL `argv`
+      terminator, sets `_environ`, calls `_main` with `(argc, argv, envp)` per
+      the standard ABI, then calls `exit()` (not raw `_exit()`) with `main`'s
+      return value, with an infinite-loop safety net after the call (§2.2,
+      §2.4). The toolchain uses the real `crt0.o`, not a reimplementation
+      (`docs/TOOLCHAIN_PLAN.md`): the driver `mutos_cc` passes
+      `$MUTOS_ROOT/lib/crt0.o` to `ld` as the original `cc` passes
+      `/lib/crt0.o`; the build puts the real object there. Linked that way,
+      compiled programs run under an 8086 emulator (the `08_float` goldens,
+      `libcatof.py`, `tests/realbin/mutosemu.py`).
