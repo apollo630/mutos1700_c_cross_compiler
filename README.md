@@ -296,8 +296,8 @@ mutos_cc -O -H div.c    # the original's behaviour: a.out prints 2 (L-04)
 - **On the hardware**: what the corrected mode makes needs no changed kernel.
   The corrected copy of `libc.a` keeps the original's interface: programs
   compiled and linked with it by the original `cc` and `ld` on an A7100
-  computed C's results (2026-11-14). The MUTOS kernel built in the corrected
-  mode booted on the A7100 (2026-12-05).
+  computed C's results. The MUTOS kernel built in the corrected mode booted
+  on the A7100.
 - **Which correction acted**: with `MUTOS_RULELOG=file` the tools log each
   rule that changed their output (`applied`) or would have (`met`).
 
