@@ -79,6 +79,7 @@ Guideline 11).
 | 2026-12-13 | Decision 19, step F6 (after Claude's critical look at the remaining bugs, his recommendation): AS-19, C1-10, LD-10, LD-11, CC-01 and C1-18 corrected in the corrected mode, each a rule and a patch - and C0-09, added the same day on Claude's recommendation when the session's `make test` showed that a source given by a path of 64 characters or more fails with "Symbol table overflow" (`check_install.py` now compiles by a short name); names of more than 14 characters refused in both modes by `cc` (CC-07, new: a source name that long is no source, `cc -c` does nothing) and `ar` (AR-01), as `make` refuses them (MK-12). Not CPP-01 and CPP-13 (`cpp` would need a mode first); not closing stage F as it was. | `docs/TOOLCHAIN_PLAN.md`, section 9.1 |
 | 2026-12-13 | `atof.o` and `ecvt.o` (open items 6 and 7): measured that day to be v7's `ecvt.c` and v7's `atof.c` with MUTOS's changes, made byte for byte by `cc -O -c`; he chose Claude's recommendation - whole objects as goldens (`v7/libc/gen/`, `tests/mutos_cc/libc_recon/`, checked by `check_driver.py`), not `.s` goldens for `as`, not dropping the point. | `docs/TOOLCHAIN_PLAN.md`, section 9.2; `tests/mutos_cc/libc_recon/README.md` |
 | 2026-12-13 | Closed by the owner: he will not supply Milestone 1's goldens (`myhello`, `idhello`); the 8087 passes (`c0f`, `c1f`, `asf`, `libf.a`) will not come - his A7100 has no arithmetic processor; `em`'s screen mode is not needed (`em` is the "editor for mortals" - he pointed to Wikipedia's account of George Coulouris's `em`; its history is in `src/mutos_em/README.md`, a sentence in `mutos_em(1)`, as he chose from Claude's options); there are no MUTOS sources for the V30 as far as he knows - his project is presumably the first and only one. | `docs/TOOLCHAIN_PLAN.md`, section 9.2; `STATUS.md`, "The decisions of 2026-12-13" |
+| 2026-12-20 | The shutdown types in the kernel's `sysx.c` `shutup()` (`MONITOR`, `REBOOT`, `POWEROFF`, `haltcpu(type)`) are the owner's own addition, not MUTOS code (said while the origin of MUTOS 1700 was researched); `tests/mutos_as/kernel_opt/sysx.s` was compiled from his tree and holds them. | `docs/MUTOS_ORIGIN.md`, "Robotron's additions" |
 
 Still to do (`docs/TOOLCHAIN_PLAN.md`, sections 3, 6, 7, 8 and 9, and
 `STATUS.md`, "Next up"): nothing - step F6 (decision 19, 2026-12-13, C0-09
@@ -136,7 +137,10 @@ the manual pages on 2026-12-06, the rest on 2026-12-13, the table above.)
   and a German version of `docs/KERNEL_BUILD_V30.md`
   (`claude/anleitung_kernel_v30_2026-11-21.md`);
   their content is in `STATUS.md` and the development log, which are
-  authoritative. None is written since 2026-12-20 (the owner's rule, above).
+  authoritative. None is written since 2026-12-20 (the owner's rule, above),
+  but for the German research notes behind `docs/MUTOS_ORIGIN.md`
+  (`claude/herkunft_mutos1700_2026-12-20.md`, written during the research,
+  before the patch); the repository's document is authoritative.
 
 ## Milestones of note
 
@@ -448,3 +452,8 @@ the manual pages on 2026-12-06, the rest on 2026-12-13, the table above.)
   refused for a name ending in `.c`/`.s`, AR-01 refused for any name. New in
   `check_corrected.py`: triggers of how a compilation ends, stand-ins for
   the passes.
+- 2026-12-20: the origin of MUTOS 1700 researched at the owner's request, with
+  the original kernel sources he gave from his tree (`docs/MUTOS_ORIGIN.md`):
+  the V7 kernel with code of an early XENIX-86 and System III's `struct var`;
+  `size`, `strip`, `nm`, `tsort` and `ranlib` rebuild byte for byte from the
+  Research V7 sources with `cc -O`; not Venix/86, not System III.

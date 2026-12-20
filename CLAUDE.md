@@ -408,6 +408,11 @@ sandboxes without SSH keys configured, e.g. `git clone https://github.com/apollo
     real hardware-linked `crt0.o`/`libc.a`/kernel `.s` objects.
   * **`docs/C1_PORT_PLAN.md`**, **`docs/C0_PORT_PLAN.md`**: how `c1` and `c0` were
     ported from their binaries - the method the next ports follow.
+  * **`docs/MUTOS_ORIGIN.md`** (since 2026-12-20): where MUTOS 1700 comes from - the
+    V7 kernel with code of an early XENIX-86 and System III's `struct var`, the
+    commands as V7 sources compiled with the MUTOS compiler (five rebuilt byte for
+    byte), the compiler's XENIX-86 run-time conventions, why it is not Venix/86 -
+    with its evidence and sources.
 * `/man/`: Manual pages for the Linux Cross-Compiler toolchain components (written
   2026-12-06 - Workflow Guideline 10; `docs/TOOLCHAIN_PLAN.md`, decision 18): a page
   per command in section 1 (`mutos_cc.1` with the passes, .. `mutos_em.1`),

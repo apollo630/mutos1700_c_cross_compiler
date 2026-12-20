@@ -11,7 +11,9 @@ computers made in the German Democratic Republic (GDR) in the 1980s. It is
 based on **Version 7 UNIX (V7)** and keeps V7's system call numbers and its
 `a.out` object format, but runs on a 16-bit x86 processor - the Intel 8086, or
 its GDR counterpart K1810WM86 - instead of V7's PDP-11. Its development tools
-run only on the machine itself; this project brings them to Linux.
+run only on the machine itself; this project brings them to Linux. Where MUTOS
+1700 and its compiler came from - V7, with parts of an early Microsoft
+XENIX-86 - is told in [`docs/MUTOS_ORIGIN.md`](docs/MUTOS_ORIGIN.md).
 
 ## What the project offers
 
@@ -378,6 +380,8 @@ For using the tools:
   kernel in the corrected mode.
 * [`mutos/`](mutos/README.md) - the original MUTOS 1700 files: binaries,
   header files, manual pages (German).
+* [`docs/MUTOS_ORIGIN.md`](docs/MUTOS_ORIGIN.md) - the origin of MUTOS 1700,
+  its kernel, its commands and its compiler.
 
 For working on the project:
 
