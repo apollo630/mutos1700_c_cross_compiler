@@ -104,17 +104,6 @@ mutos_cc -O -o hello hello.c    # the same, named hello
 mutos_size a.out                # text+data+bss: 3528+200+1186 = 4914b = 011462b
 ```
 
-### Running a program
-
-The `a.out` runs on MUTOS 1700 as it is: copy it onto the machine's file
-system. On Linux, the 8086 emulator of the project's tests runs it, with the
-system calls such a program needs. It is in the tree (here cloned at
-`~/mutos1700_c_cross_compiler`) and needs Python's `unicorn`:
-
-```sh
-python3 ~/mutos1700_c_cross_compiler/tests/realbin/mutosemu.py a.out    # hello, world
-```
-
 ## Using the tools
 
 ### Which name: `mutos_cc` or `cc`
