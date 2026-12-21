@@ -330,12 +330,14 @@ as: -1: 4 80186/V30 instructions: push 2, shift 1, imul 1
 ```
 
 - **The report**: each assembly with `-1` ends with that line on the
-  standard error - how many 80186/V30 instructions the object holds, by kind.
+  standard error - how many 80186/V30 instructions the object holds, by kind
+  (none of a line with an error).
 - **Hand-written assembly**: `mutos_as -1` takes the 80186 instructions the
   V20 and V30 have too (`pusha`, `popa`, `enter`, `leave`, `insb`, `insw`,
   `outsb`, `outsw`, `bound`, a push, multiplication or shift by a constant);
-  it refuses a byte constant of `push` or `imul` outside -128 to 127, and a
-  shift count above 31, on which the 80186 and the V30 differ.
+  it refuses a byte constant of `push` or `imul` outside -128 to 127, a
+  level of `enter` outside 0 to 255, and a shift count above 31, on which
+  the 80186 and the V30 differ.
 - **Either mode**: `-1` combines with the corrected and the original mode;
   it has no environment variable (in a makefile: `CFLAGS`).
 - **Measured on the A7100's V30**: the MUTOS kernel built with `-1` is 2.7%

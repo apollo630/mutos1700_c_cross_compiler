@@ -834,8 +834,7 @@ Each operand is an expression,
 .BI * n
 or
 .BI # n
-alike; the size is a word, the level a byte, of which the low byte of the
-value is taken.
+alike; the size is a word, the level a byte from 0 to 255.
 .TP
 .B leave
 undo the frame of
@@ -987,11 +986,15 @@ or
 .B imul
 outside \-128 to 127 is the error
 .BR "Value out of range for a byte constant *n (\-128 to 127)" ,
+a level of
+.B enter
+outside 0 to 255 the error
+.BR "Value out of range for the level of enter (0 to 255)" ,
 a shift count outside 0 to 31 the error
 .BR "Value out of range for a shift count (0 to 31)" ,
-in either mode.
+in either mode; a value known only in the second pass is checked there.
 At the end the assembler reports how many 80186/V30 instructions the
-object holds (see
+object holds, not counting those on a line with an error (see
 .BR mutos_as (1)).
 .PP
 .B "A program that contains them must not be run on an 8086:"

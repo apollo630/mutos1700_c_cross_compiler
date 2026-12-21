@@ -99,7 +99,8 @@ in section 5.
    behind `-1`, as a closed list of three rules.
 9. **`mutos_as` is a port** of the original `as`, as every other tool, with
    these extensions beyond the original: `-1` with the 80186/V30 words and forms, its error for a byte
-   constant `*n` of `push`/`imul` outside -128 to 127, the report of `-1`
+   constant `*n` of `push`/`imul` outside -128 to 127 and for a level of
+   `enter` outside 0 to 255, the report of `-1`
    (decision 16), `-F`/`-H` and the rule L-05. `-1` keeps the 80186/V30
    words and forms and nothing else - the original has every other
    instruction under its own name -; a shift count of `-1` must be 0 to 31
@@ -341,7 +342,9 @@ testable.
     by kind (`push` of a constant, shift by a constant, `imul` by a
     constant, and any other form `-1` accepts). `mutos_as` counts them as it
     encodes them, so the count is the object's, whichever pass produced the
-    instruction: `cc -1` prints a line for each source it assembles (after
+    instruction - but not an instruction on a line with an error, whichever
+    pass finds it (a byte out of range counts nowhere): `cc -1` prints a
+    line for each source it assembles (after
     `cc`'s own `x.c:` line when there are several), hand-written assembler is
     counted too, and `cc -S -1`, which assembles nothing, prints none.
 

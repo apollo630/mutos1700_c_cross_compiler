@@ -382,6 +382,7 @@ yyerror(uint16_t s)
 		r = ferr(STDERR);
 	}
 	INCW(NERR);
+	as_v30_error();		/* EXTENSION: -1's report (v30/) */
 	return r;
 }
 
@@ -400,6 +401,7 @@ error(uint16_t s, uint16_t t)
 		c_fprintf(STDERR, 0x5667, a, 3);
 	}
 	INCW(NERR);
+	as_v30_error();		/* EXTENSION: -1's report (v30/) */
 }
 
 /* warning() (text 40bc): error() again, its own copy of the formats -
@@ -418,6 +420,7 @@ warning(uint16_t s, uint16_t t)
 		c_fprintf(STDERR, 0x569d, a, 3);
 	}
 	INCW(NERR);
+	as_v30_error();		/* EXTENSION: -1's report (v30/) */
 }
 
 /* fatal() (text 4100): the message, the intermediate file closed and

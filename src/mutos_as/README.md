@@ -210,14 +210,22 @@ found (AS-05), `aam` is `D6 0A` (AS-04).
   constant, `imul` by a constant (two and three operands), a shift or
   rotate by a constant other than 1, `enter n,m`. A byte constant `*n` of
   `push` and `imul` outside -128..127 is an error ("Value out of range for
-  a byte constant *n (-128 to 127)", status 2); a shift count must be an
+  a byte constant *n (-128 to 127)", status 2), and so is a level of `enter`
+  outside 0..255, however it is written ("Value out of range for the level
+  of enter (0 to 255)") - each checked in pass 1 for a number, in pass 2 for
+  a value known only then (`as_byte_check()`); a shift count must be an
   absolute value known in pass 1 (else "Value error", as without `-1`) and 0
   to 31, the counts on which the 80186 (which masks the count to five bits)
   and the V30 (which does not) agree ("Value out of range for a shift count
   (0 to 31)"). The original's instructions keep their own names with `-1`
   too (no `inb`, `outb`, `movsw`, `scas`, `scasb`, `repe`, `repne`, `bloss`).
   At the end one line on stderr reports the 80186/V30 instructions written
-  (`as: -1: ...`, `docs/TOOLCHAIN_PLAN.md`, decision 16). The forms, their
+  (`as: -1: ...`, `docs/TOOLCHAIN_PLAN.md`, decision 16), leaving out those
+  of a line with an error in either pass: each place that counts an error
+  (`yyerror()`, `error()`, `warning()`, `symval()`'s undefined local
+  symbol) marks its line through a hook (`as_v30_error()`), and the line
+  number is the same in both passes (pass 1 advances it at the end of a
+  statement, pass 2 at the statement's end mark). The forms, their
   encodings and errors as the user sees them: `man/mutos_as.7`, "80186/V30
   INSTRUCTIONS".
 - `-F`, `-H`, `MUTOS_MODE`: the corrected and the original mode

@@ -23,7 +23,10 @@
 #
 # -1 has the 80186/V30's words alone (other 8086 spellings - inb, outb,
 # movsw, scas, scasb, repe, repne, bloss - are names, as in the original),
-# and a shift count of -1 must be 0 to 31 and known in pass 1.
+# a shift count of -1 must be 0 to 31 and known in pass 1, a byte constant
+# *n of push and imul -128 to 127, the level of enter 0 to 255; the report
+# leaves out the instructions of a line with an error, whichever pass
+# finds it.
 #
 # -C (found by running the original, tests/realbin/ascmp.py): a
 # symbol that is defined, not .globl and starts with a capital L is left out
@@ -113,6 +116,36 @@ for o in 'cx,ax,*127.' 'ax,*-128.' 'cx,ax,#200.' 'bx,(si),*/7F'; do
         bad=$((bad + 1))
     fi
 done
+
+# enter's level is a byte (C8 iw ib), in whatever form it is written: one
+# outside 0 to 255 is an error, also one known only in pass 2 (a symbol
+# defined further down).
+for o in '8.,300.' '8.,*300.' '8.,#256.' '8.,-1' '8.,N|N=256.'; do
+    printf '.text\n\tenter\t%s\n\t%s\n' "${o%%|*}" "$(case "$o" in *'|'*) echo "${o#*|}";; esac)" > "$tmp/p.s"
+    if "$MUTOS_AS" -1 "$tmp/p.s" -o "$tmp/p.o" >"$tmp/log" 2>&1 || \
+       ! grep -q 'Value out of range for the level of enter (0 to 255)' "$tmp/log"; then
+        echo "FAIL  enter $o: not refused as a level out of range: $(head -n 1 "$tmp/log")"
+        bad=$((bad + 1))
+    fi
+done
+for o in '8.,0' '8.,255.' '8.,*31.' '#300.,#250.' '8.,N|N=3'; do
+    printf '.text\n\tenter\t%s\n\t%s\n' "${o%%|*}" "$(case "$o" in *'|'*) echo "${o#*|}";; esac)" > "$tmp/p.s"
+    if ! "$MUTOS_AS" -1 "$tmp/p.s" -o "$tmp/p.o" >"$tmp/log" 2>&1; then
+        echo "FAIL  enter $o: refused: $(head -n 1 "$tmp/log")"
+        bad=$((bad + 1))
+    fi
+done
+
+# The report counts the 80186/V30 instructions of the lines without an
+# error, whichever pass finds it: here line 2's byte constant is known out
+# of range only in pass 2, line 4's in pass 1, line 5's is relocatable, line
+# 6 uses a byte register in a word operation; lines 1 and 3 are counted.
+printf '.text\n\tpush\t*3.\n\tpush\t*N\n\tsal\tax,*4.\n\timul\tax,*200.\n\tpush\t*_x\n\timul\tah,*3\nN = 300.\n' > "$tmp/p.s"
+if "$MUTOS_AS" -1 "$tmp/p.s" -o "$tmp/p.o" >"$tmp/log" 2>&1 || \
+   [ "$(grep '^as: -1' "$tmp/log")" != "as: -1: 2 80186/V30 instructions: push 1, shift 1" ]; then
+    echo "FAIL  the report leaves out the lines with an error: $(grep '^as: -1' "$tmp/log")"
+    bad=$((bad + 1))
+fi
 
 # A shift by a constant other than 1 is one byte longer than the shift by 1:
 # the labels after it (pass 1) are where pass 2 writes the code. "sal ax,*3."
@@ -244,7 +277,7 @@ if [ "$(syms "$tmp/c0.o")" != 48 ] || [ "$(syms "$tmp/c1.o")" != 24 ] || \
 fi
 
 if [ "$bad" -eq 0 ]; then
-    echo "switches: -1 gives the recorded object and report of $n/$n sources (not without it), an error for push of and imul by a byte constant outside -128 to 127 and for a shift count outside 0 to 31 or not known in pass 1, no word but the 80186/V30's, and puts the labels after a shift by a constant where the code is; a short jump that does not reach is an error; -C leaves out the local L symbols"
+    echo "switches: -1 gives the recorded object and report of $n/$n sources (not without it), an error for push of and imul by a byte constant outside -128 to 127, for a level of enter outside 0 to 255 and for a shift count outside 0 to 31 or not known in pass 1, a report without the lines that have an error, no word but the 80186/V30's, and puts the labels after a shift by a constant where the code is; a short jump that does not reach is an error; -C leaves out the local L symbols"
     exit 0
 fi
 echo "switches: $bad failures"

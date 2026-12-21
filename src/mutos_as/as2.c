@@ -985,6 +985,7 @@ symval(uint16_t sym)
 		c_fprintf(rw(LISTF), 0x43d5, a, 2);	/* "Undefined local symbol
 							   #%d, line %d!\n" */
 		INCW(NERR);
+		as_v30_error();		/* EXTENSION: -1's report (v30/) */
 	}
 	return 0;
 }

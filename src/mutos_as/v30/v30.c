@@ -28,11 +28,16 @@
  *     does not, give the same result (c1 writes 3 to 15) - another count
  *     is an error;
  *   - a byte constant *n of push and imul must be -128 to 127 (the 80186
- *     extends it): an error, checked in pass 1 for a
- *     number and in pass 2 for a value known only then (as_byte_check(),
- *     asrules/, which the rule AS-18 uses too);
+ *     extends it), the level of enter 0 to 255 (a byte, in whatever form it
+ *     is written): an error, checked in pass 1 for a number and in pass 2
+ *     for a value known only then (as_byte_check(), asrules/, which the
+ *     rule AS-18 uses too);
  *   - the report (decision 16): one line on stderr at the end, the 80186/
- *     V30 instructions written outside .bss, by kind.
+ *     V30 instructions written outside .bss, by kind - but none of a line
+ *     with an error, in either pass (as_v30_error(), wherever one is
+ *     counted: yyerror(), error(), warning(), the undefined local symbol of
+ *     symval()), so that a byte out of range does not count, whether pass
+ *     1 or pass 2 finds it.
  *
  * Without -1 every hook here does nothing and the original's tables are
  * used: the port is the original.
@@ -42,6 +47,7 @@
 #include "../asrules/asrules.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 
@@ -69,7 +75,7 @@ static const struct {
 
 static uint16_t entry[NWORDS];	/* their entries in the image */
 static uint16_t imul_entry;
-static uint16_t s_range, s_shift, s_empty;
+static uint16_t s_range, s_level, s_shift, s_empty;
 
 static uint16_t
 ro_word(uint16_t name, int16_t tok, int16_t op, int16_t x)
@@ -106,6 +112,7 @@ as_v30_setup(void)
 		    WORDS[i].op, WORDS[i].x);
 	imul_entry = ro_word(ro_str("imul"), IMUL, 2, 5);
 	s_range = ro_str("Value out of range for a byte constant *n (-128 to 127)");
+	s_level = ro_str("Value out of range for the level of enter (0 to 255)");
 	s_shift = ro_str("Value out of range for a shift count (0 to 31)");
 	s_empty = ro_str("");
 }
@@ -176,9 +183,21 @@ static const struct {
 	{ 0xc8, "enter" }, { 0xc9, "leave" },
 };
 #define	NKIND	(sizeof(KIND) / sizeof(KIND[0]))
-static long count[NKIND];
 
-/* an instruction of the 80186/V30 written: counted unless in .bss (where
+/*
+ * The instructions written, each with its line (LINENO, which pass 1
+ * advances at the end of every statement and pass 2 at its end mark, so
+ * that a line has the same number in both), and the lines that have an
+ * error: the report counts an instruction whose line has none.
+ */
+static struct written {
+	uint16_t line;
+	uint8_t kind;
+} *written;
+static size_t nwritten, mwritten;
+static uint8_t errline[65536 / 8];
+
+/* an instruction of the 80186/V30 written: noted unless in .bss (where
    nothing is written) */
 static void
 counted(int op)
@@ -188,10 +207,29 @@ counted(int op)
 	if (RI(DOT) == 6)
 		return;
 	for (k = 0; k < NKIND; k++)
-		if (KIND[k].op == (uint8_t)op) {
-			count[k]++;
-			return;
-		}
+		if (KIND[k].op == (uint8_t)op)
+			break;
+	if (k == NKIND)
+		return;
+	if (nwritten == mwritten) {
+		mwritten = mwritten ? 2 * mwritten : 64;
+		written = realloc(written, mwritten * sizeof(*written));
+		if (written == NULL)
+			astrap("no memory for the report of -1");
+	}
+	written[nwritten].line = rw(LINENO);
+	written[nwritten].kind = (uint8_t)k;
+	nwritten++;
+}
+
+/* an error reported, in either pass: its line counts nothing */
+void
+as_v30_error(void)
+{
+	uint16_t l = rw(LINENO);
+
+	if (as_v30)
+		errline[l >> 3] |= (uint8_t)(1 << (l & 7));
 }
 
 void
@@ -212,14 +250,20 @@ void
 as_report(void)
 {
 	char line[300];
-	long total = 0;
-	size_t k, j;
+	long count[NKIND] = { 0 }, total = 0;
+	size_t i, k, j;
 	int n, first = 1;
 
 	if (!as_v30)
 		return;
-	for (k = 0; k < NKIND; k++)
-		total += count[k];
+	for (i = 0; i < nwritten; i++) {
+		uint16_t l = written[i].line;
+
+		if (!(errline[l >> 3] & (1 << (l & 7)))) {
+			count[written[i].kind]++;
+			total++;
+		}
+	}
 	if (total == 0)
 		n = snprintf(line, sizeof(line), "as: -1: no 80186/V30 instructions\n");
 	else {
@@ -255,7 +299,8 @@ as_report(void)
 #define	V(o)	rw((uint16_t)(pvt - (o)))
 #define	REGNO(r) rb((uint16_t)(G_REGNO + (r)))
 
-/* the check of pass 2 (as_byte_check()): a byte constant out of range */
+/* the checks of pass 2 (as_byte_check()): a byte out of range - push's
+   and imul's byte constant, enter's level */
 static void
 range_error(int16_t v, int16_t lo, int16_t hi)
 {
@@ -265,32 +310,40 @@ range_error(int16_t v, int16_t lo, int16_t hi)
 	error(s_range, s_empty);
 }
 
+static void
+level_error(int16_t v, int16_t lo, int16_t hi)
+{
+	(void)v;
+	(void)lo;
+	(void)hi;
+	error(s_level, s_empty);
+}
+
 /*
- * A byte constant *n of push or imul: emit_vbyte(), the number checked now,
- * a value known only in pass 2 flagged for its check there
- * (as_byte_check(), asrules/). Returns 0 if a number out of range was
- * found (the error given).
+ * A byte that must lie in lo..hi: emit_vbyte(), a number checked now (out
+ * of range the error msg), a value known only in pass 2 flagged for its
+ * check there (as_byte_check(), asrules/: late's error), a relocatable
+ * value emit_vbyte()'s error.
  */
-static int
-emit_s8(uint16_t v)
+static void
+emit_range(uint16_t v, int16_t lo, int16_t hi, uint16_t msg, as_range_fn late)
 {
 	int16_t t = RI(v + V_TYPE), val = RI(v + V_VAL);
 
-	if ((t & 0xff) == 0) {
-		if (val < -128 || val > 127) {
-			error(s_range, s_empty);
-			emit_vbyte(v);
-			return 0;
-		}
-		emit_vbyte(v);
-		return 1;
-	}
 	if ((t & 0xff) == 1 || (t & 0xff) == 3) {
-		as_byte_check(v, range_error, -128, 127);
-		return 1;
+		as_byte_check(v, late, lo, hi);
+		return;
 	}
-	emit_vbyte(v);		/* a relocatable value: its error */
-	return 1;
+	if ((t & 0xff) == 0 && (val < lo || val > hi))
+		error(msg, s_empty);
+	emit_vbyte(v);
+}
+
+/* a byte constant *n of push or imul: -128 to 127, which the 80186 extends */
+static void
+emit_s8(uint16_t v)
+{
+	emit_range(v, -128, 127, s_range, range_error);
 }
 
 /* push of a constant: rule 153 */
@@ -301,8 +354,8 @@ push_imm(void)
 
 	if (rb(IMMKIND) == 8) {
 		emit_byte(0x6a);
-		if (emit_s8(v))
-			counted(0x6a);
+		emit_s8(v);
+		counted(0x6a);
 	} else {
 		emit_byte(0x68);
 		emit_vword(v);
@@ -324,8 +377,8 @@ imul_imm(int16_t r, int16_t rr, uint16_t mrm, uint16_t cv, int byte)
 	else
 		emit_byte(0xc0 | (REGNO(r) << 3) | REGNO(rr));
 	if (byte) {
-		if (emit_s8(cv))
-			counted(0x6b);
+		emit_s8(cv);
+		counted(0x6b);
 	} else {
 		emit_vword(cv);
 		counted(0x69);
@@ -372,10 +425,10 @@ as_v30_action(int16_t rule, uint16_t pvt)
 	case 161:		/* IMUL REG ',' m ',' e */
 		imul_imm(RI(pvt - 8), -1, V(4), V(0), 0);
 		break;
-	case 162:		/* ENTER eop ',' eop */
+	case 162:		/* ENTER eop ',' eop: the level a byte, 0 to 255 */
 		emit_byte(0xc8);
 		emit_vword(V(4));
-		emit_vbyte(V(0));
+		emit_range(V(0), 0, 255, s_level, level_error);
 		counted(0xc8);
 		break;
 	case 164:		/* eop: imm - its value */
@@ -392,8 +445,8 @@ as_v30_action(int16_t rule, uint16_t pvt)
  * defined further down, an expression of one, a relocatable value: 0
  * returned, the original's "Value error" as without -1 - and 0 to 31: any
  * other is an error, the instruction written all the same (its length is
- * that of the form) and not counted for the report, as push's and imul's
- * byte constant out of range.
+ * that of the form); its line's error keeps it out of the report, as
+ * push's and imul's byte constant out of range.
  */
 int
 as_v30_shift(uint16_t opc, uint16_t mrm, int16_t reg)
@@ -413,7 +466,6 @@ as_v30_shift(uint16_t opc, uint16_t mrm, int16_t reg)
 	else
 		emit_byte(REGNO(reg) | (x << 3) | 0xc0);
 	emit_vbyte(v);
-	if (n >= 0 && n <= 31)
-		counted(RI(WBIT) ? 0xc1 : 0xc0);
+	counted(RI(WBIT) ? 0xc1 : 0xc0);
 	return 1;
 }

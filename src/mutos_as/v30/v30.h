@@ -45,7 +45,13 @@ int		as_v30_shift(uint16_t opc, uint16_t mrm, int16_t reg);
    of the 80186/V30 counted for the report */
 void		as_v30_word(uint16_t opc);
 
-/* the report of -1 (decision 16): one line on stderr, at the end */
+/* an error counted (yyerror(), error(), warning(), symval()'s undefined
+   local symbol), in either pass: with -1, its line's instructions are left
+   out of the report */
+void		as_v30_error(void);
+
+/* the report of -1 (decision 16): one line on stderr, at the end - the
+   80186/V30 instructions written on lines without an error */
 void		as_report(void);
 
 #endif /* MUTOS_AS_V30_H */
