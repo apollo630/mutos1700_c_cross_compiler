@@ -5,7 +5,8 @@ original, unchanged `conf/Makefile`, as [`KERNEL_BUILD.md`](KERNEL_BUILD.md)
 does, but with its C sources compiled with `-1`: the 80186/V30 code of the
 three rules of `docs/RULES.md` ("The V30 rules") - a push of a constant
 (V30-PUSH), a shift of a register by a constant from 3 to 15 (V30-SHIFT), a
-product by a constant (V30-IMUL). Done on the owner's A7100 with its NEC
+product by a constant (V30-IMUL); their forms and encodings are in
+`man/mutos_as.7`, section "80186/V30 INSTRUCTIONS". Done on the owner's A7100 with its NEC
 V30: the kernel boots and works ("The result on the A7100", at the end).
 
 **Such a kernel runs on the NEC V30 or an 80186 only.** On an 8086 the

@@ -150,7 +150,9 @@ the mode in `c0lib.c`, `c0_mode`).
 Under `-1`, `c1` and `c2` write 80186/V30 instructions where a rule of the
 closed list of three says so (`docs/TOOLCHAIN_PLAN.md`, section 7.4;
 decision 15). Without `-1` a V30 rule changes nothing; its hook logs `met`
-where `-1` would apply it.
+where `-1` would apply it. The forms in the assembler's syntax, with their
+encodings and the errors `mutos_as` gives, are in `man/mutos_as.7`, section
+"80186/V30 INSTRUCTIONS".
 
 - **V30-PUSH** (`c2`): `mov r,`constant / `push
   r` becomes `push` constant. The original's `pushopt()` makes `mov r,x` /

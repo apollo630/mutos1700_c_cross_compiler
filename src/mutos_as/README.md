@@ -172,6 +172,15 @@ found (AS-05), `aam` is `D6 0A` (AS-04).
   (`movb`) alone; `A0`-`A3` for AL/AX with a direct address only; `8E`/`8C` for
   a segment register; the byte forms are chosen by `movb` or by a byte register
   under `mov`.
+- A register's name gives only its number; the size is the instruction's - a
+  word ending in `b`, or a byte register as the first register of any word with a
+  byte form (`add (bx),al`, `mov al,bx`). In a byte operation `ax`..`bx` are
+  AL..BL (`c1`'s `movb ax,4(bp)`), `sp`..`di` "Byte instruction cannot use
+  sp"; in a word operation `al`..`bl` are AX..BX (`add ax,cl` is `03 C1`, `push
+  al` is `push ax`), `ah`..`bh` "Word instruction cannot use ah" - `chkreg()`
+  (text 2476) refuses only register numbers above 3. The 80186 forms of `-1`
+  have no byte form and follow the same rule (`imul al,*3` is `imul ax,*3`).
+  `man/mutos_as.7`, "Bytes and words".
 - `and`, `or`, `xor` have no sign-extended form: `80`/`81` always. `add`,
   `adc`, `sub`, `sbb`, `cmp` take `83 ib` for any immediate but a `#` word,
   `81 iw` for that; the accumulator's short forms come first; `test` has
@@ -208,7 +217,9 @@ found (AS-05), `aam` is `D6 0A` (AS-04).
   (0 to 31)"). The original's instructions keep their own names with `-1`
   too (no `inb`, `outb`, `movsw`, `scas`, `scasb`, `repe`, `repne`, `bloss`).
   At the end one line on stderr reports the 80186/V30 instructions written
-  (`as: -1: ...`, `docs/TOOLCHAIN_PLAN.md`, decision 16).
+  (`as: -1: ...`, `docs/TOOLCHAIN_PLAN.md`, decision 16). The forms, their
+  encodings and errors as the user sees them: `man/mutos_as.7`, "80186/V30
+  INSTRUCTIONS".
 - `-F`, `-H`, `MUTOS_MODE`: the corrected and the original mode
   (`src/h/mutos_mode.h`; the corrected mode is the default). In the corrected
   mode L-05 converts floating constants on the corrected copy of `libc.a`'s

@@ -1,7 +1,7 @@
 .\" mutos_a.out.5 - the MUTOS 1700 object and executable format
 .\" Formatted with the man(7) macros: man ./mutos_a.out.5
 .ds Mr /usr/local/lib/mutos_root
-.TH MUTOS_A.OUT 5 "2026-12-06" "MUTOS 1700 Cross Toolchain" "MUTOS 1700"
+.TH MUTOS_A.OUT 5 "2026-12-21" "MUTOS 1700 Cross Toolchain" "MUTOS 1700"
 .SH NAME
 mutos_a.out \- MUTOS 1700 assembler and link editor output
 .SH SYNOPSIS
@@ -231,7 +231,11 @@ values, with
 .B N_EXT
 or'ed in for an external symbol; the high byte is 0.
 .PP
-An undefined external symbol whose value is not 0 is a common region:
+An undefined external symbol whose value is not 0 is a common region
+(the assembler's
+.BR .comm ,
+see
+.BR mutos_as (7)):
 the link editor reserves as many bytes in the bss as its value says,
 unless an object defines the symbol.
 .PP
@@ -252,6 +256,7 @@ the definitions above
 .BR mutos_size (1),
 .BR mutos_strip (1),
 .BR mutos_ar (5),
+.BR mutos_as (7),
 .BR mutos_intro (7)
 .SH BUGS
 A program and its data are limited to 64K bytes each; the sizes are

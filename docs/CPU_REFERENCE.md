@@ -35,7 +35,8 @@ fact, the document of record is named.
 
 ### NEC's names
 
-The NEC manual uses its own mnemonics; searching it for Intel's finds nothing.
+The NEC manual uses its own mnemonics; searching it for Intel's finds nothing. The
+project's tools and manual pages (`man/mutos_as.7`) use Intel's.
 
 | Intel | NEC | Intel | NEC |
 |---|---|---|---|
@@ -106,6 +107,9 @@ Unicorn's 80386, so `mutosemu.py` does the 8086's behaviour itself (its
   write: `enter` `C8 iw ib`, `leave` `C9`, `pusha` `60`, `popa` `61`, `bound` `62`,
   `ins` `6C`/`6D`, `outs` `6E`/`6F` (`tests/mutos_as/v30_speculative/`, cross-checked
   against NASM and objdump only - no original assembler has them).
+- How `mutos_as -1` spells each of these instructions - its operands, encoding and
+  errors, in the assembler's own syntax with Intel's names - is in `man/mutos_as.7`,
+  section "80186/V30 INSTRUCTIONS".
 
 ## Why `-1` does not use `enter`/`leave` for the frame
 

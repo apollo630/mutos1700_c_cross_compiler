@@ -1,6 +1,6 @@
 .\" mutos_as.7 - the assembly language of the MUTOS 1700 assembler
 .\" Formatted with the man(7) macros: man 7 ./mutos_as.7
-.TH MUTOS_AS 7 "2026-12-13" "MUTOS 1700 Cross Toolchain" "MUTOS 1700"
+.TH MUTOS_AS 7 "2026-12-21" "MUTOS 1700 Cross Toolchain" "MUTOS 1700"
 .SH NAME
 mutos_as \- MUTOS 1700 assembly language
 .SH DESCRIPTION
@@ -31,7 +31,9 @@ The switch
 .B \-1
 of
 .BR mutos_as (1)
-adds the instructions of the 80186 (below).
+adds the instructions of the Intel 80186 that the NEC V20 and V30 have
+too (see
+.BR "80186/V30 INSTRUCTIONS" ).
 The corrected and the original mode accept the same language; the
 corrected mode reports some errors the original assembler passes over
 (see
@@ -271,6 +273,10 @@ on by default).
 .I register
 A register:
 .BR "mov ax,bx" .
+Whether it is the byte or the word register of its number depends on the
+instruction (see
+.B "Bytes and words"
+below).
 .TP
 .BI * expression
 .TQ
@@ -319,6 +325,14 @@ which may be left out
 .BR "_t(bx)(si)" ).
 A displacement that is an absolute value from \-128 to 127 is stored as
 a byte, any other as a word.
+A
+.B *
+or
+.B #
+before the displacement changes nothing:
+.BR *4.(bp) ,
+as the C compiler writes it, is
+.BR 4(bp) .
 An address with
 .B bp
 uses the stack segment, all others the data segment.
@@ -344,6 +358,82 @@ The instruction
 .BR ds )
 as a statement of its own makes the next instruction use that segment
 register for its memory operand.
+.SS "Bytes and words"
+An instruction works on bytes when its word ends in
+.B b
+.RB ( movb ,
+.BR addb ),
+or when the instruction has a byte form and the first register among its
+operands is a byte register
+.RB ( "mov al,bx" ,
+.BR "add (bx),al" );
+otherwise it works on words.
+Of the other registers only the number counts:
+.IP \(bu 3
+In a byte operation
+.BR ax ,
+.BR cx ,
+.B dx
+and
+.B bx
+stand for
+.BR al ,
+.BR cl ,
+.B dl
+and
+.BR bl ,
+as the C compiler writes them
+.RB ( "movb ax,4(bp)"
+loads the byte at
+.B 4(bp)
+into AL);
+.BR sp ,
+.BR bp ,
+.B si
+and
+.B di
+are the error
+.B "Byte instruction cannot use"
+.IR name .
+.IP \(bu
+In a word operation
+.BR al ,
+.BR cl ,
+.B dl
+and
+.B bl
+stand for
+.BR ax ,
+.BR cx ,
+.B dx
+and
+.B bx
+.RB ( "add ax,cl"
+is
+.BR "add ax,cx" ,
+.B "push al"
+is
+.BR "push ax" );
+.BR ah ,
+.BR ch ,
+.B dh
+and
+.B bh
+are the error
+.B "Word instruction cannot use"
+.IR name .
+.PP
+An instruction without a byte form works on words:
+.BR push ,
+.BR pop ,
+.BR lea ,
+.BR lds ,
+.BR les ,
+.B mov
+to or from a segment register, and the 80186's
+.B imul
+with a constant and
+.BR bound .
 .SH DIRECTIVES
 .TP
 .B .text
@@ -442,7 +532,23 @@ or
 a segment register.
 A word ending in
 .B b
-works on bytes, the same word without it on words.
+works on bytes; the same word without it works on words, or on bytes
+when its first register is a byte register (see
+.BR "Bytes and words" ).
+The instructions have only the names below: the names other assemblers
+give some of them
+.RB ( movsw ,
+.BR scasb ,
+.BR lodsb ,
+.BR stosb ,
+.BR repe ,
+.BR repne ,
+.BR inb ,
+.BR outb )
+are not instructions, with or without
+.B \-1
+(see
+.BR BUGS ).
 .SS "Moving data"
 .TP 16
 .BR mov ", " movb
@@ -688,43 +794,161 @@ With the option
 .B \-1
 of
 .BR mutos_as (1)
-these instructions are taken too:
+the language has the instructions that the Intel 80186 added to those
+of the 8086 and that the NEC V20 and V30 have too.
+They are written with the 80186's encodings, given here in hexadecimal
+.RI ( ib
+a byte,
+.I iw
+a word,
+.I /r
+and
+.I /x
+the operand byte):
 .TP 16
-.B pusha popa
-push and pop all eight registers
+.B pusha
+push AX, CX, DX, BX, SP (its value before the instruction), BP, SI and
+DI
+.RB ( 60 )
 .TP
-.B leave
-undo the frame of
-.B enter
+.B popa
+pop them in the reverse order, the word of SP skipped
+.RB ( 61 )
 .TP
 .B enter
 .IR size , level :
-make a frame
+make the stack frame of a procedure,
+.I size
+bytes of locals at the nesting level
+.I level
+.RB ( C8
+.IR "iw ib" );
+.B "enter n,0"
+does what
+.BR "push bp" ,
+.B "mov bp,sp"
+and
+.B "sub sp,#n"
+do.
+Each operand is an expression,
+.BI * n
+or
+.BI # n
+alike; the size is a word, the level a byte, of which the low byte of the
+value is taken.
+.TP
+.B leave
+undo the frame of
+.BR enter :
+what
+.B "mov sp,bp"
+and
+.B "pop bp"
+do
+.RB ( C9 )
 .TP
 .B bound
 .IR r , m :
-check an index against two bounds in memory
+check the signed index in the word register
+.I r
+against the two words at
+.IR m ,
+the lower and the upper bound; outside them, interrupt 5
+.RB ( 62
+.IR /r )
 .TP
-.B insb insw outsb outsw
+.B insb insw
 the string forms of
 .B in
 and
-.B out
+.BR inw :
+a byte or a word from the port in DX to ES:DI
+.RB ( 6C ,
+.BR 6D )
 .TP
+.B outsb outsw
+the string forms of
+.B out
+and
+.BR outw :
+a byte or a word from DS:SI to the port in DX
+.RB ( 6E ,
+.BR 6F ).
+Like the other string instructions they advance DI or SI by 1 or 2 (back
+with the direction flag set), and
+.B rep
+repeats them CX times.
+.PP
+Words of the 8086 have new forms:
+.TP 16
 .B push
 .BI * n
 or
 .BI # n\c
-: push a constant (\-128 to 127 for
-.BR * )
+: push a constant,
+.BI * n
+a byte from \-128 to 127 that the processor extends with its sign
+.RB ( 6A
+.IR ib ),
+.BI # n
+a word, also an address
+.RB ( 68
+.IR iw ;
+.BR "push #_buf" ).
+.B push
+of an expression without
+.B *
+or
+.B #
+pushes the word stored at that address, as without
+.BR \-1 .
 .TP
 .B imul
 .IR r , i
 or
-.IR r , r , i
+.IR r , r2 , i
 or
 .IR r , m , i\c
-: multiply by a constant
+: multiply the word register
+.IR r2 ,
+the word at
+.IR m ,
+or with two operands
+.I r
+itself, by the constant
+.I i
+(signed), and put the low word of the product into the word register
+.I r
+.RB ( 6B
+.I "/r ib"
+for
+.BI * n\c
+, from \-128 to 127;
+.B 69
+.I "/r iw"
+for
+.BI # n\c
+).
+Here an expression without
+.B *
+or
+.B #
+is a word constant too, not an address:
+.B "imul ax,10"
+is
+.BR "imul ax,#10" .
+These forms have no byte form
+.RB ( "imul al,*3"
+is
+.BR "imul ax,*3" ),
+and there is no product of two registers, or of a register and memory,
+without a constant
+.RB ( "imul ax,bx"
+is a syntax error);
+.B imul
+and
+.B imulb
+with one operand are the 8086's.
 .TP
 .B sal shl shr sar rol ror rcl rcr
 .IR r ,* n
@@ -732,13 +956,82 @@ or
 .IR m ,* n\c
 , and the same with
 .BR b :
-shift or rotate by a constant count from 0 to 31
+shift or rotate by a constant count other than 1
+.RB ( C0
+.I /x ib
+for a byte,
+.B C1
+.I /x ib
+for a word);
+.B *1
+keeps the 8086's form
+.RB ( D0 ,
+.BR D1 ).
+The count,
+.BI * n
+or
+.BI # n\c
+, must be an absolute value known in the first pass \(em a symbol defined
+further down is the error
+.BR "Value error" ,
+as without
+.B \-1
+\(em and from 0 to 31: the 80186 takes the count modulo 32, the V30
+shifts by the whole count, and from 0 to 31 the two agree.
+.PP
+A constant
+.BI * n
+of
+.B push
+or
+.B imul
+outside \-128 to 127 is the error
+.BR "Value out of range for a byte constant *n (\-128 to 127)" ,
+a shift count outside 0 to 31 the error
+.BR "Value out of range for a shift count (0 to 31)" ,
+in either mode.
+At the end the assembler reports how many 80186/V30 instructions the
+object holds (see
+.BR mutos_as (1)).
+.PP
+.B "A program that contains them must not be run on an 8086:"
+there the bytes 0x60 to 0x6F are conditional jumps and 0xC0 and 0xC1 are
+returns (see
+.BR mutos_intro (7)).
+It runs on an 80186, an 80188, a V20 or a V30.
+.PP
+The V30's instructions of its own (on bit fields, single bits and strings
+of decimal digits, and its own repeat prefixes) and its 8080 emulation
+mode are not part of the language, nor are the instructions of the 80286
+and later processors.
 .PP
 Without
 .BR \-1 ,
-these words are names like any other: as a statement of its own such a
-word assembles a data word that refers to an undefined external symbol
-of that name, without a message.
+the nine words
+.BR pusha ,
+.BR popa ,
+.BR enter ,
+.BR leave ,
+.BR bound ,
+.BR insb ,
+.BR insw ,
+.B outsb
+and
+.B outsw
+are names like any other: as a statement of its own such a word
+assembles a data word that refers to an undefined external symbol of
+that name, without a message (AS\-02, see
+.BR BUGS );
+with operands
+.RB ( "enter 8,0" ,
+.BR "bound ax,(bx)" )
+it is a syntax error.
+So are
+.B push
+and
+.B imul
+with a constant; a shift by a constant other than 1 is the error
+.BR "Value error" .
 .SH EXAMPLE
 .nf
 .ft B
@@ -750,6 +1043,30 @@ _add:
         mov     bp,sp
         mov     ax,*4.(bp)
         add     ax,*6.(bp)
+        pop     bp
+        ret
+.ft
+.fi
+.PP
+With
+.BR \-1 :
+.PP
+.nf
+.ft B
+| int f(x) { return g(3, x * 10 << 4); }
+\&.globl  _f
+\&.globl  _g
+\&.text
+_f:
+        push    bp
+        mov     bp,sp
+        mov     ax,*4.(bp)
+        imul    ax,*10.
+        sal     ax,*4.
+        push    ax
+        push    *3.
+        call    _g
+        add     sp,*4.
         pop     bp
         ret
 .ft

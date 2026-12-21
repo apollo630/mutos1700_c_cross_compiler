@@ -1,7 +1,7 @@
 .\" mutos_cc.1 - the MUTOS 1700 C compiler and its passes
 .\" Formatted with the man(7) macros: man ./mutos_cc.1
 .ds Mr /usr/local/lib/mutos_root
-.TH MUTOS_CC 1 "2026-12-13" "MUTOS 1700 Cross Toolchain" "MUTOS 1700"
+.TH MUTOS_CC 1 "2026-12-21" "MUTOS 1700 Cross Toolchain" "MUTOS 1700"
 .SH NAME
 mutos_cc \- MUTOS 1700 C compiler
 .SH SYNOPSIS
@@ -139,6 +139,8 @@ and stop there: nothing is assembled or linked.
 With
 .B \-O
 the assembly language is the optimizer's.
+The language is described in
+.BR mutos_as (7).
 .TP
 .B \-P
 Run only the preprocessor on each source, into a file named after it
@@ -964,7 +966,8 @@ in either mode, the compiler gives the option to
 .BR c1 ,
 .B c2
 and the assembler, and the code uses three forms of the 80186 and the
-NEC V20 and V30:
+NEC V20 and V30 (their syntax and encodings are in
+.BR mutos_as (7)):
 .TP 12
 .B V30\-SHIFT
 .RB ( c1 )
