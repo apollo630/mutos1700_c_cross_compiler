@@ -25,7 +25,7 @@ to with a pointer here.
 | Claude's conversation memory of the claude.ai project is synced into this file: what Claude files there goes into this file in the same session's patch (a patch of this file alone if the session delivers no other); what the automatic memory pass files after a turn is caught at the next session start. Where the two disagree, the repository wins and the memory is corrected. | `CLAUDE.md`, Workflow Guideline 11 and the Session-Start Protocol |
 | No German summary when a patch is delivered, and no documents of development steps in the claude.ai project: the repository holds everything. | — |
 | The documents describe the current state and the findings, not how they were reached: no session records, step or round narratives or dated verification runs. A new finding goes into the reference document it belongs to (`CLAUDE.md`, Workflow Guideline 6). | `CLAUDE.md`, Workflow Guideline 6 |
-| `make check-realbin` is run in the cloud session (the owner's own computer, a Core 2 Duo from 2009, is too slow): it takes 60 to 90 minutes on two cores - run it in the background with a log. | — |
+| `make check-realbin` is run in the cloud session (the owner's own computer, a Core 2 Duo from 2009, is too slow): it takes 60 to 90 minutes on two cores - install the Python modules `unicorn` and `capstone` first, then run it in the background with a log. | — |
 
 ## The owner's decisions, and where they are recorded
 

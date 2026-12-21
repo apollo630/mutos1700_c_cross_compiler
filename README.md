@@ -56,8 +56,8 @@ each part was checked.
 
 Linux on x86_64 with a C compiler (C11, such as `gcc` or `clang`), GNU `make`
 and Python 3. Python's module `unicorn` (`pip install unicorn`) is optional:
-it runs MUTOS programs on Linux (below) and the deeper checks (`make
-check-realbin`).
+it runs MUTOS programs on Linux (below) and, with the module `capstone`
+(`pip install capstone`), the deeper checks (`make check-realbin`).
 
 ### Build, test and install
 

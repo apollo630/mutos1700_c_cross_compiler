@@ -15,7 +15,7 @@ wait states) showed.
 | `check_kernel_mode.py` | `make test` | Five real kernel sources and `mch` through the kernel's makefile in each mode, `scripts/kcmp.py -t -l` accounting for every difference by the rule log; also with `-1` in both builds, where the V30 rules account for nothing. |
 | `check_v30report.py` | `make test` | Four real kernel sources (`tests/mutos_cpp/c/`) built with `-1` through the kernel's makefile (`mutos_make CFLAGS="-c -O -K1024 -1"`): 194 80186/V30 instructions (push 129, shift 36, imul 29); `scripts/v30report.py`'s sum and `--forms`, which fails on a changed report, a missing source or a log without `-1`. |
 | `modes.py` | | The mode the checks expect as the default. |
-| `v30kit.py`, `v30time.py`, `v30bus.py` | `--check` in `make check-realbin` | The kits for the hardware and the bus model (below). |
+| `v30kit.py`, `v30time.py`, `v30bus.py` | `--check` in `make check-realbin` | The kits for the hardware and the bus model (below); `v30time.py` and `v30bus.py` need the Python module `capstone` besides `unicorn`. |
 | `hwlog_*.txt` | | The logs of the runs on the A7100, as the machine printed them, with the owner's reports. |
 
 ## The kit for the V30: `v30kit.py`

@@ -9,7 +9,7 @@ of each tool are in its `README.md`, the rules of the corrected mode and of
 [`docs/MUTOS_ORIGINAL_BUGS.md`](docs/MUTOS_ORIGINAL_BUGS.md), the decisions in
 [`docs/TOOLCHAIN_PLAN.md`](docs/TOOLCHAIN_PLAN.md).
 
-Last updated: 2026-12-20.
+Last updated: 2026-12-21.
 
 ## At a glance
 
@@ -45,7 +45,7 @@ removes the build products and the root, never anything under `tests/` or
 | Target | Needs | What it checks |
 |---|---|---|
 | `make test` | | Every golden: the assembler's (`tests/mutos_as/`, the floating constants with `check_floatdat.sh` and `fltmodel.py`, every compiler `.s` assembled), the preprocessor's, the compiler's at every stage (`tests/mutos_cc/run_goldens.sh`), the driver with the ported passes (`check_driver.py`: `cc -S`, `-P`, `-O -S`, `-o`, `-O -o`, `cc -O -c` making `libc.a`'s `atof.o` and `ecvt.o`); the root and its lookup (`check_root.py`); `libc.a` rebuilt by `mutos_ar` and `mutos_ranlib` (`check_libc.py`); the corpus's makefiles through `mutos_make` (`check_corpus.py`, `check_pid.py`); the binary utilities (`check_tools.py`); the kernel's makefile with `mutos_ed` and `mutos_em` (`check_editors.py`); the corrected copy (`check_copy.py`, `fltmodel.py check --copy`); the rules (`check_rules.py`, `tests/rules/`); `make install` (`check_install.py`). |
-| `make check-realbin` | Python `unicorn` | Every port against its original under the emulator (`tests/realbin/`) - on every golden, hand-written cases and differential fuzzing -, the original `cc` with its original passes against the goldens, the triggers of the rules linked and run, `v30kit.py --check`, `v30time.py --check` and the checks of `make check-runtime`. About 60 to 90 minutes on two cores. |
+| `make check-realbin` | Python `unicorn` and `capstone` | Every port against its original under the emulator (`tests/realbin/`) - on every golden, hand-written cases and differential fuzzing -, the original `cc` with its original passes against the goldens, the triggers of the rules linked and run, `v30kit.py --check`, `v30time.py --check` and the checks of `make check-runtime`. About 60 to 90 minutes on two cores. |
 | `make check-runtime` | `unicorn` | The runtime of `libc.a`, of the corrected copy and of both `arith.a` (`tests/libc_runtime/`). |
 | `make check-libcatof` | `unicorn` | The floating conversion and `c1`'s constant texts against `libc.a`'s own `atof`/`ecvt` (`tests/mutos_as/float_coverage/libcatof.py`). |
 | `make fuzz` | | Random programs through the compiler, executed by `x86sim.py` against C's semantics (`tests/mutos_cc/fuzz/`). |
